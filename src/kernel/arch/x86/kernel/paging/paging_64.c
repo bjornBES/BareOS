@@ -749,33 +749,33 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
         PRINT(table, entry)    \
     }
 
-#define ALLOCATE_ENTRY(entry, new_table, new_table_phys)                                                                                                                                                   \
-    if (!entry->raw)                                                                                                                                                                                       \
-    {                                                                                                                                                                                                      \
-        if (!paging_disable_print)                                                                                                                                                                         \
-        {                                                                                                                                                                                                  \
-            trace_info(MODULE, "allocating new %s table", #new_table);                                                                                                                                     \
-        }                                                                                                                                                                                                  \
-        paddr_t p;                                                                                                                                                                                         \
-        status_t ret = pmm_alloc_frame(&p);                                                                                                                                                                \
-        if (ret)                                                                                                                                                                                           \
-        {                                                                                                                                                                                                  \
-            LOG_RETURN(ret);                                                                                                                                                                               \
-        }                                                                                                                                                                                                  \
-        new_table = (typeof(new_table))phys_to_virt_auto(p);                                                                                                                                               \
-        memset((void *)new_table, 0, PAGE_SIZE);                                                                                                                                                           \
-        entry->raw = resolved_flags;                                                                                                                                                                       \
-        entry->addr = p >> 12;                                                                                                                                                                             \
-        if (!paging_disable_print)                                                                                                                                                                         \
-        {                                                                                                                                                                                                  \
-            trace_info(MODULE, "allocated  new %s table @ p%p/v%p, %s = %p { addr = %p, flags = 0x%llx }", #new_table, p, new_table, #entry, entry->raw, entry->addr << 12, entry->raw & PAGE_FLAGS_MASK); \
-        }                                                                                                                                                                                                  \
-        new_table_phys = p;                                                                                                                                                                                \
-    }                                                                                                                                                                                                      \
-    else                                                                                                                                                                                                   \
-    {                                                                                                                                                                                                      \
-        new_table_phys = entry->addr << 12;                                                                                                                                                                \
-        new_table = (typeof(new_table))phys_to_virt_auto(new_table_phys);                                                                                                                                  \
+#define ALLOCATE_ENTRY(entry, new_table, new_table_phys)                                                                                                                                                  \
+    if (!entry->raw)                                                                                                                                                                                      \
+    {                                                                                                                                                                                                     \
+        if (!paging_disable_print)                                                                                                                                                                        \
+        {                                                                                                                                                                                                 \
+            trace_info(MODULE, "allocating new %s table", #new_table);                                                                                                                                    \
+        }                                                                                                                                                                                                 \
+        paddr_t p;                                                                                                                                                                                        \
+        status_t ret = pmm_alloc_frame(&p);                                                                                                                                                               \
+        if (ret)                                                                                                                                                                                          \
+        {                                                                                                                                                                                                 \
+            LOG_RETURN(ret);                                                                                                                                                                              \
+        }                                                                                                                                                                                                 \
+        new_table = (typeof(new_table))phys_to_virt_auto(p);                                                                                                                                              \
+        memset((void *)new_table, 0, PAGE_SIZE);                                                                                                                                                          \
+        entry->raw = resolved_flags;                                                                                                                                                                      \
+        entry->addr = p >> 12;                                                                                                                                                                            \
+        if (!paging_disable_print)                                                                                                                                                                        \
+        {                                                                                                                                                                                                 \
+            trace_info(MODULE, "allocated new %s table @ p%p/v%p, %s = %p { addr = %p, flags = 0x%llx }", #new_table, p, new_table, #entry, entry->raw, entry->addr << 12, entry->raw & PAGE_FLAGS_MASK); \
+        }                                                                                                                                                                                                 \
+        new_table_phys = p;                                                                                                                                                                               \
+    }                                                                                                                                                                                                     \
+    else                                                                                                                                                                                                  \
+    {                                                                                                                                                                                                     \
+        new_table_phys = entry->addr << 12;                                                                                                                                                               \
+        new_table = (typeof(new_table))phys_to_virt_auto(new_table_phys);                                                                                                                                 \
     }
 
     paddr_t pdpt_phys = 0;

@@ -139,8 +139,7 @@ status_t pci_map_bar(pci_device_t *pci_dev, uint8_t bar_index, vaddr_t *out_vadd
     {
         KERRNO_RETURN(KERRNO_DONT_DO_THAT, "can only map memory");
     }
-    *out_vaddr = ioremap(pci_dev->bars[bar_index].base, pci_dev->bars[bar_index].size);
-    return KERRNO_SUCCESS;
+    return ioremap(pci_dev->bars[bar_index].base, pci_dev->bars[bar_index].size, out_vaddr);
 }
 
 status_t pci_find_capability(pci_device_t *pci_dev, uint8_t cap_id, uint16_t *out_offset)

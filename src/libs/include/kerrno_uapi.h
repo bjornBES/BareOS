@@ -74,6 +74,9 @@
 #define KERRNO_CANCELED                          (KERRNO_POSIX_ERROR_BASE + ECANCELED)    /* Operation was canceled */
 #define KERRNO_ALREADY                           (KERRNO_POSIX_ERROR_BASE + EALREADY)     /* Operation is already in progress */
 
+#define KERRNO_MEDIA_ALREADY_CONNECTED           (KERRNO_POSIX_ERROR_BASE + EISCONN) /* Media endpoints are already connected */
+#define KERRNO_MEDIA_NOT_CONNECTED               (KERRNO_POSIX_ERROR_BASE + ENOTCONN) /* Media endpoints are not connected */
+
 #define KERRNO_UNSUCCESS                         ((int)~0)
 #define KERRNO_SUCCESS                           ((int)0)
 
@@ -179,8 +182,6 @@
 #define KERRNO_MEDIA_TIME_SOURCE_BUSY            (KERRNO_MEDIA_ERROR_BASE + 116) /* Media time source is busy */
 #define KERRNO_MEDIA_BAD_SOURCE                  (KERRNO_MEDIA_ERROR_BASE + 117) /* Media source is invalid */
 #define KERRNO_MEDIA_BAD_DESTINATION             (KERRNO_MEDIA_ERROR_BASE + 118) /* Media destination is invalid */
-#define KERRNO_MEDIA_ALREADY_CONNECTED           (KERRNO_MEDIA_ERROR_BASE + 119) /* Media endpoints are already connected */
-#define KERRNO_MEDIA_NOT_CONNECTED               (KERRNO_MEDIA_ERROR_BASE + 120) /* Media endpoints are not connected */
 #define KERRNO_MEDIA_BAD_CLIP_FORMAT             (KERRNO_MEDIA_ERROR_BASE + 121) /* Media clip format is invalid */
 #define KERRNO_MEDIA_ADDON_FAILED                (KERRNO_MEDIA_ERROR_BASE + 122) /* Media add-on failed */
 #define KERRNO_MEDIA_ADDON_DISABLED              (KERRNO_MEDIA_ERROR_BASE + 123) /* Media add-on is disabled */
@@ -240,6 +241,7 @@
 #define KERRNO_DEV_TOO_LATE                      (KERRNO_DEVICE_ERROR_BASE + 31) /* Device operation was too late */
 #define KERRNO_DEV_NOT_FOUND                     (KERRNO_DEVICE_ERROR_BASE + 32) /* Device was not found */
 #define KERRNO_DEV_ALREADY_EXISTS                (KERRNO_DEVICE_ERROR_BASE + 33) /* Device already exists in the registry */
+#define KERRNO_DEV_ALREADY_DRIVER                (KERRNO_DEVICE_ERROR_BASE + 34) /* Device already has driver */
 
 /* Translation Kit Errors */
 #define KERRNO_TRANSLATION_BASE_ERROR            (KERRNO_TRANSLATION_ERROR_BASE + 1) /* Generic translation error */

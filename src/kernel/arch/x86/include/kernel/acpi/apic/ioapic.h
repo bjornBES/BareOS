@@ -30,9 +30,25 @@ typedef struct iso_entry
     uint32_t lapic_target;
     bool locked;
     bool dont_use;
+    bool was_overwritten;
     irq_trigger_t trigger;
     irq_polarity_t polarity;
+    cpumask_t affinity;
 } iso_entry_t;
+
+typedef struct apic_irq_line_entry
+{
+    interrupt_vector_t vector;
+    gsi_t gsi;
+    kernel_irq_t irq;
+    uint8_t pin;
+    uint16_t flags;
+    uint32_t lapic_target;
+    bool locked;
+    bool dont_use;
+    irq_trigger_t trigger;
+    irq_polarity_t polarity;
+} apic_irq_line_entry_t;
 
 typedef struct ioapic_entry
 {

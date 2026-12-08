@@ -29,4 +29,4 @@ status_t sched_add(thread_t *t);
 
 status_t sched_yield();
 void sched_thread_exit(uintptr_t ret);
-status_t sched_has_work(cpu_t *cpu);
+status_t sched_has_work(cpu_entry_t *entry);

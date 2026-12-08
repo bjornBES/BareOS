@@ -22,6 +22,7 @@
 
 status_t serial_port_probe(device_t *dev)
 {
+	ENTER_FUNC("%p", dev);
 	// pm_runtime_enable(dev);
 	// pm_runtime_set_autosuspend_delay(dev, SERIAL_PORT_AUTOSUSPEND_DELAY_MS);
 	// pm_runtime_use_autosuspend(dev);

@@ -26,7 +26,7 @@ INTERNAL tid_t next_tid = 0;
 
 thread_t *thread_get_current()
 {
-    return THISCPU()->current;
+    return THIS_CPU_ENTRY()->current;
 }
 
 INTERNAL ALWAYS_INLINE tid_t get_tid()
@@ -36,7 +36,7 @@ INTERNAL ALWAYS_INLINE tid_t get_tid()
 
 INTERNAL_INLINE thread_t *thread_allocate()
 {
-    thread_t *t = kmalloc(sizeof(thread_t));
+    thread_t *t = kzmalloc(sizeof(thread_t));
     if (t == NULL)
     {
         KERNEL_PANIC(MODULE, "OOM");

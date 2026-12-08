@@ -12,10 +12,12 @@
 
 #include "platform_dev.h"
 
+struct platform_dev;
+
 typedef struct platform_driver
 {
-    status_t (*probe)(platform_device_t *platform_dev);
-    void (*remove)(platform_device_t *platform_dev);
+    status_t (*probe)(struct platform_dev *platform_dev);
+    void (*remove)(struct platform_dev *platform_dev);
 
     driver_t driver;
 } platform_driver_t;

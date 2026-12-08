@@ -39,14 +39,15 @@ static mutex_t i8042_mutex;
 
 static i8042_port_t i8042_ports[I8042_NUM_PORTS];
 
-status_t i8042_interrupt(int irq, void *dev_id)
+status_t i8042_interrupt(intr_frame_t *frame, void *dev_id)
 {
-	if (unlikely(!i8042_handle_data(irq))) {
-		dbg("Interrupt %d, without any data\n", irq);
-		return IRQ_NONE;
-	}
+    // if (unlikely(!i8042_handle_data(irq))) {
+    // 	dbg("Interrupt %d, without any data\n", irq);
+    // 	return IRQ_NONE;
+    // }
 
-	return IRQ_HANDLED;
+    // return IRQ_HANDLED;
+    return 0;
 }
 
 INTERNAL status_t i8042_create_kbd_port(platform_device_t *platform_dev)
@@ -65,7 +66,7 @@ INTERNAL status_t i8042_create_kbd_port(platform_device_t *platform_dev)
     // serio_dev->ps2_cmd_mutex = &i8042_mutex;
     serio_dev->port_data = port;
     serio_dev->dev.controller = &platform_dev->dev;
-    strscpy(serio_dev->name, "i8042 KBD port", sizeof(serio_dev->name));
+    kstrscpy(serio_dev->name, "i8042 KBD port", sizeof(serio_dev->name), NULL);
 
     port->serio = serio_dev;
     port->irq = I8042_KBD_IRQ;
@@ -76,9 +77,32 @@ INTERNAL status_t i8042_setup_kbd(platform_device_t *platform_dev)
 {
     status_t ret = i8042_create_kbd_port(platform_dev);
     KERRNO_CHECK_AND_RETURN(ret);
-    
-    ret = irq_pick_one(I8042_KBD_IRQ, IRQ_SOURCE_IRQ, ANY_CPU, &platform_dev->kernel_irq);
+
+    ret = irq_request(I8042_KBD_IRQ, IRQ_SOURCE_IRQ, i8042_interrupt, INT_FLAG_HIGH | INT_FLAG_EDGE | INT_FLAG_DEV_SHARE, "i8042", platform_dev);
     KERRNO_CHECK_AND_RETURN(ret);
+
+    i8042_port_t *port = &i8042_ports[I8042_KBD_PORT_NO];
+    ret = i8042_kbd_probe(port);
+    KERRNO_CHECK_RETURN(ret);
+    return KERRNO_SUCCESS;
+}
+
+INTERNAL void i8042_register_ports()
+{
+    int i;
+
+    for (i = 0; i < I8042_NUM_PORTS; i++)
+    {
+        serio_dev_t *serio = i8042_ports[i].serio;
+
+        if (!serio)
+        {
+            continue;
+        }
+
+        console_write(CON_WRITE_LEVEL_NORMAL, TRACE_LEVEL_INFO, "serio: %s at %#lx,%#lx irq %d", serio->name, (unsigned long)I8042_DATA_REG, (unsigned long)I8042_COMMAND_REG, i8042_ports[i].irq);
+        serio_register_port(serio);
+    }
 }
 
 status_t i8042_probe(platform_device_t *platform_dev)
@@ -88,13 +112,11 @@ status_t i8042_probe(platform_device_t *platform_dev)
     platform_dev->dev.init_name = "i8042";
     dev_set_same_name(&platform_dev->dev);
 
-    i8042_port_t *port = &i8042_ports[I8042_KBD_PORT_NO];
-    status_t ret = i8042_kbd_probe(port);
-    KERRNO_CHECK_RETURN(ret);
+    i8042_setup_kbd(platform_dev);
 
-    // serio_register_port();
+    i8042_register_ports();
 
-    device_add(&platform_dev->dev);
+    // device_add(&platform_dev->dev);
 
     // FUNC_NOT_IMPLEMENTED();
     return KERRNO_SUCCESS;

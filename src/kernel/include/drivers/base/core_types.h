@@ -31,14 +31,15 @@ typedef enum dev_type
     DEVICE_TIMER,
     DEVICE_PCI,
     DEVICE_CONSOLE,
-
+    DEVICE_VT_CONSOLE,
+    DEVICE_PLATFORM,
 
     DEVICE_VIRTUAL,
     DEVICE_PSEUDO, // /dev/null, /dev/zero, /dev/random
     DEVICE_TYPE_MAX,
 } dev_type_t;
 
-typedef struct device device_t;
+struct device;
 
 typedef struct dev_class
 {
@@ -52,7 +53,7 @@ typedef struct dev_class
     refcount_t refcount;
 
     hash_map_t *dev_id_group_minor;
-    ida_t *ida_device;
+    ida_t ida_device;
 
     // hooks the registry calls
     /// @brief called when the device is added to this class

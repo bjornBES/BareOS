@@ -253,7 +253,9 @@ status_t hpet_parse()
         // resource_request(resource_find(&io_space, ));
     }
     volatile paddr_t phys = hpet->base_address.address;
-    volatile vaddr_t virt = ioremap(phys, 4096);
+    vaddr_t virt;
+    status_t ret = ioremap(phys, 4096, &virt);
+    KERRNO_CHECK_AND_RETURN(ret);
     hpet_base = virt;
     trace_info(MODULE, "mapped IO address from %p to %p", phys, virt);
 
@@ -296,7 +298,7 @@ status_t hpet_parse()
         gsi_t gsi;
         kernel_irq_t irq;
         status_t ret = irq_pick_free_gsi(irq_mask, &irq, &gsi);
-        if (ret != KERRNO_SUCCESS)
+        if (ret)
         {
             trace_crit(MODULE, "irq_pick_free_gsi returned 0x%x", ret);
         }
@@ -312,7 +314,7 @@ status_t hpet_parse()
 
         trace_debug(MODULE, "%x == %x", BIT_GET_RANGE(hpet_arch_read(HPET_TIMER_CONFIG(i)), 9, 13), gsi);
 
-        irq_register_handler(irq, IRQ_SOURCE_GSI, hpet_irq_handler, &comparators[i], IRQ_TRIGGER_EDGE, IRQ_POLARITY_HIGH, 0);
+        irq_request(irq, IRQ_SOURCE_GSI, hpet_irq_handler, INT_FLAG_EDGE | INT_FLAG_HIGH, "Hpet", &comparators[i]);
 
         if (BIT_GET(timer_cfg, 5) == 1)
         {

@@ -9,6 +9,7 @@
  */
 
 #include "kernel/acpi/apic/ioapic.h"
+#include "kernel/acpi/apic/apic.h"
 
 #include "asm/irq_arch.h"
 
@@ -17,6 +18,7 @@
 #include "resource/resource.h"
 
 #include "kerrno.h"
+#include "math.h"
 
 #include "string.h"
 
@@ -57,23 +59,35 @@ status_t ioapic_register(uint8_t ioapic_id, paddr_t ioapic_address, uint32_t gsi
     resource_request(&mem_space.root, ioapic, ioapic_address, ioapic_address + 4096, "IOAPIC", RES_TYPE_PLATFORM_FIXED, RES_FLAG_NONE);
 
     ioapic_table[ioapic_count].ioapic_id = ioapic_id;
-    ioapic_table[ioapic_count].io_apic_base = ioremap(ioapic_address, 4096);
+    status_t ret = ioremap(ioapic_address, 4096, &ioapic_table[ioapic_count].io_apic_base);
+    KERRNO_CHECK_AND_RETURN(ret);
     ioapic_table[ioapic_count].gsi_base = gsi_base;
     uint32_t version = ioapic_read(ioapic_id, IOAPIC_REG_VERSION);
     ioapic_table[ioapic_count].ioapic_max_redir = BIT_GET_RANGE(version, 16, 23);
+    if (apic_controller_caps.gsi_base == 0)
+    {
+        apic_controller_caps.gsi_base = gsi_base;
+    }
+    else
+    {
+        apic_controller_caps.gsi_base = min(apic_controller_caps.gsi_base, gsi_base);
+    }
     ioapic_table[ioapic_count].gsi_end = gsi_base + ioapic_table[ioapic_id].ioapic_max_redir;
+    // apic_controller_caps.gsi_end = max(apic_controller_caps.gsi_end, ioapic_table[ioapic_count].gsi_end);
+    apic_controller_caps.pin_count = ioapic_table[ioapic_id].ioapic_max_redir + 1;
+
     trace_debug(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}", ioapic_count, ioapic_table[ioapic_count].io_apic_base, ioapic_table[ioapic_count].gsi_base, ioapic_table[ioapic_count].gsi_end, ioapic_table[ioapic_count].ioapic_max_redir);
     ioapic_table[ioapic_id].redir_entries[2].dont_use = true;
     ioapic_entry_t *entry = &ioapic_table[ioapic_count];
     for (uint32_t i = gsi_base; i < entry->ioapic_max_redir + 1; i++)
     {
-        iso_entry_t *iso_entry = &entry->redir_entries[i - gsi_base];
+        iso_entry_t *iso_entry = &entry->redir_entries[i];
         iso_entry->flags = 0b0101;
         iso_entry->trigger = IRQ_TRIGGER_EDGE;
         iso_entry->polarity = IRQ_POLARITY_HIGH;
         iso_entry->irq = KERNEL_IRQ_NONE;
         iso_entry->gsi = i;
-        iso_entry->vector = entry->ioapic_max_redir + IRQ_BASE;
+        iso_entry->vector = i + IRQ_BASE;
         iso_entry->lapic_target = 0;
         iso_entry->pin = i;
         ioapic_print_entry(ioapic_count, i);
@@ -111,6 +125,7 @@ void ioapic_set_overwrite(uint8_t ioapic_id, gsi_t gsi, uint8_t irq, uint16_t fl
 {
     ioapic_entry_t *entry = &ioapic_table[ioapic_id];
     iso_entry_t *iso_entry = &entry->redir_entries[gsi - entry->gsi_base];
+    iso_entry->was_overwritten = true;
     iso_entry->flags = flags;
     iso_entry->gsi = gsi;
     iso_entry->lapic_target = dest_apic_id;

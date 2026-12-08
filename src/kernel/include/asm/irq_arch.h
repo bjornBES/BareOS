@@ -11,16 +11,36 @@
 #pragma once
 #include "type_arch.h"
 
+#include "kernel/irq/irq_defs.h"
+
 #include "asm/cput_arch.h"
 
+#include "irq/irq_desc_types.h"
 #include "irq/irqt.h"
 
 #include <types.h>
 
-#define IRQ_BASE 32
 
 void irq_arch_enable();
 void irq_arch_disable();
+
+status_t irq_arch_init(const irq_controller_t *controller);
+
+/// @brief
+/// @param entry
+/// @param offset
+/// @param out_vector
+/// @return KERRNO_SUCCESS on successes or an kerrno number.
+/// @retval KERRNO_IRQ_ALLOC_FAILED: If the allocation failed.
+/// @retval KERRNO_DEVICE_FULL: If the given CPU doesn't have any empty entries.
+status_t irq_arch_allocate_vector(cpu_entry_t *entry, interrupt_vector_t start_vector, interrupt_vector_t *out_vector);
+
+/// @brief Will get the action on the given cpu entry.
+/// @param entry The generic cpu entry.
+/// @param irq The index into the action table.
+/// @param out_action The action itself.
+/// @return KERRNO_SUCCESS on successes or an kerrno number.
+status_t irq_arch_get_action(cpu_entry_t *entry, kernel_irq_t irq, irq_action_t **out_action);
 
 /// @brief 
 /// @param desc 
@@ -35,5 +55,5 @@ void irq_arch_disable();
 /// @return KERRNO_SUCCESS on successes or an kerrno number.
 /// @retval KERRNO_IRQ_ALLOC_FAILED: If the allocation failed.
 /// @retval KERRNO_DEVICE_FULL: If the given CPU doesn't have any empty entries.
-status_t irq_arch_register(irq_descriptor_t *desc, irq_controller_t *current, irq_source_t source, irq_handler_func_t handler, void *ctx, irq_trigger_t trigger, irq_polarity_t polarity, cpu_logical_id_t target, cpu_logical_id_t *out_target);
-irq_handler_t *irq_arch_get_handler(interrupt_vector_t vector);
+status_t irq_arch_register(irq_controller_t *current, irq_source_t source, cpu_entry_t *entry, irq_descriptor_t *desc);
+irq_action_t *irq_arch_get_handler(interrupt_vector_t vector);

@@ -19,6 +19,8 @@
 
 #include "asm/serial_port_arch.h"
 
+#include "cpu/cpu.h"
+
 #include "irq/irq.h"
 #include "ivt/ivt.h"
 
@@ -209,7 +211,7 @@ __init status_t serial8250_platform_init()
         KERRNO_RETURN(KERRNO_ALLOC_FAILED, "");
     }
 
-    serial8250_isa_devs->dev.class = &serial_class;
+    dev_set_no_driver(&serial8250_isa_devs->dev);
 
     ret = platform_device_add(serial8250_isa_devs);
     KERRNO_CHECK_AND_RETURN(ret);

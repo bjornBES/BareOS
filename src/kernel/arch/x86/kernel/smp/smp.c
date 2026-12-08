@@ -32,6 +32,7 @@
 
 int total_cores_init = 0;
 
+#if CONFIG_ENABLE_SMP == 1
 NORETURN void ap_startup()
 {
     inline_asm("cli" : : : "memory");
@@ -86,29 +87,23 @@ NORETURN void ap_startup()
         inline_asm("hlt" : : : "memory");
     }
 }
+#endif
 
-void smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline)
+status_t smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline)
 {
+#if CONFIG_ENABLE_SMP == 1
     int last_total_cores_init = total_cores_init;
     vaddr_t ap_stack;
     status_t ret = kstack_alloc(NULL, &ap_stack); // allocate kernel stack for this AP
-    if (ret)
-    {
-        KERRNO_CHECK_RETURN(ret);
-        KERNEL_PANIC(MODULE, "");
-    }
+    KERRNO_CHECK_RETURN(ret);
 
     uint64_t *orig = (uint64_t *)(trampoline + 2);
     orig[0] = (uint64_t)kernel_page.page_dir_phys;
     orig[1] = (uint64_t)ap_stack; // stack top for this AP
     orig[2] = (uint64_t)&entry->cpu->gdtr;
     orig[3] = (uint64_t)ap_startup;
-    // hexdump((void *)trampoline, 64, 16);
-    trace_debug(MODULE, "sat up data for ap%u", entry->arch_id);
-    // trace_debug(MODULE, "rt var[0] = %p", kernel_page.page_dir_phys);
-    // trace_debug(MODULE, "rt var[1] = %p", ap_stack);
-    // trace_debug(MODULE, "rt var[2] = %p", &entry->cpu->gdtr);
-    // trace_debug(MODULE, "rt var[3] = %p", ap_startup);
+
+    pr_info("Setting up data for ap%u", entry->arch_id);
 
     // send INIT IPI
     // delivery mode 101 (INIT), level assert, edge triggered
@@ -117,7 +112,6 @@ void smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline)
     for (size_t i = 0; i < 10000; i++)
     {
     }
-    trace_debug(MODULE, "here2");
 
     // send first SIPI
     // delivery mode 110 (SIPI), vector = 0x09 (0x9000 >> 12)
@@ -126,7 +120,6 @@ void smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline)
     for (size_t i = 0; i < 200 * 10000; i++)
     {
     }
-    trace_debug(MODULE, "here3");
 
     // send second SIPI (spec says send twice)
     lapic_write_icr((uint32_t)entry->arch_id, MAKE_LOW(0x09, DELI_STARTUP, DEST_PHYS, DELI_STATUS_IDLE, LEVEL_ASSERT, TRIGGER_EDGE, DEST_NO));
@@ -134,12 +127,13 @@ void smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline)
     for (size_t i = 0; i < 200 * 10000; i++)
     {
     }
-    trace_debug(MODULE, "here4");
 
     while (last_total_cores_init == total_cores_init)
     {
         ;
     }
+#endif
+    return KERRNO_SUCCESS;
 }
 
 void smp_arch_idle_thread()
@@ -164,20 +158,26 @@ THREAD_WARPER_NO_RETURN_ARG(smp_arch_idle_thread);
 
 status_t smp_arch_send_ipi(uint32_t apic_id, interrupt_vector_t vector)
 {
+    #if CONFIG_ENABLE_SMP == 1
     ENTER_FUNC("%u, 0x%x", apic_id, vector);
     lapic_write_icr(apic_id, MAKE_LOW(vector, DELI_FIXED, DEST_PHYS, DELI_STATUS_IDLE, LEVEL_ASSERT, 0, DEST_NO));
+    #endif
     return KERRNO_SUCCESS;
 }
 
 status_t smp_arch_send_ipi_all(interrupt_vector_t vector)
 {
+    #if CONFIG_ENABLE_SMP == 1
     lapic_write_icr(0xFFFFFFFF, MAKE_LOW(vector, DELI_FIXED, DEST_PHYS, DELI_STATUS_IDLE, LEVEL_ASSERT, 0, DEST_ALL));
+    #endif
     return KERRNO_SUCCESS;
 }
 
 status_t smp_arch_send_ipi_others(interrupt_vector_t vector)
 {
+    #if CONFIG_ENABLE_SMP == 1
     lapic_write_icr(0xFFFFFFFF, MAKE_LOW(vector, DELI_FIXED, DEST_PHYS, DELI_STATUS_IDLE, LEVEL_ASSERT, 0, DEST_EXCLUDE_SELF));
+    #endif
     return KERRNO_SUCCESS;
 }
 

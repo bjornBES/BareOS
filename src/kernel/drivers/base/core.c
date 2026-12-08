@@ -21,6 +21,17 @@
 
 #define MODULE "core"
 
+void _dev_print(con_write_level_t write_level, trace_level_t log_level, const device_t *dev, const char *fmt, ...)
+{
+    va_list args;
+
+    va_start(args, fmt);
+
+    console_write_arg(write_level, log_level, fmt, args);
+
+    va_end(args);
+}
+
 status_t device_create_groups_vargs(const dev_class_t *class, device_info_t *info, size_t dev_size, off_t dev_offset, void *drvdata, const char *fmt, va_list args, device_t **out)
 {
     ENTER_FUNC("%p, %p, %u, %u, %p, %s, %p", class, info, dev_size, dev_offset, drvdata, fmt, out);

@@ -38,7 +38,7 @@ typedef enum
     THREAD_REMAINS,
 } thread_state_t;
 
-typedef struct arch_cpu_info cpu_t;
+// typedef struct arch_cpu_info cpu_t;
 typedef struct thread thread_t;
 
 typedef struct thread
@@ -77,8 +77,8 @@ typedef struct thread
     sigset_t blocked_signals;
     // signal_pending signal_queue;
 
-    cpu_t *last_cpu;     // cache-warmth hint, NULL if never run
-    cpu_t *cpu_affinity; // explicit hint, NULL if none (free to roam)
+    struct cpu_entry *last_cpu;     // cache-warmth hint, NULL if never run
+    struct cpu_entry *cpu_affinity; // explicit hint, NULL if none (free to roam)
 
     thread_arch_t arch;
 

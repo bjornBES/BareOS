@@ -19,6 +19,8 @@
 
 #include "drivers/pci/msi/msi.h"
 
+#include "resource/resource.h"
+
 #include "ivt/ivt.h"
 #include "irq/irq.h"
 
@@ -29,6 +31,7 @@
 
 #include "math.h"
 
+#include <array.h>
 #include <defs.h>
 
 #define MODULE "x86-irq"
@@ -69,69 +72,67 @@ void irq_restore(reg_t irq)
 #endif
 }
 
-status_t irq_arch_initcall()
+status_t irq_arch_init(const irq_controller_t *controller)
 {
-    ENTER_FUNC("", 0);
-    cpu_t *bsp_cpu = cpu_arch_get_bsp();
+    ENTER_FUNC("");
 
-    // check CPUID.0x01:EDX[9] APIC
-    if (bsp_cpu->cpuid.leaf_0x1_0->apic)
-    {
-        status_t status = irq_initialize(apic_get_driver);
-        if (status != KERRNO_SUCCESS)
-        {
-            trace_err(MODULE, "PIC time");
-            goto pic_time; // sorry...
-        }
-        return KERRNO_SUCCESS;
-    }
-    else
-    {
-pic_time:
-        FUNC_NOT_IMPLEMENTED();
-    }
-    KERNEL_PANIC(MODULE, "couldn't find an irq controller");
-    return KERRNO_UNSUCCESS;
+    resource_t *irqs = resource_create();
+    resource_request(&irq_space.root, irqs, controller->caps->vector_min, controller->caps->vector_max, "Kernel IRQ", RES_TYPE_RAM, RES_FLAG_NONE);
+
+    return KERRNO_SUCCESS;
 }
 
-POSTCORE_INITCALL(irq_arch_initcall);
+INTERNAL status_t irq_get_action(cpu_t *cpu, interrupt_vector_t vector, irq_action_t **out)
+{
+    *out = cpu->irq_actions[vector];
+    return KERRNO_SUCCESS;
+}
 
-/// @brief 
-/// @param cpu 
-/// @param offset 
-/// @param out_vector 
+status_t irq_arch_get_action(cpu_entry_t *entry, kernel_irq_t irq, irq_action_t **out_action)
+{
+    interrupt_vector_t vector = irq;
+    return irq_get_action(entry->cpu, vector, out_action);
+}
+
+/// @brief
+/// @param entry
+/// @param offset
+/// @param out_vector
 /// @return KERRNO_SUCCESS on successes or an kerrno number.
 /// @retval KERRNO_IRQ_ALLOC_FAILED: If the allocation failed.
 /// @retval KERRNO_DEVICE_FULL: If the given CPU doesn't have any empty entries.
-INTERNAL status_t irq_arch_alloc_vector(cpu_t *cpu, interrupt_vector_t offset, interrupt_vector_t *out_vector)
+status_t irq_arch_allocate_vector(cpu_entry_t *entry, interrupt_vector_t offset, interrupt_vector_t *out_vector)
 {
-    if (cpu->irq_count == MAX_IRQ_VECTORS)
+    if (entry->active_irq_count == MAX_IRQ_VECTORS)
     {
         KERRNO_RETURN(KERRNO_DEVICE_FULL);
     }
-    for (interrupt_vector_t v = offset; v < MAX_IRQ_VECTORS - IRQ_BASE; v++)
+    cpu_t *cpu = entry->cpu;
+    spinlock_acquire(&cpu->irq_action_lock);
+    for (interrupt_vector_t v = offset; v < MAX_IRQ_VECTORS; v++)
     {
-        if (!FLAG_GET(cpu->irq_handlers[v].state, HANDLER_IN_USE))
+        if (!cpu->irq_actions[v])
         {
-            FLAG_SET(cpu->irq_handlers[v].state, HANDLER_IN_USE);
             *out_vector = v + IRQ_BASE;
+            spinlock_release(&cpu->irq_action_lock);
             return KERRNO_SUCCESS;
         }
     }
+    spinlock_release(&cpu->irq_action_lock);
     KERRNO_RETURN(KERRNO_IRQ_ALLOC_FAILED, "");
 }
 
-/// @brief 
-/// @param target 
-/// @param offset 
-/// @param vector_out 
-/// @param entry_out 
+/// @brief
+/// @param target
+/// @param offset
+/// @param vector_out
+/// @param entry_out
 /// @return KERRNO_SUCCESS on successes or an kerrno number.
 /// @retval KERRNO_IRQ_ALLOC_FAILED: If the allocation failed.
 /// @retval KERRNO_DEVICE_FULL: If the given CPU doesn't have any empty entries.
 INTERNAL status_t irq_arch_get_vector(cpu_logical_id_t target, interrupt_vector_t offset, interrupt_vector_t *vector_out, cpu_entry_t **entry_out)
 {
-    cpu_entry_t *entry = NULL;
+    /* cpu_entry_t *entry = NULL;
     size_t cpu_count = cpu_get_count();
 
     // loop for all the CPUs to see which one has the lowest amount of IRQ's allocated.
@@ -154,14 +155,14 @@ INTERNAL status_t irq_arch_get_vector(cpu_logical_id_t target, interrupt_vector_
     cpu_t *cpu = entry->cpu;
 
     interrupt_vector_t vector;
-    status_t ret = irq_arch_alloc_vector(cpu, offset, &vector);
+    status_t ret = irq_arch_allocate_vector(cpu, offset, &vector);
     if (ret)
     {
         for (size_t i = 0; i < cpu_count; i++)
         {
             entry = cpu_get_entry(i);
             cpu = entry->cpu;
-            ret = irq_arch_alloc_vector(cpu, offset, &vector);
+            ret = irq_arch_allocate_vector(cpu, offset, &vector);
             if (ret)
             {
                 KERRNO_RETURN(KERRNO_IRQ_ALLOC_FAILED);
@@ -173,84 +174,29 @@ INTERNAL status_t irq_arch_get_vector(cpu_logical_id_t target, interrupt_vector_
         KERRNO_RETURN(KERRNO_DEVICE_FULL, "didn't find a free cpu handler");
     }
     *vector_out = vector;
-    *entry_out = entry;
+    *entry_out = entry; */
     return KERRNO_SUCCESS;
 }
 
-status_t irq_arch_register(irq_descriptor_t *desc, irq_controller_t *current, irq_source_t source, irq_handler_func_t handler, void *ctx,
-                           irq_trigger_t trigger, irq_polarity_t polarity, cpu_logical_id_t target, cpu_logical_id_t *out_target)
+status_t irq_arch_register(irq_controller_t *current, irq_source_t source, cpu_entry_t *entry, irq_descriptor_t *desc)
 {
-    interrupt_vector_t vector;
-    cpu_entry_t *entry;
-    status_t ret;
-    cpu_t *cpu;
-    interrupt_vector_t offset = 0;
-    do
-    {
-        ret = irq_arch_get_vector(target, offset, &vector, &entry);
-        KERRNO_CHECK_AND_RETURN(ret);
+    cpu_t *cpu = entry->cpu;
 
-        cpu = entry->cpu;
+    spinlock_acquire(&cpu->irq_action_lock);
+    irq_action_t *action = desc->action;
 
-        if (source == IRQ_SOURCE_IRQ || source == IRQ_SOURCE_GSI)
-        {
-            ret = current->route(desc->id, vector, cpu->logical_id, trigger, polarity);
-        }
-        else
-        {
-            msi_disable(ctx);
-            ret = msi_arch_set_vector(ctx, vector, entry->logical_id, trigger, polarity);
-        }
+    uint8_t handler_index = action->vector - IRQ_BASE;
 
-        if (ret != KERRNO_SUCCESS)
-        {
-            if (offset == 0)
-            {
-                offset = vector - IRQ_BASE;
-            }
-            FLAG_UNSET(cpu->irq_handlers[vector - IRQ_BASE].state, HANDLER_IN_USE);
-            offset++;
-        }
-    } while (ret != KERRNO_SUCCESS);
+    cpu->irq_actions[handler_index] = action;
+    entry->active_irq_count++;
 
-    *out_target = entry->logical_id;
-
-    uint8_t handler_index = vector - IRQ_BASE;
-    desc->vectors[cpu->logical_id] = handler_index;
-
-    cpu->irq_handlers[handler_index].ctx = ctx;
-    cpu->irq_handlers[handler_index].handler = handler;
-    cpu->irq_handlers[handler_index].state = HANDLER_IN_USE;
-
-    if (source == IRQ_SOURCE_MSI)
-    {
-        FLAG_SET(cpu->irq_handlers[handler_index].state, HANDLER_MSI);
-        FLAG_SET(desc->flags, HANDLER_MSI);
-    }
-    FLAG_SET(desc->flags, HANDLER_IN_USE);
-
-    cpu->irq_count++;
-
-    if (source != IRQ_SOURCE_MSI)
-    {
-        gsi_t gsi = 0;
-        current->irq_to_gsi(desc->id, &gsi);
-        current->unmask(gsi);
-    }
-
-    if (source == IRQ_SOURCE_MSI)
-    {
-        pci_device_t *pci_dev = ctx;
-        pci_dev->irq = vector;
-        msi_enable(ctx);
-    }
-
+    spinlock_release(&cpu->irq_action_lock);
     return KERRNO_SUCCESS;
 }
 
-irq_handler_t *irq_arch_get_handler(interrupt_vector_t vector)
+irq_action_t *irq_arch_get_handler(interrupt_vector_t vector)
 {
     cpu_t *entry = cpu_arch_get_current();
-    return &entry->irq_handlers[vector];
+    return entry->irq_actions[vector];
 }
 

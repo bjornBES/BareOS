@@ -24,6 +24,8 @@
 #include <types.h>
 #include <pledge/pledget.h>
 
+#define INVALID_PID (pid_t)-1
+
 typedef enum process_state
 {
     PROC_STATE_RUNNING,

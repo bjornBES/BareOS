@@ -17,16 +17,16 @@
 static const char *const color_reset = "\033[0m";
 static const char *const log_severity_colors[] =
     {
-        [LVL_FUNC_ENTER] = "\033[2;37m",
-        [LVL_DEBUG] = "\033[2;37m",
-        [LVL_INFO] = "\033[37m",
-        [LVL_SCHED] = "\033[2;37m",
-        [LVL_NOTICE] = "\033[1;37m",
-        [LVL_WARNING] = "\033[1;33m",
-        [LVL_ERROR] = "\033[1;31m",
-        [LVL_CRITICAL] = "\033[1;37;31m",
-        [LVL_ALERT] = "\033[1;91m",
-        [LVL_EMERG] = "\033[1;43;91m",
+        [TRACE_LEVEL_FUNC_ENTER] = "\033[2;37m",
+        [TRACE_LEVEL_DEBUG] = "\033[2;37m",
+        [TRACE_LEVEL_INFO] = "\033[37m",
+        [TRACE_LEVEL_SCHED] = "\033[2;37m",
+        [TRACE_LEVEL_NOTICE] = "\033[1;37m",
+        [TRACE_LEVEL_WARNING] = "\033[1;33m",
+        [TRACE_LEVEL_ERROR] = "\033[1;31m",
+        [TRACE_LEVEL_CRITICAL] = "\033[1;37;31m",
+        [TRACE_LEVEL_ALERT] = "\033[1;91m",
+        [TRACE_LEVEL_EMERG] = "\033[1;43;91m",
 };
 
 static status_t early_e9_write(console_t *console, console_message_t *console_msg, const char *s, size_t count)

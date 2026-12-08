@@ -37,10 +37,11 @@
  * entry back to the `cpu_t` instance.
  *
  * @param entry Logical CPU metadata describing the processor to create.
+ * @param processor_uid 
  *
  * @return KERRNO_SUCCESS on success.
  */
-status_t cpu_create(cpu_entry_t *entry);
+status_t cpu_arch_create(cpu_entry_t *entry, uint32_t processor_uid);
 
 /**
  * @brief Returns the bootstrap processor's CPU record.

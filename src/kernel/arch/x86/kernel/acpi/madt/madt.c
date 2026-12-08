@@ -100,7 +100,7 @@ status_t madt_arch_parse(madt_t *madt)
 
     resource_t *lapic = resource_create();
     resource_request(&mem_space.root, lapic, madt->local_interrupt_address, madt->local_interrupt_address + 1024, "LAPIC", RES_TYPE_PLATFORM_FIXED, RES_FLAG_NONE);
-    local_apic_base = ioremap(madt->local_interrupt_address, 1024);
+    status_t ret = ioremap(madt->local_interrupt_address, 1024, &local_apic_base);
 
     uint8_t *entry = madt->entries;
     uint8_t *end = (uint8_t *)madt + madt->header.length;

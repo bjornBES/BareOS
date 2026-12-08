@@ -151,7 +151,8 @@ status_t bochs_pci_probe(pci_device_t *pci_dev, pci_device_id_t *ent)
     bochs_device_t *bochs_dev = kzmalloc(sizeof(bochs_device_t));
     bochs_dev->fb_base = framebuffer->start;
     bochs_dev->fb_size = memory_bar.size;
-    bochs_dev->fb_map = ioremap(framebuffer->start, memory_bar.size);
+    ret = ioremap(framebuffer->start, memory_bar.size, (vaddr_t *)&bochs_dev->fb_map);
+    KERRNO_CHECK_AND_RETURN(ret);
 
     display_device_t *display_dev = display_create();
     display_dev->driver = &bochs_video_device;
@@ -162,7 +163,8 @@ status_t bochs_pci_probe(pci_device_t *pci_dev, pci_device_id_t *ent)
     {
         trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p", io_bar.base, io_bar.is_64bit BOOL_TO_STRING, io_bar.is_mmio BOOL_TO_STRING, io_bar.prefetchable BOOL_TO_STRING, io_bar.size);
         resource_request(&mem_space.root, &pci_dev->driver_exclusive_resource, io_bar.base, io_bar.base + io_bar.size, "mmio", RES_TYPE_PCI_BAR, RES_FLAG_NONE);
-        bochs_dev->mmio = ioremap(io_bar.base, io_bar.size);
+        ret = ioremap(io_bar.base, io_bar.size, &bochs_dev->mmio);
+        KERRNO_CHECK_AND_RETURN(ret);
         resource_t *vga_io = resource_create();
         resource_request(&io_space.root, vga_io, 0x3C0, 0x3DF, "standard vga io", 0, RES_FLAG_NONE);
     }

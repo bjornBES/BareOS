@@ -63,6 +63,16 @@ status_t call_driver_probe(device_t *dev, driver_t *drv)
 status_t driver_probe_device(driver_t *drv, device_t *dev)
 {
 
+    if (dev->dead)
+    {
+        KERRNO_RETURN(KERRNO_DEVICE_NOT_EXIST);
+    }
+    
+    if (dev->driver)
+    {
+        KERRNO_RETURN(KERRNO_DEV_ALREADY_DRIVER);
+    }
+
     if (!dev_ready_to_probe(dev))
     {
         KERRNO_RETURN(KERRNO_PROBE_DEFER, "Device not ready to probe");
@@ -86,11 +96,17 @@ status_t device_try_attach_driver(driver_t *drv, void *_data)
     device_t *dev = data->dev;
 
     status_t ret = drv->bus->match ? drv->bus->match(dev, drv) : KERRNO_UNSUCCESS;
-    if (ret == KERRNO_UNSUCCESS)
+    if (ret == KERRNO_PROBE_DEFER)
     {
-        // no matches
-        return KERRNO_SUCCESS;
+        pr_debug("Device match requests probe deferral");
+        return KERRNO_UNSUCCESS;
     }
+    else if (ret)
+    {
+        pr_debug("Bus failed to match device: %d", ret);
+        return KERRNO_UNSUCCESS;
+    }
+    
 
     ret = driver_probe_device(drv, dev);
     return ret;

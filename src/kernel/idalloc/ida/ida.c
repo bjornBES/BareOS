@@ -32,6 +32,7 @@ INTERNAL status_t ida_alloc_page(ida_page_t **out_page)
 
 status_t ida_init(ida_t *ida)
 {
+    ENTER_FUNC("%p", ida);
     ida->pages = kzmalloc(INITIAL_CAPACITY * sizeof(ida_page_t *));
     if (!ida->pages)
     {
@@ -165,7 +166,10 @@ status_t ida_alloc(ida_t *ida, id_t *out_index)
             if (!TEST_BIT(j, page->bitmap))
             {
                 SET_BIT(j, page->bitmap);
-                *out_index = j + page->offset;
+                if (out_index)
+                {
+                    *out_index = j + page->offset;
+                }
                 page->next_index = j;
                 return KERRNO_SUCCESS;
             }

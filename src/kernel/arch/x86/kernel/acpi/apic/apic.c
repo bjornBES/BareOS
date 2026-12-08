@@ -19,10 +19,29 @@
 #include "irq/irq.h"
 
 #include "string.h"
+#include "memory.h"
 
 #define MODULE "x86-apic"
 
 bool enabled_x2apic = false;
+
+irq_controller_caps_t apic_controller_caps = {
+    .eoi_model = IRQC_EOI_LOCAL_APIC,
+    .flags = IRQC_CAP_TARGET_CPU | IRQC_CAP_SET_TRIGGER | IRQC_CAP_SET_POLARITY | IRQC_CAP_MASK_LINE,
+    .vector_min = FIRST_EXTERNAL_VECTOR,
+    .vector_max = MAX_VECTOR,
+    .vector_align = 1,
+};
+
+INTERNAL ALWAYS_INLINE gsi_t apic_to_gsi(ioapic_entry_t *entry, arch_irq_pin_t pin)
+{
+    return pin + entry->gsi_base;
+}
+
+INTERNAL ALWAYS_INLINE arch_irq_pin_t apic_to_pin(ioapic_entry_t *entry, gsi_t gsi)
+{
+    return gsi - entry->gsi_base;
+}
 
 status_t apic_probe()
 {
@@ -65,7 +84,81 @@ status_t apic_initialize()
     return KERRNO_SUCCESS;
 }
 
-gsi_t apic_pick_free_gsi(uint32_t allowed_pins)
+status_t apic_irq_enable(irq_controller_t *c)
+{
+    return KERRNO_SUCCESS;
+}
+
+status_t apic_irq_disable(irq_controller_t *c)
+{
+    return KERRNO_SUCCESS;
+}
+
+status_t apic_irq_get_override(irq_controller_t *c, arch_irq_pin_t pin, irq_line_data_t *out)
+{
+    ioapic_entry_t *ioapic_entry = ioapic_get_entry((gsi_t)pin);
+    gsi_t gsi = apic_to_gsi(ioapic_entry, pin);
+    iso_entry_t *entry = &ioapic_entry->redir_entries[gsi];
+    out->gsi = entry->gsi;
+    out->irq = entry->irq;
+    out->pin = entry->pin;
+    out->polarity = entry->polarity;
+    out->trigger = entry->trigger;
+    out->vector = entry->vector;
+    memcpy(&out->affinity, &entry->affinity, sizeof(cpumask_t));
+    return KERRNO_SUCCESS;
+}
+
+status_t apic_irq_route(irq_controller_t *c, irq_line_data_t *line)
+{
+    ioapic_entry_t *ioapic_entry = ioapic_get_entry(line->gsi);
+    iso_entry_t *entry = &ioapic_entry->redir_entries[line->gsi];
+
+    if (entry->dont_use)
+    {
+        KERRNO_RETURN(KERRNO_DONT_DO_THAT, "");
+    }
+    if (entry->locked)
+    {
+        if (entry->vector != line->vector || entry->pin != line->vector - IRQ_BASE)
+        {
+            trace_err(MODULE, "vector: 0x%x == 0x%x, gsi: %u == %u, pin: %u == %u",
+                      entry->vector, line->vector, entry->gsi, line->gsi, entry->pin, line->vector - IRQ_BASE);
+            KERRNO_RETURN(KERRNO_BAD_INDEX, "");
+        }
+    }
+    entry->irq = line->irq;
+    entry->vector = line->vector;
+    // entry->lapic_target = cpu->arch_id;
+    ioapic_set_entry(ioapic_entry->ioapic_id, line->gsi, line->vector - IRQ_BASE, line->trigger, line->polarity, 0 /* cpu->arch_id */);
+    // FUNC_NOT_IMPLEMENTED();
+    return KERRNO_SUCCESS;
+}
+
+status_t apic_irq_unroute(irq_controller_t *c, arch_irq_pin_t pin)
+{
+    FUNC_NOT_IMPLEMENTED();
+    return KERRNO_SUCCESS;
+}
+
+status_t apic_irq_mask(irq_controller_t *c, gsi_t gsi)
+{
+    ioapic_mask(ioapic_get_id(gsi), gsi);
+    return KERRNO_SUCCESS;
+}
+
+status_t apic_irq_unmask(irq_controller_t *c, gsi_t gsi)
+{
+    ioapic_unmask(ioapic_get_id(gsi), gsi);
+    return KERRNO_SUCCESS;
+}
+
+bool apic_irq_is_masked(irq_controller_t *c, gsi_t gsi)
+{
+    return ioapic_is_mask(ioapic_get_id(gsi), gsi);
+}
+
+status_t apic_irq_alloc_pin(irq_controller_t *c, gsi_t allowed_gsis, arch_irq_pin_t *out_pin)
 {
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
@@ -73,11 +166,11 @@ gsi_t apic_pick_free_gsi(uint32_t allowed_pins)
         trace_debug(MODULE, "entry = %p", entry);
         trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
 
-        for (uint8_t irq_index = entry->gsi_base; irq_index < entry->ioapic_max_redir + 1; irq_index++)
+        for (gsi_t gsi = 0; gsi < entry->ioapic_max_redir; gsi++)
         {
-            iso_entry_t *iso_entry = &entry->redir_entries[irq_index - entry->gsi_base];
-            // ioapic_print_entry(i, irq_index);
-            if (!(allowed_pins & (1ull << irq_index)))
+            iso_entry_t *iso_entry = &entry->redir_entries[gsi];
+            ioapic_print_entry(i, gsi);
+            if (!(allowed_gsis & (1ull << iso_entry->gsi)))
             {
                 continue;
             }
@@ -92,22 +185,39 @@ gsi_t apic_pick_free_gsi(uint32_t allowed_pins)
                 continue;
             }
 
-            return irq_index;
+            *out_pin = gsi;
+            return KERRNO_SUCCESS;
         }
     }
-    return ~0;
+    KERRNO_RETURN(KERRNO_IRQ_ALLOC_FAILED);
 }
 
-status_t apic_irq_to_gsi(kernel_irq_t irq, gsi_t *out_gsi)
+status_t apic_irq_free_pin(irq_controller_t *c, arch_irq_pin_t pin);
+
+status_t apic_irq_set_affinity(irq_controller_t *c, arch_irq_pin_t pin, cpumask_t *affinity);
+
+status_t apic_irq_set_type(irq_controller_t *c, arch_irq_pin_t pin, irq_trigger_t trigger, irq_polarity_t polarity);
+
+status_t apic_irq_bind(irq_controller_t *c, gsi_t gsi, kernel_irq_t irq)
 {
-    ENTER_FUNC("%u", irq);
+    ioapic_entry_t *entry = ioapic_get_entry(ioapic_get_id(gsi));
+    iso_entry_t *iso_entry = &entry->redir_entries[gsi - entry->gsi_base];
+    iso_entry->irq = irq;
+    return KERRNO_SUCCESS;
+}
+
+status_t apic_irq_unbind(irq_controller_t *c, gsi_t gsi);
+
+status_t apic_irq_to_gsi(irq_controller_t *c, kernel_irq_t irq, gsi_t *out_gsi)
+{
+    ENTER_FUNC("%p, %u, %p", c, irq, out_gsi);
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
         ioapic_entry_t *entry = ioapic_get_entry(i);
 
-        for (uint8_t irq_index = entry->gsi_base; irq_index < entry->ioapic_max_redir + 1; irq_index++)
+        for (gsi_t gsi = 0; gsi < entry->ioapic_max_redir; gsi++)
         {
-            iso_entry_t *iso_entry = &entry->redir_entries[irq_index - entry->gsi_base];
+            iso_entry_t *iso_entry = &entry->redir_entries[gsi];
             if (iso_entry->irq == irq)
             {
                 *out_gsi = iso_entry->gsi;
@@ -118,147 +228,57 @@ status_t apic_irq_to_gsi(kernel_irq_t irq, gsi_t *out_gsi)
     KERRNO_RETURN(KERRNO_UNSUCCESS, "");
 }
 
-kernel_irq_t apic_lookup_gsi(gsi_t gsi, irq_trigger_t *trigger, irq_polarity_t *polarity)
-{
-    ioapic_entry_t *entry = ioapic_get_entry(ioapic_get_id(gsi));
-    iso_entry_t *iso_entry = &entry->redir_entries[gsi - entry->gsi_base];
-    *trigger = iso_entry->trigger;
-    *polarity = iso_entry->polarity;
-    return iso_entry->irq;
-}
-
-status_t apic_route(kernel_irq_t irq, interrupt_vector_t vector, cpu_logical_id_t target, irq_trigger_t trigger, irq_polarity_t polarity)
-{
-    ENTER_FUNC("%u, 0x%x, %u, %u, %u", irq, vector, target, trigger, polarity);
-    cpu_entry_t *cpu = cpu_get_entry(target);
-    gsi_t gsi = (~0);
-    uint8_t ioapic_id = 0;
-    for (uint8_t i = 0; i < ioapic_count; i++)
-    {
-        ioapic_entry_t *entry = ioapic_get_entry(i);
-        // trace_debug(MODULE, "entry = %p", entry);
-        // trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
-
-        for (uint8_t irq_index = entry->gsi_base; irq_index < entry->ioapic_max_redir + 1; irq_index++)
-        {
-            // ioapic_print_entry(ioapic_id, irq_index);
-            iso_entry_t *iso_entry = &entry->redir_entries[irq_index - entry->gsi_base];
-            if (iso_entry->irq == irq)
-            {
-                ioapic_id = i;
-                gsi = iso_entry->gsi;
-                break;
-            }
-        }
-
-        if (gsi != (~0))
-        {
-            break;
-        }
-    }
-    ioapic_print_entry(ioapic_id, gsi);
-    ioapic_entry_t *entry = ioapic_get_entry(ioapic_id);
-    iso_entry_t *iso_entry = &entry->redir_entries[gsi - entry->gsi_base];
-    if (iso_entry->dont_use)
-    {
-        KERRNO_RETURN(KERRNO_DONT_DO_THAT, "");
-    }
-    if (iso_entry->locked)
-    {
-        if (iso_entry->vector != vector || iso_entry->pin != vector - IRQ_BASE)
-        {
-            trace_err(MODULE, "vector: 0x%x == 0x%x, gsi: %u == %u, pin: %u == %u",
-                        iso_entry->vector, vector, iso_entry->gsi, gsi, iso_entry->pin, vector - IRQ_BASE);
-            KERRNO_RETURN(KERRNO_BAD_INDEX, "");
-        }
-    }
-    iso_entry->irq = irq;
-    iso_entry->vector = vector;
-    iso_entry->lapic_target = cpu->arch_id;
-    ioapic_set_entry(entry->ioapic_id, gsi, vector - IRQ_BASE, trigger, polarity, cpu->arch_id);
-    trace_debug(MODULE, "ioapic_id = %u", ioapic_id);
-    // FUNC_NOT_IMPLEMENTED();
-    return KERRNO_SUCCESS;
-}
-
-status_t apic_bind_gsi(gsi_t gsi, kernel_irq_t irq)
-{
-    ioapic_entry_t *entry = ioapic_get_entry(ioapic_get_id(gsi));
-    iso_entry_t *iso_entry = &entry->redir_entries[gsi - entry->gsi_base];
-    iso_entry->irq = irq;
-    return KERRNO_SUCCESS;
-}
-
-void apic_disable()
-{
-    FUNC_NOT_IMPLEMENTED();
-}
-
-void apic_send_eoi(gsi_t gsi)
+status_t apic_irq_eoi(irq_controller_t *c, arch_irq_pin_t pin, interrupt_vector_t vector)
 {
     lapic_eoi();
-}
-
-void apic_mask(gsi_t gsi)
-{
-    ioapic_mask(ioapic_get_id(gsi), gsi);
-}
-
-void apic_unmask(gsi_t gsi)
-{
-    ioapic_unmask(ioapic_get_id(gsi), gsi);
-}
-
-bool apic_is_masked(gsi_t gsi)
-{
-    return ioapic_is_mask(ioapic_get_id(gsi), gsi);
-}
-
-status_t apic_debug_print()
-{
-    ENTER_FUNC("", 0);
-    for (uint8_t i = 0; i < ioapic_count; i++)
-    {
-        ioapic_entry_t *entry = ioapic_get_entry(i);
-        trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
-
-        for (uint8_t irq_index = entry->gsi_base; irq_index < entry->ioapic_max_redir + 1; irq_index++)
-        {
-            iso_entry_t *iso_entry = &entry->redir_entries[irq_index - entry->gsi_base];
-            gsi_t gsi = iso_entry->gsi;
-            uint16_t flags = iso_entry->flags;
-            uint8_t vector = iso_entry->vector;
-            ioapic_print_entry(i, irq_index);
-            // trace_info(MODULE, "IRQ %u -> GSI %u vector 0x%x", iso_entry->pin, gsi, vector);
-        }
-    }
     return KERRNO_SUCCESS;
 }
+
+status_t apic_irq_is_spurious(irq_controller_t *c, interrupt_vector_t vector);
 
 static irq_controller_t apic_driver = {
     .name = "apic",
+    .caps = &apic_controller_caps,
+
     .probe = apic_probe,
     .initialize = apic_initialize,
 
-    .route = apic_route,
+    .enable = apic_irq_enable,
+    .disable = apic_irq_disable,
+
+    // .get_pin_caps = apic_irq_get_pin_caps,
+
+    .get_override = apic_irq_get_override,
+
+    // .alloc_vector = apic_irq_alloc_vector,
+    // .free_vector = apic_irq_free_vector,
+
+    .route = apic_irq_route,
+    .unroute = apic_irq_unroute,
+
+    .mask = apic_irq_mask,
+    .unmask = apic_irq_unmask,
+    .is_masked = apic_irq_is_masked,
+
+    .alloc_pin = apic_irq_alloc_pin,
+
+    // .free_pin = apic_irq_free_pin,
+
+    // .set_affinity = apic_irq_set_affinity,
+
+    // .set_type = apic_irq_set_type,
+
+    .bind = apic_irq_bind,
+    // .unbind = apic_irq_unbind,
 
     .irq_to_gsi = apic_irq_to_gsi,
-    .gsi_lookup = apic_lookup_gsi,
 
-    .bind = apic_bind_gsi,
+    .eoi = apic_irq_eoi,
 
-    .pick_free_pin = apic_pick_free_gsi,
-
-    .disable = apic_disable,
-
-    .mask = apic_mask,
-    .unmask = apic_unmask,
-    .is_masked = apic_is_masked,
-
-    .send_eoi = apic_send_eoi,
-
-    .debug = apic_debug_print,
+    // .is_spurious = apic_irq_is_spurious,
 };
+
+REGISTER_CONTROLLER(apic_driver);
 
 irq_controller_t *apic_get_driver()
 {

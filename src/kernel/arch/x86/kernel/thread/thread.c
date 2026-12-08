@@ -56,10 +56,10 @@ vaddr_t thread_arch_ctx_init(thread_t *thread, thread_func_t entry, vaddr_t ksta
     frame->ss = KERNEL_DATA_SELECTOR;
     frame->ds = KERNEL_DATA_SELECTOR;
     frame->es = KERNEL_DATA_SELECTOR;
-#if CONFIG_ENABLE_SMP == 0
-    frame->gs = KERNEL_DATA_SELECTOR;
-    frame->fs = KERNEL_DATA_SELECTOR;
-#endif
+// #if CONFIG_ENABLE_SMP == 0
+//     frame->gs = KERNEL_DATA_SELECTOR;
+//     frame->fs = KERNEL_DATA_SELECTOR;
+// #endif
     frame->pc = (vaddr_t)kthread_entry;
 
     frame->flags = X86_EFLAGS_IF | X86_EFLAGS_FIXED;
@@ -92,10 +92,10 @@ vaddr_t thread_user_arch_ctx_init(thread_t *thread, vaddr_t entry, vaddr_t kstac
     frame->ss = USER_DATA_SELECTOR | 3;
     frame->ds = USER_DATA_SELECTOR | 3;
     frame->es = USER_DATA_SELECTOR | 3;
-#if CONFIG_ENABLE_SMP == 0
-    frame->gs = USER_DATA_SELECTOR | 3;
-    frame->fs = USER_DATA_SELECTOR | 3;
-#endif
+// #if CONFIG_ENABLE_SMP == 0
+//     frame->gs = USER_DATA_SELECTOR | 3;
+//     frame->fs = USER_DATA_SELECTOR | 3;
+// #endif
     frame->pc = (vaddr_t)entry;
 
     frame->flags = X86_EFLAGS_IF | X86_EFLAGS_FIXED;

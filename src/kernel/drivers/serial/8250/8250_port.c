@@ -634,7 +634,7 @@ void serial8250_port_init_port(uart_8250_port_t *up)
     uart_port_t *port = &up->port;
 
     // spin_lock_init(&port->lock);
-    port->ctrl_id = 0;
+    port->ctrl_id = 1;
     // port->pm = NULL;
     port->ops = &serial8250_pops;
     // port->has_sysrq = IS_ENABLED(CONFIG_SERIAL_8250_CONSOLE);

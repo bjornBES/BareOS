@@ -237,7 +237,7 @@ status_t mmu_arch_copy_from(page_table_t *dest, page_table_t *src)
     return paging_copy_con_entries(dest, src);
 }
 
-status_t mmu_arch_map(page_table_t *table, vaddr_t virtAddr, paddr_t physAddr, mmu_flags_t flags, size_t *out_size)
+status_t mmu_arch_map_page(page_table_t *table, vaddr_t virtAddr, paddr_t physAddr, mmu_flags_t flags, size_t *out_size)
 {
     // this is done becurse the kernel should be able to map with 2 MB pages only 4 KB for the kernel
     // and then other systems like the DMA can map with 2 MB pages.

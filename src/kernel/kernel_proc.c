@@ -75,11 +75,12 @@ void kernel_start_pid0()
     thread_t *main_thread;
     thread_create_kernel(THREAD_CALL_FUNC(kernel_pid0), (uintptr_t)process, 0, &main_thread);
     main_thread->is_main_thread = 1;
-    main_thread->cpu_affinity = cpu_arch_get_current();
+    cpu_t *this_cpu = cpu_arch_get_current();
+    main_thread->cpu_affinity = this_cpu->entry;
     main_thread->proc = process;
     main_thread->cpu_affinity->current_proc = process;
-    main_thread->timeslice_reset = cpu_arch_get_current()->current->timeslice_reset;
-    main_thread->timeslice = cpu_arch_get_current()->current->timeslice;
+    main_thread->timeslice_reset = this_cpu->entry->current->timeslice_reset;
+    main_thread->timeslice = this_cpu->entry->current->timeslice;
     proc_add_thread(process, main_thread);
     sched_yield();
 }

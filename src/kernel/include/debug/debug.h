@@ -20,9 +20,9 @@
 #include <types.h>
 
 // #if DEBUG
-#define MIN_LOG_LEVEL LVL_DEBUG
+#define MIN_LOG_LEVEL TRACE_LEVEL_DEBUG
 // #else
-// #define MIN_LOG_LEVEL LVL_INFO
+// #define MIN_LOG_LEVEL TRACE_LEVEL_INFO
 // #endif
 
 typedef enum
@@ -55,12 +55,12 @@ void __hexdump(void *ptr, size_t len, size_t align);
 #define log_err(module, fmt, ...)     logfl(module, DEBUG_LVL_ERROR, fmt, ##__VA_ARGS__)
 #define log_crit(module, fmt, ...)    logfl(module, DEBUG_LVL_CRITICAL, fmt, ##__VA_ARGS__)
 
-#define trace_debug(module, fmt, ...) console_write_full(CON_WRITE_LEVEL_DEBUG, LVL_DEBUG, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
-#define trace_info(module, fmt, ...)  console_write_full(CON_WRITE_LEVEL_NORMAL, LVL_INFO, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
-#define trace_warn(module, fmt, ...)  console_write_full(CON_WRITE_LEVEL_NORMAL, LVL_WARNING, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
-#define trace_err(module, fmt, ...)   console_write_full(CON_WRITE_LEVEL_NORMAL, LVL_ERROR, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
-#define trace_crit(module, fmt, ...)  console_write_full(CON_WRITE_LEVEL_NORMAL, LVL_CRITICAL, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
-#define ENTER_FUNC(args, ...)         console_write_full(CON_WRITE_LEVEL_ENTER_FUNC, LVL_FUNC_ENTER, __FILE__, __FUNCTION__, __LINE__, MODULE ": %s(" args ")", __FUNCTION__, ##__VA_ARGS__);
+#define trace_debug(module, fmt, ...) console_write_full(CON_WRITE_LEVEL_DEBUG, TRACE_LEVEL_DEBUG, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
+#define trace_info(module, fmt, ...)  console_write_full(CON_WRITE_LEVEL_NORMAL, TRACE_LEVEL_INFO, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
+#define trace_warn(module, fmt, ...)  console_write_full(CON_WRITE_LEVEL_NORMAL, TRACE_LEVEL_WARNING, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
+#define trace_err(module, fmt, ...)   console_write_full(CON_WRITE_LEVEL_NORMAL, TRACE_LEVEL_ERROR, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
+#define trace_crit(module, fmt, ...)  console_write_full(CON_WRITE_LEVEL_NORMAL, TRACE_LEVEL_CRITICAL, __FILE__, __FUNCTION__, __LINE__, module ": " fmt, ##__VA_ARGS__)
+#define ENTER_FUNC(args, ...)         console_write_full(CON_WRITE_LEVEL_ENTER_FUNC, TRACE_LEVEL_FUNC_ENTER, __FILE__, __FUNCTION__, __LINE__, MODULE ": %s(" args ")", __FUNCTION__, ##__VA_ARGS__);
 
 #define FUNC_NOT_IMPLEMENTED()                                       \
     KERRNO_NO_RETURN(ENOSYS, "%s is not implemented", __FUNCTION__); \

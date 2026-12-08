@@ -12,6 +12,8 @@
 #include "console/console.h"
 #include "console/console_ringbuf.h"
 
+#include "timer/timer.h"
+
 #include "drivers/tty/tty.h"
 
 #include "asm/cpu_arch.h"
@@ -157,11 +159,11 @@ static size_t print_time(timespec_t *ts, char *buf)
     }
     uint64_t sec = ts->tv_sec;
 #if CONFIG_PRINT_RAW_TIME == 0
-    uint32_t ms = NANOSEC_TO_MILLISEC(ts->tv_nsec);
+    uint32_t ms = NANOSEC_TO_MILLISEC(ns);
     uint32_t min = sec / 60;
     uint32_t hour = min / 60;
 
-    return sprintf(buf, "[%02u:%02u:%02u.%03u] ", hour % 24, min % 60, sec % 60, ms % 1000);
+    return sprintf(buf, "[%02u:%02u:%02u.%04u] ", hour % 24, min % 60, sec % 60, ms % 1000);
 #else
     return sprintf(buf, "[%05u.%06u] ", ns, sec);
 #endif
@@ -173,11 +175,20 @@ static size_t print_time(timespec_t *ts, char *buf)
 #ifdef CONFIG_PRINT_CALLER_ID
 static size_t print_caller(message_caller_id_t *id, char *buf)
 {
-    if (id->cpu_id == INVALID_CPU)
+    if (id->cpu_id != INVALID_CPU)
     {
-        return sprintf(buf, "[BSP.0.00]");
+        if (id->thread_id != INVALID_TID)
+        {
+            if (id->process_id != INVALID_PID)
+            {
+                return sprintf(buf, "[%u.%u.%u]", id->cpu_id, id->thread_id, id->process_id);
+            }
+            return sprintf(buf, "[%u.%u.IN]", id->cpu_id, id->thread_id);
+        }
+        return sprintf(buf, "[%u.IN.IN]", id->cpu_id);
     }
-    return sprintf(buf, "[%02u.%02u.%02u]", id->cpu_id, id->thread_id, id->process_id);
+
+    return sprintf(buf, "[IN.IN.IN]");
 }
 #else
 #define print_caller(id, buf) 0
@@ -249,18 +260,18 @@ INTERNAL status_t console_unlock_device(console_t *con)
 
 static const char *const console_level_names[] =
     {
-        [LVL_FUNC_ENTER] = "ENTER",
-        [LVL_DEBUG] = "DEBUG",
-        [LVL_INFO] = "INFO",
-        [LVL_SCHED] = "SCHED",
-        [LVL_NOTICE] = "NOTICE",
-        [LVL_WARNING] = "WARNING",
-        [LVL_FIX] = "FIX_FOUND",
-        [LVL_ERROR] = "ERR",
-        [LVL_CRITICAL] = "CRIT",
-        [LVL_ALERT] = "ALERT",
-        [LVL_EMERG] = "EMERG",
-        [LVL_BUG] = "BUG",
+        [TRACE_LEVEL_FUNC_ENTER] = "ENTER",
+        [TRACE_LEVEL_DEBUG] = "DEBUG",
+        [TRACE_LEVEL_INFO] = "INFO",
+        [TRACE_LEVEL_SCHED] = "SCHED",
+        [TRACE_LEVEL_NOTICE] = "NOTICE",
+        [TRACE_LEVEL_WARNING] = "WARNING",
+        [TRACE_LEVEL_FIX] = "FIX_FOUND",
+        [TRACE_LEVEL_ERROR] = "ERR",
+        [TRACE_LEVEL_CRITICAL] = "CRIT",
+        [TRACE_LEVEL_ALERT] = "ALERT",
+        [TRACE_LEVEL_EMERG] = "EMERG",
+        [TRACE_LEVEL_BUG] = "BUG",
 };
 
 static bool suppress_message_printing(console_t *con, con_write_level_t level)
@@ -913,14 +924,47 @@ static bool printk_time = IS_ENABLED(CONFIG_PRINT_TIME);
 
 static inline void console_caller_id(message_caller_id_t *out_caller_id)
 {
-    cpu_t *entry = THISCPU();
-    if (entry)
+    out_caller_id->cpu_id = INVALID_CPU;
+    out_caller_id->thread_id = INVALID_TID;
+    out_caller_id->process_id = INVALID_PID;
+
+    cpu_t *cpu = THISCPU();
+
+    cpu_entry_t *entry;
+    thread_t *t;
+    process_t *proc;
+
+    if (cpu)
+    {
+        entry = cpu->entry;
+        if (entry)
+        {
+            t = entry->current;
+            if (t)
+            {
+                proc = t->proc;
+                if (!proc)
+                {
+                    proc = entry->current_proc;
+                }
+            }
+        }
+    }
+
+    if (cpu && t && proc)
     {
         out_caller_id->cpu_id = entry->logical_id;
-        if (entry->current)
-        {
-            out_caller_id->thread_id = entry->current->tid;
-        }
+        out_caller_id->thread_id = t->tid;
+        out_caller_id->process_id = proc->pid;
+    }
+    else if (cpu && t)
+    {
+        out_caller_id->cpu_id = entry->logical_id;
+        out_caller_id->thread_id = t->tid;
+    }
+    else if (cpu)
+    {
+        out_caller_id->cpu_id = entry->logical_id;
     }
 }
 
@@ -1016,30 +1060,18 @@ status_t console_write_args_full(con_write_level_t write_level, trace_level_t lo
         .message = message,
         .message_length = strlen(message),
         .time = {
-            .tv_nsec = ns % 10000,
+            .tv_nsec = ns,
             .tv_sec = sec,
         },
         .seq = sequence_number,
     };
     sequence_number++;
 
-    cpu_t *cpu = cpu_arch_get_current();
-    if (cpu)
-    {
-        ctx.cpu_id = cpu->logical_id;
-        if (cpu->current)
-        {
-            ctx.thread_id = cpu->current->tid;
-            if (cpu->current_proc)
-            {
-                ctx.process_id = cpu->current_proc->pid;
-            }
-        }
-    }
-    else
-    {
-        ctx.cpu_id = INVALID_CPU;
-    }
+    message_caller_id_t caller_ids;
+    console_caller_id(&caller_ids);
+    ctx.cpu_id = caller_ids.cpu_id;
+    ctx.thread_id = caller_ids.thread_id;
+    ctx.process_id = caller_ids.process_id;
 
     status_t ret = _console_store_ctx(&ctx, NULL, args);
     return ret;

@@ -81,4 +81,4 @@ typedef struct
     generic_address_structure x_gpe_1_block;
 } PACKED fadt_t;
 
-void fadt_parse();
+status_t fadt_parse();

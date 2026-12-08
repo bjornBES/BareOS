@@ -251,7 +251,7 @@ status_t do_mmap_eager(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t t
             trace_debug(MODULE, "mapping virt %p .. phys %p", va, frame);
             trace_debug(MODULE, "mm = %p, mm->page_directory = %p", mm, mm->page_directory);
             trace_debug(MODULE, "mm->page_directory->page_dir_phys = %p", mm->page_directory->page_dir_phys);
-            mmu_arch_map(mm->page_directory, va, frame, flags, NULL);
+            mmu_arch_map_page(mm->page_directory, va, frame, flags, NULL);
             memset((void *)va, 0, PAGE_SIZE);
         }
     }
@@ -270,7 +270,7 @@ status_t do_mmap_eager(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t t
             trace_debug(MODULE, "mapping virt %p .. phys %p", va, frame);
             trace_debug(MODULE, "mm = %p, mm->page_directory = %p", mm, mm->page_directory);
             trace_debug(MODULE, "mm->page_directory->page_dir_phys = %p", mm->page_directory->page_dir_phys);
-            mmu_arch_map(mm->page_directory, va, frame, flags, NULL);
+            mmu_arch_map_page(mm->page_directory, va, frame, flags, NULL);
             memset((void *)va, 0, PAGE_SIZE);
         }
     }
@@ -356,7 +356,7 @@ status_t vma_clone(vma_memory_t *dest, vma_memory_t *src)
 #if CONFIG_USE_EAGER_FORK == 1
             if (current->type == VMA_DEVICE || current->type == VMA_SHARED)
             {
-                mmu_arch_map(proc->page_dir, va, src_phys, current->flags, NULL);
+                mmu_arch_map_page(proc->page_dir, va, src_phys, current->flags, NULL);
                 continue;
             }
             paddr_t dst_phys;
@@ -366,7 +366,7 @@ status_t vma_clone(vma_memory_t *dest, vma_memory_t *src)
                 LOG_RETURN(ret);
             }
             mmu_copy_contents(src_phys, dst_phys);
-            mmu_arch_map(proc->page_dir, va, dst_phys, current->flags, NULL);
+            mmu_arch_map_page(proc->page_dir, va, dst_phys, current->flags, NULL);
 #else // Cow
             mmu_flags_t new_flags = current->flags;
             new_flags.present = 1;
@@ -374,7 +374,7 @@ status_t vma_clone(vma_memory_t *dest, vma_memory_t *src)
             new_flags.cow = 1;
             if (current->type == VMA_DEVICE || current->type == VMA_SHARED)
             {
-                mmu_arch_map(dest->page_directory, va, src_phys, current->flags, NULL);
+                mmu_arch_map_page(dest->page_directory, va, src_phys, current->flags, NULL);
                 continue;
             }
 
@@ -391,7 +391,7 @@ status_t vma_clone(vma_memory_t *dest, vma_memory_t *src)
                     trace_debug(MODULE, "===== HEAP HERE");
                 }
             }
-            mmu_arch_map(dest->page_directory, va, src_phys, new_flags, NULL);
+            mmu_arch_map_page(dest->page_directory, va, src_phys, new_flags, NULL);
 
             mmu_arch_protect(src->page_directory, va, new_flags);
 

@@ -63,24 +63,24 @@ isr_common:
 	mov     rax, es
 	push    rax
 
-%if CONFIG_ENABLE_SMP==0
-	mov     rax, fs
-	push    rax
-	mov     rax, gs
-	push    rax
-%else
+; %if CONFIG_ENABLE_SMP==0
+	; mov     rax, fs
+	; push    rax
+	; mov     rax, gs
+	; push    rax
+; %else
 	xor     rax, rax
 	push    rax
 	push    rax
-%endif
+; %endif
 
 	mov     ax, 0x10
 	mov     ds, ax
 	mov     es, ax
-%if CONFIG_ENABLE_SMP==0
-	mov     fs, ax
-	mov     gs, ax
-%endif
+; %if CONFIG_ENABLE_SMP==0
+	; mov     fs, ax
+	; mov     gs, ax
+; %endif
 	mov     rdi, rsp							; pass pointer to stack to C
 
 	call    isr_handler
@@ -88,15 +88,15 @@ global isr_restore
 isr_restore:
 
     ; restore old segment
-%if CONFIG_ENABLE_SMP==0
+; %if CONFIG_ENABLE_SMP==0
+	; pop     rax
+	; mov     fs, ax
+	; pop     rax
+	; mov     gs, ax
+; %else
 	pop     rax
-	mov     fs, ax
 	pop     rax
-	mov     gs, ax
-%else
-	pop     rax
-	pop     rax
-%endif
+; %endif
 	pop     rax
 	mov     es, ax
 	pop     rax

@@ -18,13 +18,13 @@
 
 fadt_t *fadt = NULL;
 
-void fadt_parse()
+status_t fadt_parse()
 {
     fadt = (fadt_t *)table_get_table(0x50434146);
     if (!fadt)
     {
         trace_crit(MODULE, "no fadt_t found");
-        return;
+        return KERRNO_UNSUCCESS;
     }
     trace_info(MODULE, "fadt_t found revision=%u", fadt->h.revision);
 
@@ -35,4 +35,5 @@ void fadt_parse()
 
     // paddr_t dsdt_phys = fadt->dsdt;
     // dsdt_init(dsdt_phys);
+    return KERRNO_SUCCESS;
 }

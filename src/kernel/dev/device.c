@@ -60,9 +60,9 @@ status_t device_set_name(device_t *dev, const char *fmt, ...)
     size_t s = vsprintf(dev->name, fmt, vargs);
     dev->name[s] = '\0';
     // hexdump(dev->name, sizeof(dev->name), 16);
-    dev_set_same_name(dev);
-    dev->init_name = dev->name;
-    dev->init_name[s] = '\0';
+    // dev_set_same_name(dev);
+    // dev->init_name = dev->name;
+    // dev->init_name[s] = '\0';
     // err = kobject_set_name_vargs(&dev->kobj, fmt, vargs);
     va_end(vargs);
     return err;

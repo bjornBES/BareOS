@@ -12,4 +12,4 @@
 
 #include <types.h>
 
-void dsdt_init(paddr_t dsdt_phys);
+status_t dsdt_init(paddr_t dsdt_phys);

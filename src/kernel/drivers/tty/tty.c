@@ -155,6 +155,7 @@ status_t tty_rootfs_init()
             .device = 0,
             .minor = 0,
         },
+        .init_name = "\0",
     };
 
     tty_dev_t *tty_dev = core_device_create_type(&tty_class, &info, tty_dev_t, NULL, "tty0");

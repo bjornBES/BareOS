@@ -86,16 +86,19 @@ status_t aml_parse_byte_data(uint8_t *code, int *start_index, uint8_t *out_data)
     return 1;
 }
 
-void dsdt_init(paddr_t dsdt_phys)
+status_t dsdt_init(paddr_t dsdt_phys)
 {
     ENTER_FUNC("0x%p", dsdt_phys);
 
-    mmu_arch_map(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)dsdt_phys), PAGE_ALIGN_DOWN((paddr_t)dsdt_phys), kernel_data_flags, NULL);
+    mmu_arch_map_page(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)dsdt_phys), PAGE_ALIGN_DOWN((paddr_t)dsdt_phys), kernel_data_flags, NULL);
     dsdt = (dsdt_t *)dsdt_phys;
     uint32_t size = dsdt->header.length;
     trace_debug(MODULE, "size = %u", size);
     mmu_arch_unmap(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)dsdt_phys), NULL);
-    dsdt = (dsdt_t *)(ioremap((paddr_t)dsdt_phys, size) + GET_PAGE_OFFSET(dsdt_phys));
+    vaddr_t dsdt_addr;
+    status_t ret = ioremap((paddr_t)dsdt_phys, size, &dsdt_addr);
+    KERRNO_CHECK_AND_RETURN(ret);
+    dsdt = (dsdt_t *)(dsdt_addr + GET_PAGE_OFFSET(dsdt_phys));
     // hexdump(dsdt->aml, dsdt->header.length, 16);
     for (int i = 0; i < dsdt->header.length; i++)
     {
@@ -170,4 +173,5 @@ void dsdt_init(paddr_t dsdt_phys)
             trace_debug(MODULE, "ident = \"%s\"", ident); */
         }
     }
+    return KERRNO_SUCCESS;
 }

@@ -27,25 +27,25 @@
 
 static const char *const LogLevelSymbol[] =
     {
-        [LVL_FUNC_ENTER] = "ENTER",
-        [LVL_DEBUG] = "DEBUG",
-        [LVL_INFO] = "INFO",
-        [LVL_WARNING] = "WARNING",
-        [LVL_FIX] = "FIX_FOUND",
-        [LVL_ERROR] = "ERR",
-        [LVL_CRITICAL] = "CRIT",
-        [LVL_BUG] = "BUG",
+        [TRACE_LEVEL_FUNC_ENTER] = "ENTER",
+        [TRACE_LEVEL_DEBUG] = "DEBUG",
+        [TRACE_LEVEL_INFO] = "INFO",
+        [TRACE_LEVEL_WARNING] = "WARNING",
+        [TRACE_LEVEL_FIX] = "FIX_FOUND",
+        [TRACE_LEVEL_ERROR] = "ERR",
+        [TRACE_LEVEL_CRITICAL] = "CRIT",
+        [TRACE_LEVEL_BUG] = "BUG",
 };
 // static debug_level_t LogLevelDebugLevel[] =
 //     {
-//         [LVL_FUNC_ENTER] = LVL_INFO,
-//         [LVL_DEBUG] = 0,
-//         [LVL_INFO] = LVL_INFO,
-//         [LVL_WARNING] = LVL_WARNING,
-//         [LVL_FIX] = LVL_INFO,
-//         [LVL_ERROR] = LVL_ERROR,
-//         [LVL_CRITICAL] = LVL_CRITICAL,
-//         [LVL_BUG] = LVL_CRITICAL,
+//         [TRACE_LEVEL_FUNC_ENTER] = TRACE_LEVEL_INFO,
+//         [TRACE_LEVEL_DEBUG] = 0,
+//         [TRACE_LEVEL_INFO] = TRACE_LEVEL_INFO,
+//         [TRACE_LEVEL_WARNING] = TRACE_LEVEL_WARNING,
+//         [TRACE_LEVEL_FIX] = TRACE_LEVEL_INFO,
+//         [TRACE_LEVEL_ERROR] = TRACE_LEVEL_ERROR,
+//         [TRACE_LEVEL_CRITICAL] = TRACE_LEVEL_CRITICAL,
+//         [TRACE_LEVEL_BUG] = TRACE_LEVEL_CRITICAL,
 // };
 
 spinlock_t trace_lock = {0};

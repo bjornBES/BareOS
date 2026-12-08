@@ -1,20 +1,22 @@
 /* AUTO-GENERATED FILE - DO NOT EDIT BY HAND
- * Generated from config/config.env by scripts/gen_config.sh
+ * Generated from config/config.env + config/x86-config.env by scripts/gen_config.sh
  */
 #pragma once
 
 #define CONFIG_TARGET 64
 #define CONFIG_ARCH "x86_64"
+#define CONFIG_ARCH_FAMILY "x86"
 #define CONFIG_IMAGETYPE "disk"
 #define CONFIG_IMAGEFS "fat32"
 #define CONFIG_IMAGESIZE "250m"
 #define CONFIG_TOOLCHAIN "toolchains"
 #define CONFIG_MOUNTMETHOD "mount"
 #define CONFIG_USE_BIOS 1
+#define CONFIG_PCI_MSI 1
 #define CONFIG_EXECUTE_BIT 0
 #define CONFIG_DYNAMIC 0
 #define CONFIG_PRINT_TIME 1
-#define CONFIG_PRINT_RAW_TIME 1
+#define CONFIG_PRINT_RAW_TIME 0
 #define CONFIG_PRINT_CALLER_ID 1
 #define CONFIG_CONSOLE_PREFIX_MAX 48
 #define CONFIG_USE_VT 1
@@ -39,11 +41,12 @@
 #define CONFIG_MAX_FRAME_ALLOCATORS 4
 #define CONFIG_MAX_INFOS 4
 #define CONFIG_PMM_ALLOCATOR buddy
-#define CONFIG_ENABLE_SMP 1
+#define CONFIG_ENABLE_SMP 0
 #define CONFIG_MAX_CPUS 256
 #define CONFIG_ENABLE_MMU 1
 #define CONFIG_DMA 1
 #define CONFIG_ENABLE_SYSCALL_FAST_PATH 1
+#define CONFIG_ENABLE_INT80 1
 #define CONFIG_USE_ACPI 1
 #define CONFIG_ACPI_MAX_TABLES 32
 #define CONFIG_BAREOS_VERSION 0x0001000
@@ -71,3 +74,5 @@
 #define CONFIG_USE_LEVEL_3 1
 #define CONFIG_USE_LEVEL_4 1
 #define CONFIG_USE_LEVEL_5 1
+#define CONFIG_X86_IO_APIC 1
+#define CONFIG_X86_MAX_IO_APICS 16

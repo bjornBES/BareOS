@@ -708,12 +708,12 @@ status_t vc_allocate(uint32_t currcons)
         KERRNO_NO_RETURN(ret, "");
         goto err_free;
     }
+    trace_debug(MODULE, "vc->size = { %ux%u }, vc->vc_screenbuf_cells = %u", vc->vc_cols, vc->vc_rows, vc->vc_screenbuf_cells);
 
     if (vc->vc_cols > VC_MAXCOL || vc->vc_rows > VC_MAXROW || !vc->vc_screenbuf_cells)
     {
         ret = KERRNO_BAD_VALUE;
         KERRNO_NO_RETURN(KERRNO_BAD_VALUE, "Size is invalid");
-        trace_debug(MODULE, "vc->size = { %ux%u }, vc->vc_screenbuf_cells = %u", vc->vc_cols, vc->vc_rows, vc->vc_screenbuf_cells);
         goto err_free;
     }
 
@@ -1574,12 +1574,14 @@ status_t con_vc_install(tty_driver_t *driver, tty_struct_t *tty)
     }
 
     vc = consoles[currcons].data;
-
+    
     if (vc->vc_tty)
     {
         KERRNO_RETURN(KERRNO_INTERRUPTED, "");
     }
-
+    
+    trace_debug(MODULE, "tty = %p", tty);
+    trace_debug(MODULE, "tty->tty_dev = %p", tty->tty_dev);
     tty->tty_dev->driver_data = vc;
     vc->vc_tty = tty;
 
@@ -1766,7 +1768,7 @@ console_t vt_console_driver = {
 #endif
 
 static const tty_ops_t con_ops = {
-    .install = con_vc_install,
+    .tty_install = con_vc_install,
     .open = con_vc_open,
     .close = con_vc_close,
     .write = vc_con_write,
@@ -1794,7 +1796,7 @@ status_t vty_init()
     console_driver->name = "vtty";
     console_driver->major = tty_class.type;
     console_driver->device = 1;
-    console_driver->name_base = 1;
+    // console_driver->name_base = 1;
     console_driver->minor_start = 1;
     console_driver->type = TTY_DRIVER_TYPE_CONSOLE;
     console_driver->init_termios = tty_std_termios;
@@ -1815,7 +1817,7 @@ const dev_class_t vtconsole_class = {
     .name = "vtconsole",
     .device_added = vt_console_added,
     .device_removed = vt_console_removed,
-    .type = DEVICE_SERIAL,
+    .type = DEVICE_VT_CONSOLE,
 };
 REGISTER_CLASS(vtconsole_class);
 

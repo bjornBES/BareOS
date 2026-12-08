@@ -41,7 +41,7 @@ status_t mcfg_parse()
     hexdump(&mcfg->entries, sizeof(mcfg_entry_t), 16);
     mcfg_entry_t *entries = mcfg->entries;
 
-    mmu_map_region(&kernel_page, entries[0].addr, entries[0].addr, 65536 * PAGE_SIZE, mmio_flags);
+    mmu_map_region(&kernel_page, entries[0].addr, entries[0].addr, 65536 * PAGE_SIZE, mmio_flags, NULL);
     for (uint32_t bus = 0; bus < 256; bus++)
     {
         for (uint32_t slot = 0; slot < 32; slot++)

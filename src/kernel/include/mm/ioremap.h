@@ -16,7 +16,8 @@
 status_t ioremap_init();
 
 /// @brief 
-/// @param[in] phys
-/// @param[in] size 
+/// @param phys 
+/// @param size 
+/// @param out_addr 
 /// @return 
-vaddr_t ioremap(paddr_t phys, size_t size);
+status_t ioremap(paddr_t phys, size_t size, vaddr_t *out_addr);

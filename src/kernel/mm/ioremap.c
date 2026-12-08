@@ -26,10 +26,11 @@ __init status_t ioremap_init()
     return KERRNO_SUCCESS;
 }
 
-EARLY_INITCALL(ioremap_init);
+CONSTRUCTOR_INITCALL(ioremap_init);
 
-vaddr_t ioremap(paddr_t phys, size_t size)
+status_t ioremap(paddr_t phys, size_t size, vaddr_t *out_addr)
 {
+    ENTER_FUNC("%p, %p", phys, size);
     vaddr_t virt = mmio_bump;
 
     if (!mmu_arch_is_prints_disable())
@@ -40,9 +41,11 @@ vaddr_t ioremap(paddr_t phys, size_t size)
 
     paddr_t aligned_paddr = PAGE_ALIGN_DOWN(phys);
 
-    mmu_map_region(&kernel_page, virt, aligned_paddr, size, mmio_flags);
+    status_t ret = mmu_map_region(&kernel_page, virt, aligned_paddr, size, mmio_flags, NULL);
+    KERRNO_CHECK_AND_RETURN(ret);
 
     mmio_bump += PAGE_ALIGN_UP(size);
 
-    return virt;
+    *out_addr = virt;
+    return KERRNO_SUCCESS;
 }

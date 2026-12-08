@@ -60,7 +60,7 @@ status_t msi_handler(intr_frame_t *frame, void *ctx)
 status_t pci_msi_register_irq(pci_device_t *pci_dev, interrupt_vector_t *out_line, kernel_irq_t *out_pin)
 {
     *out_pin = pci_dev->kernel_irq;
-    irq_register_handler(pci_dev->kernel_irq, IRQ_SOURCE_MSI, msi_handler, pci_dev, IRQ_TRIGGER_EDGE, IRQ_POLARITY_HIGH, ANY_CPU);
+    irq_request(pci_dev->kernel_irq, IRQ_SOURCE_MSI, msi_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, (const char *)pci_dev->dev.name, pci_dev);
     return KERRNO_SUCCESS;
 }
 

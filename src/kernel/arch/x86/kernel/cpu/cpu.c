@@ -212,17 +212,20 @@ status_t cpu_init_ap(uint32_t apic_id, cpu_t *cpu)
     return KERRNO_SUCCESS;
 }
 
-status_t cpu_create(cpu_entry_t *entry)
+status_t cpu_arch_create(cpu_entry_t *entry, uint32_t processor_uid)
 {
     cpu_t *cpu = &cpus[entry->logical_id];
     if (!entry->is_bsp)
     {
         memset(cpu, 0, sizeof(cpu_t));
     }
-    cpu->irq_handlers[EXC_SYSCALL - IRQ_BASE].state = HANDLER_IN_USE;
+    // cpu->irq_actions[EXC_SYSCALL - IRQ_BASE].state = HANDLER_IN_USE;
     cpu->arch_id = entry->arch_id;
     cpu->logical_id = entry->logical_id;
+    
     entry->cpu = cpu;
+    cpu->entry = entry;
+
     if (entry->is_bsp)
     {
         bsp_cpu = cpu;
@@ -234,7 +237,7 @@ void cpu_registered(cpu_logical_id_t id)
 {
     if (id < CONFIG_MAX_CPUS)
     {
-        cpus[id].irq_count++;
+        // cpus[id].irq_count++;
     }
 }
 

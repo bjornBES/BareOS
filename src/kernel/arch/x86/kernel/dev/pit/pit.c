@@ -164,7 +164,7 @@ status_t pit_init()
     kernel_irq_t irq;
     irq_pick_free_entry(NULL, IRQ_SOURCE_IRQ, 0, &irq);
 
-    irq_register_handler(irq, IRQ_SOURCE_IRQ, pit_irq_handler, NULL, IRQ_TRIGGER_EDGE, IRQ_POLARITY_HIGH, 0);
+    irq_request(irq, IRQ_SOURCE_IRQ, pit_irq_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, "pit", NULL);
     return KERRNO_SUCCESS;
 }
 

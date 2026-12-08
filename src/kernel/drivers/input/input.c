@@ -35,7 +35,7 @@ status_t input_device_added(device_t *dev)
 
     input_dev_t *input_dev = to_input_dev(dev);
 
-    irq_register_handler(input_dev->irq, IRQ_SOURCE_IRQ, input_handler, input_dev, IRQ_TRIGGER_EDGE, IRQ_POLARITY_HIGH, ANY_CPU);
+    // irq_request(input_dev->irq, IRQ_SOURCE_IRQ, input_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, (const char *)dev->name, input_dev);
 
     return KERRNO_SUCCESS;
 }

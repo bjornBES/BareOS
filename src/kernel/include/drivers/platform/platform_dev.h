@@ -22,7 +22,7 @@
 #define PLATFORM_DEVID_NONE	(-1)
 #define PLATFORM_DEVID_AUTO	(-2)
 
-typedef struct platform_driver platform_driver_t;
+struct platform_driver;
 
 typedef struct platform_dev
 {
@@ -41,7 +41,7 @@ typedef struct platform_dev
     irq_range_t irq_range;
     kernel_irq_t kernel_irq;
 
-    platform_driver_t *driver;
+    struct platform_driver *driver;
 
     void *priv;
 } platform_device_t;

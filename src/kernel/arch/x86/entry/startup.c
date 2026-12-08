@@ -199,7 +199,7 @@ __init void arch_setup(boot_params_t *boot_params)
         bp_arch = kmalloc(sizeof(boot_params_t));
         trace_debug(MODULE, "bootParams @ %p", bp_arch);
         vaddr_t virt_bootParams = ((vaddr_t)boot_params + PAGE_SIZE);
-        mmu_map_region(&kernel_page, PAGE_SIZE, 0, sizeof(boot_params_t), kernel_text_flags);
+        mmu_map_region(&kernel_page, PAGE_SIZE, 0, sizeof(boot_params_t), kernel_text_flags, NULL);
         memcpy(bp_arch, (void *)virt_bootParams, sizeof(boot_params_t));
         mmu_free_region(&kernel_page, virt_bootParams, sizeof(boot_params_t));
 
@@ -208,6 +208,7 @@ __init void arch_setup(boot_params_t *boot_params)
     }
     bp_arch->arch_runtime_data = &arch_runtime_data;
 
+    paging_print_tree(&kernel_page);
     rsdt_parse(bp_arch);
     
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_POSTCORE);

@@ -214,7 +214,7 @@ INTERNAL status_t mount_int_find(const char *mount_path, volume_t *volume, mount
     list_node_t *node = volume->mountpoints.tail;
     if (!node)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND);
     }
     while (node)
     {

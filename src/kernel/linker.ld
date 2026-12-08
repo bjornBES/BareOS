@@ -53,6 +53,10 @@ SECTIONS
         KEEP(*(.initcallallocator.init))
         QUAD(0x0)
 
+        initcallcontroller_start = .;
+        KEEP(*(.initcallcontroller.init))
+        QUAD(0x0)
+
         initcall1_start = .;
         KEEP(*(.initcall1.init))
         QUAD(0x0)

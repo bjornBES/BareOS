@@ -66,7 +66,7 @@ INTERNAL status_t device_internal_add(device_t *dev)
     uint64_t res = dev->devt.res;
     uint64_t device = dev->devt.device;
     uint64_t minor = dev->devt.minor;
-    trace_info(MODULE, "registered %s (type=%d id=%d dev_id=%u:%u:%u:%u/0x%016llx)", dev->name, dev->class, dev->id, major, res, device, minor, dev->devt.id);
+    trace_info(MODULE, "registered \"%s\" (type=%d id=%d dev_id=%u:%u:%u:%u/0x%016llx)", dev->name, dev->class, dev->id, major, res, device, minor, dev->devt.id);
     dev_count++;
 
     UNLOCK();
@@ -166,12 +166,17 @@ status_t device_register_id(device_t *dev, device_info_t *info)
     {
         if (!dev_no_driver(dev))
         {
+            dev_set_ready_to_probe(dev);
             device_unlock(dev);
             // dont assign a name yet bc that is the drivers and buses job to do so
             // the drivers and or buses job to set dev->devt, dev->init_name,
             // and then call a register function.
             ret = bus_probe_device(dev);
-            KERRNO_CHECK_AND_RETURN(ret);
+            if (ret)
+            {
+                dev_clear_ready_to_probe(dev);
+                LOG_RETURN(ret);
+            }
             return KERRNO_SUCCESS;
         }
     }

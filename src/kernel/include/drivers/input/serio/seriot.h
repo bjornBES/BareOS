@@ -38,8 +38,8 @@ typedef struct serio_dev
     void *port_data;
 
     char name[32];
-    // char phys[32];
-    // char firmware_id[128];
+    char phys[32];
+    char firmware_id[128];
 
     bool manual_bind;
 
@@ -56,7 +56,7 @@ typedef struct serio_dev
     struct serio_dev *parent;
     /* Entry in parent->children list */
     list_node_t child_node;
-    list_node_t children;
+    list_t children;
     /* Level of nesting in serio hierarchy */
     unsigned int depth;
 
@@ -69,6 +69,7 @@ typedef struct serio_dev
     /* Protects serio->drv so attributes can pin current driver */
     mutex_t drv_mutex;
 
+    uint32_t serio_number;
     device_t dev;
 
     LIST_ENTRY_THIS();
@@ -76,7 +77,7 @@ typedef struct serio_dev
     mutex_t *ps2_cmd_mutex;
 } serio_dev_t;
 
-#define to_serio_port(d) container_of(d, struct serio, dev)
+#define to_serio_port(d) container_of(d, serio_dev_t, dev)
 
 typedef struct serio_driver
 {

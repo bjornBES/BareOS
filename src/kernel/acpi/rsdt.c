@@ -51,9 +51,13 @@ status_t rsdt_parse(boot_params_t *bp)
 {
     // trace_debug(MODULE, "bp->acpi.rsdp_address = %p", bp->acpi.rsdp_address);
     mmu_arch_enable_prints();
-    rsdp_t *rsdp = (rsdp_t *)(ioremap(bp->acpi.rsdp_address, 1024) + GET_PAGE_OFFSET(bp->acpi.rsdp_address));
+    vaddr_t addr;
+    rsdp_t *rsdp;
+    status_t ret = ioremap(bp->acpi.rsdp_address, 1024, &addr);
     mmu_arch_disable_prints();
-    // trace_debug(MODULE, "rsdp = %p", rsdp);
+    KERRNO_CHECK_RETURN(ret);
+    rsdp = (rsdp_t *)(addr + GET_PAGE_OFFSET(bp->acpi.rsdp_address));
+    trace_debug(MODULE, "rsdp = %p", rsdp);
     
     if (rsdp->revision != 0)
     {
@@ -68,7 +72,7 @@ status_t rsdt_parse(boot_params_t *bp)
         
         return 1;
     }
-    // hexdump(rsdp, sizeof(rsdp_t), 16);
+    hexdump(rsdp, sizeof(rsdp_t), 16);
     // trace_info(MODULE, "%u,%u,0x%08x", rsdp->checksum, rsdp->revision, rsdp->rsdt_address);
     
     // trace_info(MODULE, "phys base = %p", bp->acpi.rsdp_address);

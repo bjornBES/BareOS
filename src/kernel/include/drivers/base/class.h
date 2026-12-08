@@ -12,6 +12,8 @@
 
 #include "classt.h"
 
+#include "dev/devicet.h"
+
 #include "core.h"
 
 typedef int (*device_match_t)(struct device *dev, const void *data);
@@ -19,6 +21,7 @@ typedef int (*device_match_t)(struct device *dev, const void *data);
 status_t class_add_device(device_t *dev);
 status_t class_remove_device(device_t *dev);
 
+status_t class_list_class(const dev_class_t *class);
 status_t class_list_devices();
 
 status_t class_get(dev_type_t type, dev_class_t **class_out);

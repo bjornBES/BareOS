@@ -22,6 +22,8 @@
 #include "asm/frame_arch.h"
 #include "asm/mmu_arch.h"
 
+#include "timer/timer.h"
+
 #include "ivt/ivt.h"
 #include "irq/irq.h"
 #include "smp/smp.h"
@@ -38,7 +40,7 @@
 
 #define SCHEDULER_TICK_NS 5000000ull // 5ms
 
-#define current_thread    (cpu_arch_get_current()->current)
+#define current_thread    (cpu_get_current()->current)
 
 sched_class_t algorithms_table[CONFIG_MAX_SCHED_ALGORITHMS];
 
@@ -104,12 +106,12 @@ void scheduler_tick(void *_)
     }
 
     uint32_t level_before = current_thread->priority;
-    cpu_t *cpu = cpu_arch_get_current();
-    cpu->sched_class->ops.tick(cpu->runq_data, cpu->current);
+    cpu_entry_t *entry = cpu_get_current();
+    entry->sched_class->ops.tick(entry->runq_data, entry->current);
 
-    if (cpu->need_resched)
+    if (entry->need_resched)
     {
-        cpu->need_resched = false;
+        entry->need_resched = false;
         sched_yield();
         return;
     }
@@ -130,30 +132,29 @@ void scheduler_tick(void *_)
     }
 }
 
-INTERNAL_INLINE cpu_t *pick_steal_victim(cpu_t *me)
+INTERNAL_INLINE cpu_entry_t *pick_steal_victim(cpu_entry_t *me)
 {
     // ENTER_FUNC(MODULE, "%p", me);
-    cpu_t *busiest = NULL;
+    cpu_entry_t *busiest = NULL;
     int max_count = 0;
 
     for (size_t i = 0; i < cpu_get_count(); i++)
     {
         cpu_entry_t *entry = cpu_get_entry(i);
-        cpu_t *other = entry->cpu;
-        if (other == me)
+        if (entry == me)
         {
             continue;
         }
-        if (other == NULL)
+        if (entry == NULL)
         {
             continue;
         }
 
-        int other_count = other->sched_class->ops.thread_count(other->runq_data);
+        int other_count = entry->sched_class->ops.thread_count(entry->runq_data);
         if (other_count > max_count)
         {
             max_count = other_count;
-            busiest = other;
+            busiest = entry;
         }
     }
     return (max_count > 1) ? busiest : NULL; // don't steal down to 0, leave victim something
@@ -161,20 +162,20 @@ INTERNAL_INLINE cpu_t *pick_steal_victim(cpu_t *me)
 
 INTERNAL_INLINE thread_t *sched_next()
 {
-    cpu_t *me = cpu_arch_get_current();
+    cpu_entry_t *entry_me = cpu_get_current();
 
     // 1. own local queue
-    spinlock_acquire(&me->local_runq_lock);
-    thread_t *thread = me->sched_class->ops.pick_next(me->runq_data);
+    spinlock_acquire(&entry_me->local_runq_lock);
+    thread_t *thread = entry_me->sched_class->ops.pick_next(entry_me->runq_data);
     if (thread != NULL)
     {
         total_threads--;
-        // trace_debug(MODULE, "thread from cpu %u", me->logical_id);
+        // trace_debug(MODULE, "thread from cpu %u", entry_me->logical_id);
         // sched_print_thread_info(thread);
-        spinlock_release(&me->local_runq_lock);
+        spinlock_release(&entry_me->local_runq_lock);
         return thread;
     }
-    spinlock_release(&me->local_runq_lock);
+    spinlock_release(&entry_me->local_runq_lock);
     // trace_debug(MODULE, "next");
 
     // 2. global queue
@@ -190,11 +191,11 @@ INTERNAL_INLINE thread_t *sched_next()
     spinlock_release(&sched_runq.lock);
     // trace_debug(MODULE, "next");
 
-    cpu_t *other = pick_steal_victim(me);
+    cpu_entry_t *other = pick_steal_victim(entry_me);
     if (other != NULL)
     {
-        cpu_t *first = (me->logical_id < other->logical_id) ? me : other;
-        cpu_t *second = (me->logical_id < other->logical_id) ? other : me;
+        cpu_entry_t *first = (entry_me->logical_id < other->logical_id) ? entry_me : other;
+        cpu_entry_t *second = (entry_me->logical_id < other->logical_id) ? other : entry_me;
         spinlock_acquire(&first->local_runq_lock);
         spinlock_acquire(&second->local_runq_lock);
 
@@ -212,20 +213,20 @@ INTERNAL_INLINE thread_t *sched_next()
 
     // trace_debug(MODULE, "NULL");
     // sched_thread_info();
-    return me->idle; // caller goes idle (hlt)
+    return entry_me->idle; // caller goes idle (hlt)
 }
 
 INTERNAL NORETURN void schedule_switch(thread_t *next, intr_frame_t *frame)
 {
-    // ENTER_FUNC("%p", next);
+    ENTER_FUNC("%p", next);
     // trace_debug(MODULE, "current_thread = %p", current_thread);
     current_thread = next;
     current_thread->state = THREAD_RUNNING;
     current_thread->timeslice = current_thread->timeslice_reset;
     current_thread->in_queue = false;
-    if (THISCPU() != NULL && current_thread != NULL)
+    if (THIS_CPU_ENTRY() != NULL && current_thread != NULL)
     {
-        THISCPU()->current_proc = current_thread->proc;
+        THIS_CPU_ENTRY()->current_proc = current_thread->proc;
     }
 
     // trace_debug(MODULE, "here4");
@@ -242,14 +243,7 @@ INTERNAL NORETURN void schedule_switch(thread_t *next, intr_frame_t *frame)
         // frame_arch_dump_frame(current_thread->ctx.regs);
         // frame_arch_dump_frame((intr_frame_t *)current_thread->ctx.sp);
     }
-    if (frame != NULL)
-    {
-        irq_eoi(frame->interrupt);
-    }
-    else
-    {
-        irq_eoi(0);
-    }
+    
     context_arch_switch(current_thread->ctx.sp);
 
     trace_debug(MODULE, "something is wrong");
@@ -294,12 +288,12 @@ status_t schedule(intr_frame_t *regs)
     {
         // ENTER_FUNC("%p", regs);
     }
-    cpu_t *cpu = THISCPU();
+    cpu_entry_t *entry = THIS_CPU_ENTRY();
 
-    if (cpu->current)
+    if (entry->current)
     {
         // trace_debug(MODULE, "current_thread->state = %u", current_thread->state);
-        current_thread->last_cpu = cpu;
+        current_thread->last_cpu = entry;
         if (current_thread->is_idle_thread)
         {
             current_thread->state = THREAD_READY;
@@ -414,7 +408,7 @@ try_again:
             }
             // trace_debug(MODULE, "here3");
         }
-        current_thread->last_cpu = cpu;
+        current_thread->last_cpu = entry;
     }
 
     // spinlock_release(&schedule_lock);
@@ -451,15 +445,15 @@ status_t sched_add(thread_t *t)
     //     return KERRNO_SUCCESSES;
     // }
 
-    cpu_t *target = NULL;
+    cpu_entry_t *entry_target = THIS_CPU_ENTRY();
 
     if (t->cpu_affinity)
     {
-        target = t->cpu_affinity;
+        entry_target = t->cpu_affinity;
     }
     else if (t->last_cpu)
     {
-        target = t->last_cpu;
+        entry_target = t->last_cpu;
     }
 
     // if (current_thread == t && total_threads == 0)
@@ -472,21 +466,21 @@ status_t sched_add(thread_t *t)
     //     }
     // }
 
-    if (target)
+    if (entry_target)
     {
-        // trace_debug(MODULE, "in cpu %u", target->arch_id);
-        spinlock_acquire(&target->local_runq_lock);
-        sched_algorithm_enqueue(target->sched_class, target->runq_data, t);
-        // list_push_tail(&target->local_runq, &t->node);
-        // target->local_count++;
+        // trace_debug(MODULE, "in cpu %u", entry_target->arch_id);
+        spinlock_acquire(&entry_target->local_runq_lock);
+        sched_algorithm_enqueue(entry_target->sched_class, entry_target->runq_data, t);
+        // list_push_tail(&entry_target->local_runq, &t->node);
+        // entry_target->local_count++;
         total_threads++;
-        spinlock_release(&target->local_runq_lock);
+        spinlock_release(&entry_target->local_runq_lock);
 
-        if (target != THISCPU())
+        if (entry_target != THIS_CPU_ENTRY())
         {
-            if (target->current->tid != t->tid)
+            if (entry_target->current->tid != t->tid)
             {
-                smp_arch_send_ipi(target->arch_id, IPI_RESCHEDULE_VECTOR);
+                smp_arch_send_ipi(entry_target->arch_id, IPI_RESCHEDULE_VECTOR);
             }
         }
     }
@@ -504,7 +498,7 @@ status_t sched_add(thread_t *t)
     return KERRNO_SUCCESS;
 }
 
-status_t sched_has_work(cpu_t *cpu)
+status_t sched_has_work(cpu_entry_t *entry)
 {
     spinlock_acquire(&sched_runq.lock);
     if (sched_runq.sched_class->ops.thread_count(sched_runq.threads) > 0)
@@ -514,33 +508,33 @@ status_t sched_has_work(cpu_t *cpu)
         return KERRNO_SUCCESS;
     }
     spinlock_release(&sched_runq.lock);
-    spinlock_acquire(&cpu->local_runq_lock);
-    if (cpu->sched_class->ops.thread_count(cpu->runq_data) > 0)
+    spinlock_acquire(&entry->local_runq_lock);
+    if (entry->sched_class->ops.thread_count(entry->runq_data) > 0)
     {
         // sched_thread_info();
-        spinlock_release(&cpu->local_runq_lock);
+        spinlock_release(&entry->local_runq_lock);
         return KERRNO_SUCCESS;
     }
-    spinlock_release(&cpu->local_runq_lock);
+    spinlock_release(&entry->local_runq_lock);
     return 1;
 }
 
 status_t sched_yield()
 {
     // sched_thread_info();
-    cpu_t *cpu = cpu_arch_get_current();
-    if (cpu == NULL)
+    cpu_entry_t *entry = THIS_CPU_ENTRY();
+    if (entry == NULL)
     {
         return KERRNO_SUCCESS;
     }
-    if (cpu->sched_class == NULL || cpu->runq_data == NULL)
+    if (entry->sched_class == NULL || entry->runq_data == NULL)
     {
         return KERRNO_SUCCESS;
     }
-    cpu->sched_class->ops.yield(cpu->runq_data, cpu->current);
+    entry->sched_class->ops.yield(entry->runq_data, entry->current);
     if (total_threads == 0)
     {
-        cpu->current->timeslice = cpu->current->timeslice_reset;
+        entry->current->timeslice = entry->current->timeslice_reset;
         return KERRNO_SUCCESS;
     }
     // ENTER_FUNC(MODULE, "", "");
@@ -589,7 +583,7 @@ status_t sched_init(thread_t *main_thread)
 
     cpu_t *cpu = cpu_arch_get_current();
     main_thread->state = THREAD_READY;
-    main_thread->cpu_affinity = cpu;
+    main_thread->cpu_affinity = cpu->entry;
     main_thread->is_main_thread = true;
 
     ivt_set_handler(SCHED_SCHEDULE, schedule);
@@ -603,7 +597,7 @@ status_t sched_init(thread_t *main_thread)
             continue;
         }
         cpu_t *other_cpu = entry->cpu;
-        other_cpu->disable = 1;
+        entry->disable = 1;
         trace_debug(MODULE, "here 1 cpu = %p", other_cpu);
         trace_debug(MODULE, "here 2 args = %p", args);
         args->cb = scheduler_tick;
@@ -619,17 +613,17 @@ status_t sched_init(thread_t *main_thread)
             smp_arch_call_function(i, timer_set_device_periodic_wrapper, (uintptr_t)args);
         }
 
-        while (other_cpu->func_pending != NULL)
+        while (entry->func_pending != NULL)
         {
         }
 
         extern uintptr_t THREAD_CALL_FUNC(smp_arch_idle_thread)(uintptr_t _);
-        thread_create_kernel(THREAD_CALL_FUNC(smp_arch_idle_thread), 0, 0, &other_cpu->idle);
-        thread_set_priority(other_cpu->idle, PRIORITY_MIDDLE_SHORT);
-        other_cpu->idle->is_idle_thread = true;
+        thread_create_kernel(THREAD_CALL_FUNC(smp_arch_idle_thread), 0, 0, &entry->idle);
+        thread_set_priority(entry->idle, PRIORITY_MIDDLE_SHORT);
+        entry->idle->is_idle_thread = true;
 
-        other_cpu->sched_class = (sched_class_t *)active_sched_class;
-        other_cpu->runq_data = other_cpu->sched_class->ops.init(other_cpu->runq_data);
+        entry->sched_class = (sched_class_t *)active_sched_class;
+        entry->runq_data = entry->sched_class->ops.init(entry->runq_data);
     }
 
     kfree(args);

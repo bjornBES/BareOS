@@ -8,6 +8,7 @@
  * -----
  */
 
+#include "irq/irq_desc.h"
 #include "irq/irq.h"
 #include "ivt/ivt.h"
 
@@ -20,17 +21,24 @@
 
 #include "resource/resource.h"
 
+#include "string.h"
 #include "memory.h"
+#include "math.h"
+
 #include "kerrno.h"
 #include "panic.h"
 
+#include <config.h>
 #include <array.h>
 
-#define MODULE "irq"
+#define MODULE    "irq"
 
-irq_descriptor_t irq_descriptors[MAX_IRQ_VECTORS - IRQ_BASE];
+#define LOCK_NAME irq
+DEF_LOCK(LOCK_NAME);
 
 irq_controller_t *current;
+
+spinlock_t irq_lock;
 
 void irq_debug()
 {
@@ -41,7 +49,12 @@ int irq_handler(intr_frame_t *regs)
 {
     interrupt_vector_t vector = regs->interrupt - IRQ_BASE;
 
-    irq_handler_t *handler = irq_arch_get_handler(vector);
+    cpu_entry_t *entry = cpu_arch_get_current()->entry;
+
+    irq_descriptor_t *desc;
+    irq_desc_get_desc_from_vector(vector, &desc);
+    irq_action_t *action;
+    irq_arch_get_action(entry, desc->id, &action);
 
     if (irq_is_masked(vector))
     {
@@ -49,9 +62,9 @@ int irq_handler(intr_frame_t *regs)
         return KERRNO_SUCCESS;
     }
 
-    if (FLAG_IS_SET(handler->state, HANDLER_IN_USE))
+    if (FLAG_IS_SET(action->state, HANDLER_IN_USE))
     {
-        handler->handler(regs, handler->ctx);
+        action->handler(regs, action->ctx);
     }
     else
     {
@@ -63,49 +76,143 @@ int irq_handler(intr_frame_t *regs)
     return KERRNO_SUCCESS;
 }
 
-status_t irq_initialize(irq_controller_t *(*get_ops)())
+status_t irq_register_controller(const irq_controller_t *controller)
 {
-    ENTER_FUNC("%p", get_ops);
-    irq_controller_t *controller = get_ops();
+    ENTER_FUNC("%p", controller);
+
+    if (!controller->probe)
+    {
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s doesn't have probe", controller->name);
+    }
+
+    if (!controller->initialize)
+    {
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s doesn't have initialize", controller->name);
+    }
+
+    if (!current)
+    {
+        current = (irq_controller_t *)controller;
+        return KERRNO_SUCCESS;
+    }
+
+    if (!controller->route || !controller->unroute || !controller->mask || !controller->unmask || !controller->is_masked || !controller->eoi)
+    {
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s doesn't have right functions", controller->name);
+    }
+
+    irq_controller_caps_t *current_caps = current->caps;
+    irq_controller_caps_t *new_caps = controller->caps;
+    if (!FLAG_IS_SET(new_caps->flags, IRQC_CAP_TARGET_CPU))
+    {
+        return KERRNO_SUCCESS;
+    }
+
+    if (current_caps->pin_count != new_caps->pin_count)
+    {
+        size_t max_line = max(current_caps->pin_count, new_caps->pin_count);
+        if (max_line == new_caps->pin_count)
+        {
+            current = (irq_controller_t *)controller;
+        }
+    }
+    return KERRNO_SUCCESS;
+}
+
+status_t irq_initialize()
+{
+    ENTER_FUNC("");
+    LOCK();
+
+    CALL_INITCALL_FUNCTIONS(INITCALL_LVL_CONTROLLER);
+    irq_controller_t *controller = (irq_controller_t *)current;
     if (controller->probe() != KERRNO_SUCCESS)
     {
         current = NULL;
+        UNLOCK();
         KERRNO_RETURN(KERRNO_NOT_ALLOWED, "%s failed probe", controller->name);
     }
 
     if (controller->initialize() != KERRNO_SUCCESS)
     {
         current = NULL;
+        UNLOCK();
         KERRNO_RETURN(KERRNO_NOT_ALLOWED, "%s failed initialize", controller->name);
     }
 
-    memset(irq_descriptors, 0, sizeof(irq_descriptors));
-    for (size_t i = 0; i < ARRAY_SIZE(irq_descriptors); i++)
+    irq_controller_enable(controller);
+
+    irq_desc_init(controller);
+
+    irq_arch_init(current);
+
+    resource_dump(&irq_space.root);
+
+    UNLOCK();
+    return KERRNO_SUCCESS;
+}
+
+POSTCORE_INITCALL(irq_initialize);
+
+status_t irq_pick_free_cpu(cpu_entry_t **out_cpu_entry)
+{
+    cpu_entry_t *entry = NULL;
+    size_t cpu_count = cpu_get_count();
+
+    // loop for all the CPUs to see which one has the lowest amount of IRQ's allocated.
     {
-        irq_descriptors[i].id = (~0);
-        irq_descriptors[i].flags |= HANDLER_SHAREABLE;
-        for (size_t c = 0; c < ARRAY_SIZE(irq_descriptors[i].vectors); c++)
+        uint32_t lowest_irq_count = UINT32_MAX;
+        for (size_t i = 0; i < cpu_count; i++)
         {
-            irq_descriptors[i].vectors[c] = (~0);
+            entry = cpu_get_entry(i);
+            lowest_irq_count = min(entry->active_irq_count, lowest_irq_count);
+            if (entry->active_irq_count == lowest_irq_count)
+            {
+                *out_cpu_entry = entry;
+                break;
+            }
         }
     }
 
-    irq_descriptors[EXC_SYSCALL - IRQ_BASE].flags = HANDLER_IN_USE | HANDLER_FULL;
-
-    resource_t *irqs = resource_create();
-    resource_request(&irq_space.root, irqs, IRQ_BASE, MAX_IRQ_VECTORS, "Kernel IRQ", RES_TYPE_RAM, RES_FLAG_NONE);
-    resource_dump(&irq_space.root);
-
-    current = get_ops();
-
+    if (!*out_cpu_entry)
+    {
+        KERRNO_RETURN(KERRNO_DEVICE_FULL);
+    }
     return KERRNO_SUCCESS;
+}
+
+status_t irq_get_free_cpu_vector(cpu_entry_t *entry, kernel_irq_t start_offset, interrupt_vector_t *out_vector)
+{
+    for (kernel_irq_t i = start_offset; i < MAX_IRQ_VECTORS; i++)
+    {
+        irq_action_t *action;
+        status_t ret = irq_arch_get_action(entry, i, &action);
+        KERRNO_CHECK_AND_RETURN(ret);
+        if (!action)
+        {
+            *out_vector = i;
+            return KERRNO_SUCCESS;
+        }
+    }
+    KERRNO_RETURN(KERRNO_DEVICE_FULL);
+}
+
+INTERNAL status_t irq_allocate_vector(cpu_entry_t *entry, irq_action_t *action, interrupt_vector_t *out_vector)
+{
+    if (FLAG_IS_SET(current->caps->flags, IRQC_CAP_PICKS_VECTOR))
+    {
+        return irq_controller_alloc_vector(current, action->irq_pin, action->affinity, out_vector);
+    }
+    return irq_arch_allocate_vector(entry, 0, out_vector);
 }
 
 status_t irq_release_reserved(kernel_irq_t irq, size_t count)
 {
     for (kernel_irq_t i = irq; i < count; i++)
     {
-        irq_descriptor_t *entry = &irq_descriptors[i];
+        irq_descriptor_t *entry;
+        status_t ret = irq_desc_get_desc(irq, &entry);
+        KERRNO_CHECK_AND_RETURN(ret);
         FLAG_UNSET(entry->flags, HANDLER_RESERVED);
     }
     return KERRNO_SUCCESS;
@@ -114,10 +221,10 @@ status_t irq_release_reserved(kernel_irq_t irq, size_t count)
 void irq_print_descriptor(irq_descriptor_t *descriptor)
 {
     trace_debug(MODULE, "desc @ %p = {}", descriptor);
-    trace_debug(MODULE, "desc @ %p = {id: %u, flags 0x%x}", descriptor, descriptor->id, descriptor->flags);
+    trace_debug(MODULE, "desc @ %p = {id: %u, flags 0x%x, is_reserved: %s}", descriptor, descriptor->id, descriptor->flags, descriptor->is_reserved BOOL_TO_STRING);
 }
 
-INTERNAL status_t irq_pick_core(irq_pick_reg_t *r, kernel_irq_t *out)
+status_t irq_pick_core(irq_pick_reg_t *r, kernel_irq_t *out)
 {
     ENTER_FUNC("%p = {%p, {0x%x, 0x%x}, %u, 0x%x, %u, 0x%x}", r, r->allowed, r->range.first, r->range.last, r->count, r->align, r->source, r->target);
     kernel_irq_t i = 0;
@@ -159,73 +266,52 @@ INTERNAL status_t irq_pick_core(irq_pick_reg_t *r, kernel_irq_t *out)
                 }
             }
         }
-        irq_descriptor_t *entry = &irq_descriptors[i];
+        irq_descriptor_t *entry;
+        status_t ret = irq_desc_get_desc(i, &entry);
+        KERRNO_CHECK_AND_RETURN(ret);
+
+        if (entry->action)
+        {
+            if (count != r->count)
+            {
+                irq_release_reserved(first, count);
+                count = r->count;
+                first = (~0);
+            }
+            continue;
+        }
+
+        if (r->flags & ~entry->flags)
+        {
+            if (count != r->count)
+            {
+                irq_release_reserved(first, count);
+                count = r->count;
+                first = (~0);
+            }
+            continue;
+        }
 
         irq_print_descriptor(entry);
-
-        if (FLAG_GET(entry->flags, HANDLER_RESERVED))
-        {
-            if (count != r->count)
-            {
-                irq_release_reserved(first, count);
-                count = r->count;
-                first = (~0);
-            }
-            continue;
-        }
-        if (FLAG_GET(entry->flags, HANDLER_FULL))
-        {
-            if (count != r->count)
-            {
-                irq_release_reserved(first, count);
-                count = r->count;
-                first = (~0);
-            }
-            continue;
-        }
 
         if (r->target != ANY_CPU)
         {
             cpu_t *cpu = cpu_arch_get(r->target);
-            irq_handler_t *handler = &cpu->irq_handlers[entry->vectors[r->target]];
+            if (cpu->irq_actions[i])
+            {
+                if (count != r->count)
+                {
+                    irq_release_reserved(first, count);
+                    count = r->count;
+                    first = (~0);
+                }
+                continue;
+            }
             // irq_print_descriptor(entry);
             // trace_debug(MODULE, "handler[%u] @ %p = {state = 0x%x}", entry->vectors[r->target], handler, handler->state);
-            if (FLAG_IS_SET(handler->state, HANDLER_IN_USE))
-            {
-                if (count != r->count)
-                {
-                    irq_release_reserved(first, count);
-                    count = r->count;
-                    first = (~0);
-                }
-                continue;
-            }
         }
-        else
-        {
-            if (FLAG_IS_SET(entry->flags, HANDLER_IN_USE))
-            {
-                if (count != r->count)
-                {
-                    irq_release_reserved(first, count);
-                    count = r->count;
-                    first = (~0);
-                }
-                continue;
-            }
-        }
-        FLAG_SET(entry->flags, HANDLER_RESERVED);
-        switch (r->source)
-        {
-            case IRQ_SOURCE_GSI :
-                FLAG_SET(entry->flags, HANDLER_GSI);
-                break;
-            case IRQ_SOURCE_MSI :
-                FLAG_SET(entry->flags, HANDLER_MSI);
-                break;
-            default :
-                break;
-        }
+
+        entry->is_reserved = 1;
 
         if (first == (~0))
         {
@@ -242,13 +328,142 @@ INTERNAL status_t irq_pick_core(irq_pick_reg_t *r, kernel_irq_t *out)
     return KERRNO_SUCCESS;
 }
 
+status_t irq_request(kernel_irq_t irq, irq_source_t source, irq_handler_func_t handler, interrupt_flags_t irq_flags, const char *name, void *ctx)
+{
+    ENTER_FUNC("%u, %u, %p, 0x%x, %s, %p", irq, source, handler, irq_flags, name, ctx);
+    if (irq == IRQ_NOT_CONNECTED)
+    {
+        KERRNO_RETURN(KERRNO_MEDIA_NOT_CONNECTED);
+    }
+
+    if ((FLAG_IS_SET(irq_flags, INT_FLAG_DEV_SHARE) && !ctx) || (FLAG_IS_SET(irq_flags, INT_FLAG_DEV_SHARE) && FLAG_IS_SET(irq_flags, INT_FLAG_NO_AUTO_ENABLE)))
+    {
+        KERRNO_RETURN(KERRNO_BAD_VALUE);
+    }
+
+    LOCK();
+    irq_descriptor_t *desc;
+    status_t ret = irq_desc_get_desc(irq, &desc);
+    if (!desc)
+    {
+        UNLOCK();
+        KERRNO_RETURN(KERRNO_BAD_VALUE);
+    }
+
+    cpu_entry_t *entry;
+    ret = irq_pick_free_cpu(&entry);
+    if (ret)
+    {
+        UNLOCK();
+        KERRNO_RETURN(KERRNO_DEVICE_FULL);
+    }
+
+    irq_action_t *action = kzmalloc(sizeof(irq_action_t));
+    if (!action)
+    {
+        UNLOCK();
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED);
+    }
+    action->name = name;
+    action->affinity = kzmalloc(sizeof(cpumask_t));
+    SET_BIT(entry->logical_id, CPUMASK_BITS(action->affinity));
+    action->flags = irq_flags;
+    action->handler = handler;
+    action->ctx = ctx;
+
+    if (source == IRQ_SOURCE_IRQ)
+    {
+        ret = irq_controller_alloc_pin(current, (gsi_t)(~0), &action->irq_pin);
+        if (ret)
+        {
+            UNLOCK();
+            LOG_RETURN(ret);
+        }
+
+        action->gsi = irq_controller_to_gsi(current, action->irq_pin);
+        if (!irq_controller_gsi_in_range(current, action->gsi))
+        {
+            irq_controller_free_pin(current, action->irq_pin);
+            UNLOCK();
+            KERRNO_RETURN(KERRNO_UNSUCCESS);
+        }
+
+        ret = irq_controller_bind(current, action->gsi, irq);
+        if (ret)
+        {
+            irq_controller_free_pin(current, action->irq_pin);
+            UNLOCK();
+            LOG_RETURN(ret);
+        }
+    }
+    else if (source == IRQ_SOURCE_GSI)
+    {
+        ret = irq_controller_irq_to_gsi(current, irq, &action->gsi);
+        if (ret)
+        {
+            irq_controller_free_pin(current, action->irq_pin);
+            UNLOCK();
+            LOG_RETURN(ret);
+        }
+
+        if (!irq_controller_gsi_in_range(current, action->gsi))
+        {
+            irq_controller_unbind(current, action->gsi);
+            irq_controller_free_pin(current, action->irq_pin);
+            UNLOCK();
+            KERRNO_RETURN(KERRNO_UNSUCCESS);
+        }
+        action->irq_pin = irq_controller_to_pin(current, action->gsi);
+    }
+
+    ret = irq_allocate_vector(entry, action, &action->vector);
+    if (ret)
+    {
+        irq_controller_unbind(current, action->gsi);
+        irq_controller_free_pin(current, action->irq_pin);
+        UNLOCK();
+        LOG_RETURN(ret);
+    }
+
+    irq_line_data_t line_data = {
+        .gsi = action->gsi,
+        .irq = irq,
+        .pin = action->irq_pin,
+        .vector = action->vector,
+        .polarity = 0,
+        .trigger = 0,
+    };
+    memcpy(&line_data.affinity, &action->affinity, sizeof(cpumask_t));
+    ret = irq_controller_route(current, &line_data);
+    if (ret)
+    {
+        irq_controller_unbind(current, action->gsi);
+        irq_controller_free_pin(current, action->irq_pin);
+        UNLOCK();
+        LOG_RETURN(ret);
+    }
+
+    desc->action = action;
+
+    if (FLAG_IS_SET(action->flags, INT_FLAG_NO_AUTO_ENABLE))
+    {
+        // TODO
+    }
+
+    ret = irq_arch_register(current, source, entry, desc);
+
+    UNLOCK();
+    return KERRNO_SUCCESS;
+}
+
 status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler_func_t handler, void *ctx, irq_trigger_t trigger, irq_polarity_t polarity, cpu_logical_id_t target)
 {
     ENTER_FUNC("0x%x, %u, %p, %p, %u, %u, 0x%x", irq, source, handler, ctx, trigger, polarity, target);
 
     status_t ret;
 
-    irq_descriptor_t *descriptor = &irq_descriptors[irq];
+    irq_descriptor_t *descriptor;
+    ret = irq_desc_get_desc(irq, &descriptor);
     if (FLAG_IS_SET(descriptor->flags, HANDLER_IN_USE))
     {
         irq_print_descriptor(descriptor);
@@ -256,7 +471,7 @@ status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler
     }
     descriptor->id = irq;
 
-    cpu_logical_id_t target_cpu;
+    // cpu_logical_id_t target_cpu;
 
     if (source == IRQ_SOURCE_MSI)
     {
@@ -265,7 +480,7 @@ status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler
     else if (source == IRQ_SOURCE_IRQ)
     {
         gsi_t gsi = current->pick_free_pin(~0);
-        ret = current->bind(gsi, irq);
+        ret = current->bind(current, gsi, irq);
         if (ret != KERRNO_SUCCESS)
         {
             KERRNO_RETURN(KERRNO_DONT_DO_THAT, "TODO");
@@ -276,7 +491,7 @@ status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler
     // descriptor->polarity = polarity;
     // descriptor->trigger = trigger;
 
-    ret = irq_arch_register(descriptor, current, source, handler, ctx, trigger, polarity, target, &target_cpu);
+    // ret = irq_arch_register(current, descriptor);
     if (ret != KERRNO_SUCCESS)
     {
         KERRNO_RETURN(KERRNO_DEVICE_FULL);
@@ -285,10 +500,10 @@ status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler
     // trace_debug(MODULE, "current @ %p, current->debug @ %p", current, current->debug);
     // current->debug();
 
-    trace_debug(MODULE, "target_cpu = %u", target_cpu);
-    trace_info(MODULE, "Registering IRQ handler (%p) on irq %u/vector %d in cpu%u", handler, irq, descriptor->vectors[target_cpu] + IRQ_BASE, target_cpu);
+    // trace_debug(MODULE, "target_cpu = %u", target_cpu);
+    // trace_info(MODULE, "Registering IRQ handler (%p) on irq %u/vector %d in cpu%u", handler, irq, descriptor->vectors[target_cpu] + IRQ_BASE, target_cpu);
 
-    ret = ivt_set_handler(descriptor->vectors[target_cpu] + IRQ_BASE, irq_handler);
+    // ret = ivt_set_handler(descriptor->vectors[target_cpu] + IRQ_BASE, irq_handler);
 
     if (ret != KERRNO_SUCCESS)
     {
@@ -321,6 +536,7 @@ bool irq_is_masked(kernel_irq_t irq)
 
 status_t irq_eoi(kernel_irq_t irq)
 {
+    // irq_controller_send_eoi(current, )
     current->send_eoi(irq);
     return KERRNO_SUCCESS;
 }
@@ -360,19 +576,28 @@ status_t irq_pick_free_range_size(irq_range_t range, size_t count, irq_source_t 
 status_t irq_pick_free_gsi(uint32_t allowed_pins, kernel_irq_t *irq_out, gsi_t *out)
 {
     ENTER_FUNC("0x%x, %p", allowed_pins, out);
-    *out = current->pick_free_pin(allowed_pins);
+    arch_irq_pin_t pin;
+    status_t ret = irq_controller_alloc_pin(current, allowed_pins, &pin);
+    KERRNO_CHECK_AND_RETURN(ret);
+    *out = irq_controller_to_gsi(current, pin);
+    if (!irq_controller_gsi_in_range(current, *out))
+    {
+        return KERRNO_UNSUCCESS;
+    }
     irq_pick_reg_t r = {
         .align = 1,
         .count = 1,
         .allowed = NULL,
-        .source = IRQ_SOURCE_IRQ,
+        .source = IRQ_SOURCE_GSI,
         .target = ANY_CPU,
         .use_bit_mask = true,
         .use_range = false,
     };
-    status_t ret = irq_pick_core(&r, irq_out);
-
-    ret |= current->bind(*out, *irq_out);
+    ret = irq_pick_core(&r, irq_out);
+    KERRNO_CHECK_AND_RETURN(ret);
+    
+    ret = irq_controller_bind(current, *out, *irq_out);
+    KERRNO_CHECK_AND_RETURN(ret);
 
     return ret;
 }

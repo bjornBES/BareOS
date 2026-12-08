@@ -38,6 +38,8 @@ device_type_t serial_port_type = {
 
 status_t serial_base_match(device_t *dev, driver_t *drv)
 {
+    ENTER_FUNC("%p, %p", dev, drv);
+    trace_debug(MODULE, "dev->type = %p, drv->name = %s", dev->type, drv->name);
     if (dev->type == &serial_ctrl_type && str_has_prefix(drv->name, serial_ctrl_type.name))
     {
         return KERRNO_SUCCESS;
@@ -58,6 +60,7 @@ bus_type_t serial_base_bus_type = {
 
 status_t serial_base_driver_register(driver_t *driver)
 {
+    ENTER_FUNC("%p", driver);
 	driver->bus = &serial_base_bus_type;
 
 	return driver_register(driver);
@@ -76,6 +79,11 @@ INTERNAL status_t serial_base_device_init(uart_port_t *port, device_t *dev, devi
     dev->bus = &serial_base_bus_type;
     dev->ops.release = release;
     dev->class = &serial_class;
+    dev->devt = (device_id_t) {
+        .major = serial_class.type,
+        .device = ctrl_id,
+        .minor = port_id,
+    };
     dev_set_same_name(dev);
     // dev_set_of_node_reused(dev);
 
@@ -102,6 +110,7 @@ status_t serial_base_ctrl_release(device_t *dev)
 
 status_t serial_base_ctrl_add(uart_port_t *port, device_t *parent, serial_ctrl_device_t **out)
 {
+    ENTER_FUNC("%p, %p, %p", port, parent, out);
     serial_ctrl_device_t *ctrl_dev;
     status_t ret;
 
@@ -117,12 +126,15 @@ status_t serial_base_ctrl_add(uart_port_t *port, device_t *parent, serial_ctrl_d
         goto err_release_ida;
     }
 
+    ida_alloc(&ctrl_dev->port_ida, NULL);
+
     ret = serial_base_device_init(port, &ctrl_dev->dev, parent, &serial_ctrl_type, serial_base_ctrl_release, port->ctrl_id, 0);
     if (ret)
     {
         goto err_put_device;
     }
 
+    dev_set_no_driver(&ctrl_dev->dev);
     ret = device_add(&ctrl_dev->dev);
     if (ret)
     {
@@ -151,6 +163,7 @@ status_t serial_base_port_release(device_t *dev)
 
 status_t serial_base_port_add(uart_port_t *port, serial_ctrl_device_t *ctrl_dev, serial_port_device_t **out)
 {
+    ENTER_FUNC("%p, %p, %p", port, ctrl_dev, out);
     serial_port_device_t *port_dev;
     int min = 0;
     int max = -1; /* Use -1 for max to apply IDA defaults */

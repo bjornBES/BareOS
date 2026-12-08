@@ -12,6 +12,8 @@
 
 #include "drivers/base/drivert.h"
 
+#include "dev/devicet.h"
+
 status_t drivers_initialize();
 
 status_t driver_register(driver_t *dri);

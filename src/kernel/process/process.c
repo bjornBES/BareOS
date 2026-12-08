@@ -79,6 +79,6 @@ status_t proc_run(process_t *proc)
 
 status_t process_get_current(process_t **out_proc)
 {
-    *out_proc = THISCPU()->current_proc;
+    *out_proc = THIS_CPU_ENTRY()->current_proc;
     return KERRNO_SUCCESS;
 }

@@ -380,7 +380,7 @@ static const tty_ops_t uart_ops = {
 status_t uart_core_register_driver(uart_driver_t *uart_drv)
 {
     uart_drv->state = kzmalloc(sizeof(uart_state_t) * uart_drv->nr);
-    if (uart_drv->state)
+    if (!uart_drv->state)
     {
         KERRNO_RETURN(KERRNO_ALLOC_FAILED);
     }
@@ -398,7 +398,7 @@ status_t uart_core_register_driver(uart_driver_t *uart_drv)
     tty_drv->name = uart_drv->dev_name;
     tty_drv->device = 2;
     tty_drv->major = uart_drv->major;
-    tty_drv->minor_start = uart_drv->minor;
+    tty_drv->minor_start = 1;
     tty_drv->type = TTY_DRIVER_TYPE_SERIAL;
     tty_drv->subtype = SERIAL_TYPE_NORMAL;
     tty_drv->init_termios = tty_std_termios;
@@ -446,8 +446,7 @@ serial_ctrl_device_t *serial_core_ctrl_find(uart_driver_t *drv, device_t *phys_d
             continue;
         }
 
-        if (state->uart_port->dev == phys_dev &&
-            state->uart_port->ctrl_id == ctrl_id)
+        if (state->uart_port->dev == phys_dev && state->uart_port->ctrl_id == ctrl_id)
         {
             return serial_core_get_ctrl_dev(state->uart_port->port_dev);
         }

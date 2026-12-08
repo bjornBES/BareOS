@@ -26,11 +26,13 @@ typedef struct pci_dynid
     pci_device_id_t id;
 } pci_dynid_t;
 
+bus_type_t pci_bus_type;
+
 INTERNAL_INLINE pci_device_id_t *pci_match_one_id(pci_device_id_t *pci_id, pci_device_id_t *pci_dev_id)
 {
     if ((pci_id->vendor == PCI_ANY_ID || pci_id->vendor == pci_dev_id->vendor) &&
-    (pci_id->device == PCI_ANY_ID || pci_id->device == pci_dev_id->device) &&
-    !((pci_id->class ^ pci_dev_id->class_mask) & pci_id->class_mask))
+        (pci_id->device == PCI_ANY_ID || pci_id->device == pci_dev_id->device) &&
+        !((pci_id->class ^ pci_dev_id->class_mask) & pci_id->class_mask))
     {
         // ENTER_FUNC("%p { %04x:%04x, %06x, %06x }, %p { %04x:%04x, %06x, %06x }", id, id->vendor, id->device, id->class, id->class_mask, dev_id, dev_id->vendor, dev_id->device, dev_id->class, dev_id->class_mask);
         return pci_id;
@@ -80,6 +82,12 @@ INTERNAL pci_device_id_t *pci_match_device(pci_driver_t *pci_drv, pci_device_t *
 status_t pci_bus_match(device_t *dev, driver_t *drv)
 {
     ENTER_FUNC("%p, %p", dev, drv);
+
+    if (dev->bus != &pci_bus_type)
+    {
+        return KERRNO_UNSUCCESS;
+    }
+
     pci_device_t *pci_dev = to_pci_dev(dev);
     pci_driver_t *pci_drv = to_pci_driver(drv);
     pci_device_id_t *found_pci_id = pci_do_match_id(pci_drv->id_table, &pci_dev->id);

@@ -200,5 +200,5 @@ status_t syscall_arch_init(boot_params_t *bp)
 {
     ENTER_FUNC("%p", bp);
     syscall_per_cpu_init(bp);
-    return ivt_set_handler(EXC_SYSCALL, syscall_arch_handler);
+    return ivt_set_handler(IA32_SYSCALL_VECTOR, syscall_arch_handler);
 }

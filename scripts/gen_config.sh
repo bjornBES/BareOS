@@ -7,6 +7,12 @@
 # Example:
 #   ./gen_config.sh config/config.env src/kernel/include/kernel/config.h src/kernel/include/kernel/config.inc
 #
+# Arch families:
+#   config.env must contain 'arch_family = <family>' (e.g. x86, arm). The script then also
+#   loads <family>-config.env from the same directory (e.g. config/x86-config.env) and merges
+#   it on top of config.env: if a key is in both files, the arch file's value wins.
+#   Everything ends up in the single config.h / config.inc.
+#
 # Rules:
 #   - Lines starting with '#' or blank lines are skipped.
 #   - Inline comments (anything after '#') are stripped from values.
@@ -29,6 +35,37 @@ if [ ! -f "$IN" ]; then
     exit 1
 fi
 
+# Find the arch family in the common file, then load <family>-config.env from the same
+# directory. Later file wins: arch values override common values with the same name
+# (a _raw / _char suffix does not count as a different name when overriding).
+ARCH_FAMILY=$(sed -n 's/^[[:space:]]*arch_family[[:space:]]*=[[:space:]]*\([^#[:space:]]*\).*/\1/p' "$IN" | tail -n 1)
+if [ -z "$ARCH_FAMILY" ]; then
+    echo "gen_config.sh: no 'arch_family' key found in '$IN'" >&2
+    exit 1
+fi
+
+ARCH_FILE="$(dirname "$IN")/${ARCH_FAMILY}-config.env"
+if [ ! -f "$ARCH_FILE" ]; then
+    echo "gen_config.sh: arch config '$ARCH_FILE' not found (arch_family = $ARCH_FAMILY)" >&2
+    exit 1
+fi
+
+MERGED=$(mktemp)
+cat "$IN" "$ARCH_FILE" | awk '
+{
+    t = $0
+    sub(/^[ \t]+/, "", t)
+    if (t == "" || substr(t, 1, 1) == "#" || index(t, "=") == 0) next
+    k = substr(t, 1, index(t, "=") - 1)
+    gsub(/[ \t]+$/, "", k)
+    b = tolower(k)
+    sub(/_(raw|char)$/, "", b)
+    if (!(b in seen)) { order[++n] = b; seen[b] = 1 }
+    val[b] = $0
+}
+END { for (i = 1; i <= n; i++) print val[order[i]] }
+' > "$MERGED"
+
 OUT_DIR=$(dirname "$OUT")
 mkdir -p "$OUT_DIR"
 
@@ -36,7 +73,7 @@ TMP=$(mktemp)
 
 {
     echo "/* AUTO-GENERATED FILE - DO NOT EDIT BY HAND"
-    echo " * Generated from $IN by scripts/gen_config.sh"
+    echo " * Generated from $IN + $ARCH_FILE by scripts/gen_config.sh"
     echo " */"
     echo "#pragma once"
     echo
@@ -49,7 +86,7 @@ if [ -n "$OUT_ASM" ]; then
     TMP_ASM=$(mktemp)
     {
         echo "; AUTO-GENERATED FILE - DO NOT EDIT BY HAND"
-        echo "; Generated from $IN by scripts/gen_config.sh"
+        echo "; Generated from $IN + $ARCH_FILE by scripts/gen_config.sh"
         echo
     } > "$TMP_ASM"
 fi
@@ -205,7 +242,8 @@ while IFS= read -r raw_line || [ -n "$raw_line" ]; do
             fi
             ;;
     esac
-done < "$IN"
+done < "$MERGED"
+rm -f "$MERGED"
 
 mv "$TMP" "$OUT"
 echo "gen_config.sh: wrote $OUT"

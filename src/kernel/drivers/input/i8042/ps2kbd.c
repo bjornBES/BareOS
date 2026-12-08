@@ -12,6 +12,8 @@
 
 #include "dev/device.h"
 
+#include "cpu/cpu.h"
+
 #include "drivers/input/input.h"
 #include "drivers/input/input_codes.h"
 

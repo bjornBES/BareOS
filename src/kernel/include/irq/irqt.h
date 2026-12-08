@@ -19,14 +19,23 @@
 #include <types.h>
 #include <config.h>
 
-typedef status_t (*irq_handler_func_t)(intr_frame_t* frame, void *ctx);
+typedef status_t (*irq_handler_func_t)(intr_frame_t *frame, void *ctx);
 
-typedef struct irq_handler
+#define ACTION_UNUSED   NULL
+#define ACTION_RESERVED ((void *)-1l)
+
+typedef struct irq_action
 {
+    const char *name;
     uint8_t state;
+    cpumask_t *affinity;
+    arch_irq_t irq_pin;
+    gsi_t gsi;
+    interrupt_vector_t vector;
+    interrupt_flags_t flags;
     irq_handler_func_t handler;
     void *ctx;
-} irq_handler_t;
+} irq_action_t;
 
 typedef enum
 {
@@ -35,21 +44,12 @@ typedef enum
     IRQ_SOURCE_GSI,
 } irq_source_t;
 
-typedef struct irq_descriptor
-{
-    kernel_irq_t id;
-    uint32_t flags;
-    // irq_polarity_t polarity;
-    // irq_trigger_t trigger;
-
-    interrupt_vector_t vectors[CONFIG_MAX_CPUS];
-} irq_descriptor_t;
-
 typedef struct irq_range
 {
     kernel_irq_t first;
     kernel_irq_t last;
 } irq_range_t;
+
 typedef struct irq_pick_reg
 {
     bool use_bit_mask;
@@ -57,7 +57,9 @@ typedef struct irq_pick_reg
 
     bool use_range;
     irq_range_t range;
-    
+
+    interrupt_flags_t flags;
+
     size_t count;
     size_t align;
     irq_source_t source;

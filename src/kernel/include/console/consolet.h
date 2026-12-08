@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include "console_levels.h"
+
 #include "drivers/tty/ttyt.h"
 #include "debug/trace.h"
 
@@ -23,15 +25,6 @@ typedef struct console_buffers
     char outbuf[PRINTK_MESSAGE_MAX];
     char scratchbuf[PRINTKRB_RECORD_MAX];
 } console_buffers_t;
-
-typedef enum con_write_level
-{
-    CON_WRITE_LEVEL_ENTER_FUNC = 0,
-    CON_WRITE_LEVEL_DEBUG,
-    CON_WRITE_LEVEL_NORMAL,
-    CON_WRITE_LEVEL_EMERGENCY,
-    CON_WRITE_LEVEL_PANIC,
-} con_write_level_t;
 
 typedef struct console_message
 {

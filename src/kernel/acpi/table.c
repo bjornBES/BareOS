@@ -102,51 +102,60 @@ void table_cache_tables(void *table, bool is_xsdt)
 
         if (table_count < CONFIG_ACPI_MAX_TABLES)
         {
-            mmu_arch_map(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)entry), PAGE_ALIGN_DOWN((paddr_t)entry), kernel_data_flags, NULL);
+            mmu_arch_map_page(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)entry), PAGE_ALIGN_DOWN((paddr_t)entry), kernel_data_flags, NULL);
             trace_info(MODULE, "table[%i] sig=%04x/%c%c%c%c addr=%p", i, entry->signature, ((char *)&entry->signature)[0], ((char *)&entry->signature)[1], ((char *)&entry->signature)[2], ((char *)&entry->signature)[3], entry);
             signature_table[table_count] = entry->signature;
 
             uint32_t size = entry->length;
             mmu_arch_unmap(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)entry), NULL);
-            tables[table_count++] = (sdt_header_t *)(ioremap((paddr_t)entry, size) + GET_PAGE_OFFSET((paddr_t)entry));
+            vaddr_t table_addr;
+            status_t ret = ioremap((paddr_t)entry, size, &table_addr);
+            if (ret)
+            {
+                return;
+            }
+            tables[table_count++] = (sdt_header_t *)(table_addr + GET_PAGE_OFFSET((paddr_t)entry));
         }
     }
 }
 
+INTERNAL status_t table_map_base(vaddr_t base, off_t header_field_offset, void **out_addr)
+{
+    status_t ret = mmu_arch_map_page(&kernel_page, PAGE_ALIGN_DOWN(base), PAGE_ALIGN_DOWN(base), kernel_data_flags, NULL);
+    if (ret)
+    {
+        mmu_arch_unmap(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)base), NULL);
+        LOG_RETURN(ret);
+    }
+
+    sdt_header_t *header = (sdt_header_t *)(header_field_offset + base);
+    size_t size = header->length;
+    ret = mmu_arch_unmap(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)base), NULL);
+    KERRNO_CHECK_AND_RETURN(ret);
+
+    vaddr_t result;
+    ret = ioremap((paddr_t)base, size, &result);
+    KERRNO_CHECK_AND_RETURN(ret);
+    *out_addr = (void *)(result + GET_PAGE_OFFSET(base));
+    return KERRNO_SUCCESS;
+}
+
 void table_set_base(vaddr_t base, paddr_t pbase)
 {
-    mmu_arch_map(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)base), PAGE_ALIGN_DOWN((paddr_t)base), kernel_data_flags, NULL);
-    rsdt_t *rsd_table = (rsdt_t *)base;
-    uint32_t size = rsd_table->header.length;
-    trace_debug(MODULE, "size = %u", size);
-    mmu_arch_unmap(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)base), NULL);
-    rsd_table = (rsdt_t *)(ioremap((paddr_t)base, size) + GET_PAGE_OFFSET(base));
-    trace_debug(MODULE, "offset = %x", GET_PAGE_OFFSET(base));
-    size = rsd_table->header.length;
-    trace_debug(MODULE, "size = %u", size);
+    rsdt_t *rsd_table;
+    table_map_base(base, offsetof(rsdt_t, header), (void **)&rsd_table);
 
     resource_t *acpi = resource_create();
-    resource_request(&mem_space.root, acpi, pbase, pbase + size, "ACPI tables", RES_TYPE_ACPI_TABLES, RES_FLAG_NONE);
+    resource_request(&mem_space.root, acpi, pbase, pbase + rsd_table->header.length, "ACPI tables", RES_TYPE_ACPI_TABLES, RES_FLAG_NONE);
     table_cache_tables(rsd_table, false);
 }
 
 void table_set_base_xsdt(vaddr_t base, paddr_t pbase)
 {
-    mmu_arch_enable_prints();
-    mmu_arch_map(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)base), PAGE_ALIGN_DOWN((paddr_t)base), kernel_data_flags, NULL);
-    mmu_arch_disable_prints();
-    xsdt_t *xsd_table = (xsdt_t *)base;
-    trace_debug(MODULE, "base = %p", base);
-    trace_debug(MODULE, "xsd_table = %p", xsd_table);
-    uint32_t size = xsd_table->header.length;
-    trace_debug(MODULE, "size = %u", size);
-    mmu_arch_unmap(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)base), NULL);
-    xsd_table = (xsdt_t *)(ioremap((paddr_t)base, size) + GET_PAGE_OFFSET(base));
-    trace_debug(MODULE, "offset = %x", GET_PAGE_OFFSET(base));
-    size = xsd_table->header.length;
-    trace_debug(MODULE, "size = %u", size);
+    xsdt_t *xsd_table;
+    table_map_base(base, offsetof(rsdt_t, header), (void **)&xsd_table);
 
     resource_t *acpi = resource_create();
-    resource_request(&mem_space.root, acpi, pbase, pbase + size, "ACPI tables", RES_TYPE_ACPI_TABLES, RES_FLAG_NONE);
+    resource_request(&mem_space.root, acpi, pbase, pbase + xsd_table->header.length, "ACPI tables", RES_TYPE_ACPI_TABLES, RES_FLAG_NONE);
     table_cache_tables(xsd_table, true);
 }

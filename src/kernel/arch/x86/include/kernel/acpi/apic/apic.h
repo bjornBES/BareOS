@@ -14,6 +14,7 @@
 
 #include <types.h>
 
+extern irq_controller_caps_t apic_controller_caps;
 extern bool enabled_x2apic;
 
 irq_controller_t *apic_get_driver();

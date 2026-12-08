@@ -15,19 +15,24 @@
 typedef enum interrupt_trigger
 {
     INT_TRIGGER_NONE = 0,
-    INT_TRIGGER_RISING = BIT(0),
-    INT_TRIGGER_FALLING = BIT(1),
-    INT_TRIGGER_HIGH = BIT(2),
-    INT_TRIGGER_LOW = BIT(3),
 } interrupt_trigger_t;
 
-/// @brief 
+/// @brief
 typedef enum interrupt_flags
 {
+    INT_FLAG_EDGE = BIT_ULL(0),
+    INT_FLAG_LEVEL = BIT_ULL(1),
+    INT_FLAG_HIGH = BIT_ULL(2),
+    INT_FLAG_LOW = BIT_ULL(3),
+    INT_FLAG_RESERVED = BIT_ULL(4),
     /// @brief Multiple devices can share the same irq
     INT_FLAG_DEV_SHARE = BIT_ULL(8),
-    /// @brief irq is per CPU
+    /// @brief Irq is per CPU
+    /// - if it is 1 then the action is the same across cpu cores.
+    /// - if it is 0 then the action is not the same across cpu cores.
     INT_FLAG_PER_CPU = BIT_ULL(9),
+    /// @brief Don't enable the entry automatically.
+    INT_FLAG_NO_AUTO_ENABLE = BIT_ULL(9),
 } interrupt_flags_t;
 
 #define HANDLER_IN_USE    BIT(0)

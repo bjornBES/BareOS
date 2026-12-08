@@ -29,6 +29,7 @@ typedef void (*exitcall_t)();
 #define INITCALL_LVL_ARCH        1
 #define INITCALL_LVL_CORE        2
 #define INITCALL_LVL_CLASS       class
+#define INITCALL_LVL_CONTROLLER  controller
 #define INITCALL_LVL_POSTCORE    3
 #define INITCALL_LVL_ARCHDONE    4
 #define INITCALL_LVL_SUBSYS      5
@@ -61,6 +62,7 @@ typedef void (*exitcall_t)();
 #define CONSTRUCTOR_INITCALL(fn)     DEFINE_INITCALL(fn, INITCALL_LVL_CONSTRUCTOR)
 #define EARLY_INITCALL(fn)           DEFINE_INITCALL(fn, INITCALL_LVL_EARLY)
 #define ALLOCATOR_INITCALL(fn)       DEFINE_INITCALL(fn, INITCALL_LVL_ALLOCATOR)
+#define IRQ_CONTROLLER_INITCALL(fn)  DEFINE_INITCALL(fn, INITCALL_LVL_CONTROLLER)
 #define ARCH_INITCALL(fn)            DEFINE_INITCALL(fn, INITCALL_LVL_ARCH)
 
 // After paging has been initialized

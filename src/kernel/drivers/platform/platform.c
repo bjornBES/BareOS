@@ -25,6 +25,7 @@
 
 #define MODULE "platform"
 
+extern const dev_class_t platform_class;
 extern bus_type_t platform_bus_type;
 
 typedef struct platform_object
@@ -48,6 +49,7 @@ status_t platform_device_alloc(const char *name, int id, platform_device_t **out
     strcpy(pobj->name, name);
     pdev->name = pobj->name;
     pdev->id = id;
+    pdev->dev.class = &platform_class;
     status_t ret = device_initialize(&pdev->dev);
     if (ret)
     {
@@ -72,6 +74,8 @@ status_t platform_device_add(platform_device_t *pdev)
     }
 
     dev->bus = &platform_bus_type;
+    dev->devt.major = dev->class->type;
+    dev->init_name = "\0";
 
     switch (pdev->id)
     {
@@ -80,7 +84,7 @@ status_t platform_device_add(platform_device_t *pdev)
             break;
         case PLATFORM_DEVID_NONE :
             device_set_name(dev, "%s", pdev->name);
-            break;
+            break;  
         case PLATFORM_DEVID_AUTO :
             // ret = ida_alloc(&platform_devid_ida, GFP_KERNEL);
             // if (ret < 0)

@@ -104,7 +104,7 @@ status_t mmu_arch_copy_from(page_table_t *dst, page_table_t *src);
 /// @retval KERRNO_BAD_ADDRESS: virt exceeds the virtual space of the CPU
 /// @retval KERRNO_PERMISSION_DENIED: flags requests is invalid like execution with write (W^X)
 /// @retval KERRNO_ALLOC_FAILED: The PMM is out of memory
-status_t mmu_arch_map(page_table_t *table, vaddr_t virt, paddr_t phys, mmu_flags_t flags, size_t *out_size);
+status_t mmu_arch_map_page(page_table_t *table, vaddr_t virt, paddr_t phys, mmu_flags_t flags, size_t *out_size);
 
 /// @brief unmap a single virtual page and will also free the physical frames
 /// @param[in] table The page table where the entries will be freed from

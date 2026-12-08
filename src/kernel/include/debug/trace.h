@@ -14,18 +14,18 @@
 
 typedef enum trace_level
 {
-    LVL_FUNC_ENTER = 0,
-    LVL_DEBUG,
-    LVL_INFO,
-    LVL_SCHED,
-    LVL_NOTICE,
-    LVL_WARNING,
-    LVL_FIX,  // fix
-    LVL_ERROR,  // error
-    LVL_CRITICAL, // crit
-    LVL_ALERT,
-    LVL_EMERG,
-    LVL_BUG,
+    TRACE_LEVEL_FUNC_ENTER = 0,
+    TRACE_LEVEL_DEBUG,
+    TRACE_LEVEL_INFO,
+    TRACE_LEVEL_SCHED,
+    TRACE_LEVEL_NOTICE,
+    TRACE_LEVEL_WARNING,
+    TRACE_LEVEL_FIX,  // fix
+    TRACE_LEVEL_ERROR,  // error
+    TRACE_LEVEL_CRITICAL, // crit
+    TRACE_LEVEL_ALERT,
+    TRACE_LEVEL_EMERG,
+    TRACE_LEVEL_BUG,
 } trace_level_t;
 
 // void trace(fd_t file, trace_level_t level, char *fmt, ...);

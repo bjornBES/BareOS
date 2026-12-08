@@ -69,8 +69,9 @@ DEFINE_FLAGS_READ_ONLY(rodata_flags, /* exec */ 0, /* user */ 1);
 // MMIO
 DEFINE_FLAGS_MMIO(mmio_flags);
 
-size_t mmu_map_region(page_table_t *table, vaddr_t _virt, paddr_t _phys, size_t size, mmu_flags_t flags)
+status_t mmu_map_region(page_table_t *table, vaddr_t _virt, paddr_t _phys, size_t size, mmu_flags_t flags, size_t *out_size)
 {
+    ENTER_FUNC("%p, %p, %p, %p, 0x%x, %p", table, _virt, _phys, size, flags, out_size);
     vaddr_t virt = _virt;
     paddr_t phys = _phys;
 
@@ -87,7 +88,19 @@ size_t mmu_map_region(page_table_t *table, vaddr_t _virt, paddr_t _phys, size_t 
     for (size_t i = 0; i < pages; i++)
     {
         size_t mapped_size;
-        mmu_arch_map(table, virt, phys, flags, &mapped_size);
+        status_t ret = mmu_arch_map_page(table, virt, phys, flags, &mapped_size);
+        if (ret)
+        {
+            for (; i > 0; i--)
+            {
+                ret = mmu_arch_unmap(table, virt, NULL);
+                if (ret)
+                {
+                    KERNEL_PANIC(MODULE, "shit is wrong");
+                }
+            }
+            LOG_RETURN(ret);
+        }
         mmu_arch_flush_page(virt);
         virt += mapped_size;
         phys += mapped_size;
@@ -95,7 +108,11 @@ size_t mmu_map_region(page_table_t *table, vaddr_t _virt, paddr_t _phys, size_t 
     }
     mmu_arch_set_prints(prints);
 
-    return total_size;
+    if (out_size)
+    {
+        *out_size = total_size;
+    }
+    return KERRNO_SUCCESS;
 }
 
 status_t mmu_free_region(page_table_t *table, vaddr_t _virt, size_t size)

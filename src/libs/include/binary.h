@@ -23,7 +23,7 @@
 #define BIT_SET(x, bit)             (x) |= (1 << (bit))
 #define BIT_UNSET(x, bit)           (x) &= ~(1 << (bit))
 #define BIT_GET(x, bit)             (((x) >> (bit)) & 1)
-#define BIT_GET_RANGE(x, low, high) (((x) >> (low)) & (BIT((high) - (low) + 1) - 1))
+#define BIT_GET_RANGE(x, low, high) (((x) >> (low)) & (BIT_ULL((high) - (low) + 1) - 1))
 #define BIT_IS_SET(x, bit)          ((((x) >> (bit)) & 1) == 1)
 
 #define BIT_ASSIGN(x, bit, value)   x = (((value == 1) ? (x) | BIT(bit) : (x) & (~BIT(bit))))

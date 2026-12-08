@@ -3,7 +3,7 @@ include mk/config.mk
 
 include mk/toolchain_config.mk
 
-.PHONY: all build_image bootloader clean always debug kernel libcore
+.PHONY: all build_image bootloader clean always debug kernel libcore config
 # user
 
 all: build_image
@@ -37,12 +37,8 @@ kernel: config $(BUILD_DIR)/kernel/kernel.elf
 $(BUILD_DIR)/kernel/kernel.elf: always
 	@$(MAKE) -C src/kernel BUILD_DIR=$(abspath $(BUILD_DIR))
 
-config/config.env:
-
-config: src/libs/include/config.h
-
-src/libs/include/config.h: config/config.env scripts/gen_config.sh
-	sh scripts/gen_config.sh config/config.env $@ src/libs/include/config.inc
+config:
+	sh scripts/gen_config.sh config/config.env src/libs/include/config.h src/libs/include/config.inc
 
 
 libcore: $(BUILD_DIR)/libcore.a

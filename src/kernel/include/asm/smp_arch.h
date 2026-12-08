@@ -15,7 +15,7 @@
 #include "cpu/cpu.h"
 
 void cpu_arch_init_bsp();
-void smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline);
+status_t smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline);
 
 // IPI
 status_t smp_arch_send_ipi(uint32_t id, interrupt_vector_t vector);

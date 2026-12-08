@@ -191,7 +191,7 @@ CONSOLE_INITCALL(univ8250_console_init);
 uart_driver_t serial8250_reg = {
     .driver_name = "serial_8250",
     .dev_name = "ttyS",
-    .minor = 64,
+    .minor = 0,
     .cons = SERIAL8250_CONSOLE,
 };
 

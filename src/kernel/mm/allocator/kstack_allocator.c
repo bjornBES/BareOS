@@ -49,7 +49,7 @@ status_t stack_alloc(stack_info_t *info, size_t size, vaddr_t *out_addr)
             }
             LOG_RETURN(ret);
         }
-        ret = mmu_arch_map(&kernel_page, va, pa, kernel_stack_flags, NULL);
+        ret = mmu_arch_map_page(&kernel_page, va, pa, kernel_stack_flags, NULL);
         if (ret)
         {
             for (size_t i = 0; i < count; i++)

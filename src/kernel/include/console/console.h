@@ -20,16 +20,16 @@
 #endif
 
 #define pr_err(fmt, ...)                                                                                                \
-    console_write_full(LVL_ERROR, CON_WRITE_LEVEL_NORMAL, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
+    console_write_full(TRACE_LEVEL_ERROR, CON_WRITE_LEVEL_NORMAL, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
 
 #define pr_warn(fmt, ...)                                                                                                 \
-    console_write_full(LVL_WARNING, CON_WRITE_LEVEL_NORMAL, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
+    console_write_full(TRACE_LEVEL_WARNING, CON_WRITE_LEVEL_NORMAL, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
 
 #define pr_info(fmt, ...)                                                                                              \
-    console_write_full(LVL_INFO, CON_WRITE_LEVEL_NORMAL, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
+    console_write_full(TRACE_LEVEL_INFO, CON_WRITE_LEVEL_NORMAL, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
 
 #define pr_debug(fmt, ...)                                                                                             \
-    console_write_full(LVL_DEBUG, CON_WRITE_LEVEL_DEBUG, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
+    console_write_full(TRACE_LEVEL_DEBUG, CON_WRITE_LEVEL_DEBUG, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
 
 static inline bool console_is_usable(console_t *con, short flags, bool use_atomic)
 {

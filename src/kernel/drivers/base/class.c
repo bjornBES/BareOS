@@ -61,8 +61,10 @@ status_t class_register(const dev_class_t *class)
 
     ret = hash_map_create(&((dev_class_t *)class)->dev_id_group_minor, 256);
     KERRNO_CHECK_AND_RETURN(ret);
-    ret = ida_init(class->ida_device);
+    ret = ida_init(&((dev_class_t *)class)->ida_device);
     KERRNO_CHECK_AND_RETURN(ret);
+
+    pr_info("Registered class \"%s\" with id %u", class->name, class->type);
     return KERRNO_SUCCESS;
 }
 
@@ -199,13 +201,13 @@ status_t class_get_next_minor(const dev_class_t *class, device_id_t devt, uint32
 status_t class_get_next_device(const dev_class_t *class, uint32_t *out_device)
 {
     id_t dev;
-    status_t ret = ida_alloc(class->ida_device, &dev);
+    status_t ret = ida_alloc(&((dev_class_t *)class)->ida_device, &dev);
     KERRNO_CHECK_AND_RETURN(ret);
     *out_device = dev;
     return KERRNO_SUCCESS;
 }
 
-INTERNAL status_t class_list_class(const dev_class_t *class)
+status_t class_list_class(const dev_class_t *class)
 {
     // ENTER_FUNC("%p", class);
     list_node_t *node = class->devices.head;

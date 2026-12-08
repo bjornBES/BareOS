@@ -143,5 +143,13 @@ ALWAYS_INLINE const char *dev_name(const device_t *dev)
     }
     return dev->init_name;
 }
+ALWAYS_INLINE const char *dev_driver_string(const device_t *dev)
+{
+    if (dev->driver)
+    {
+        return dev->driver->name;
+    }
+    return "";
+}
 
 status_t device_open(device_t *dev, int flags);

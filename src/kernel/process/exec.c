@@ -240,7 +240,7 @@ status_t proc_kernel_execve(process_t *proc, const char *path, char *argv[], cha
     thread_t *user;
     thread_create_user(proc, (uint64_t)proc->vma->start_stack, 0, &user);
     // TODO: check kerrno
-    user->cpu_affinity = cpu_arch_get_current();
+    user->cpu_affinity = THIS_CPU_ENTRY();
     user->cpu_affinity->current_proc = proc;
     user->is_main_thread = 1;
 

@@ -61,8 +61,8 @@ void kernel_panic(char *file, int line, const char *function, char *fmt, ...)
 
     smp_send_ipi_others(IPI_CPUS_STOP);
 
-    console_write(CON_WRITE_LEVEL_PANIC, LVL_EMERG, "KERNEL PANIC\n%s:%i in function %s", file, line, function);
-    console_write_arg(CON_WRITE_LEVEL_PANIC, LVL_INFO, fmt, args);
+    console_write(CON_WRITE_LEVEL_PANIC, TRACE_LEVEL_EMERG, "KERNEL PANIC\n%s:%i in function %s", file, line, function);
+    console_write_arg(CON_WRITE_LEVEL_PANIC, TRACE_LEVEL_INFO, fmt, args);
 
     va_end(args);
 

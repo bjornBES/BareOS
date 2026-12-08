@@ -95,7 +95,13 @@ __init void kernel_early_main(boot_params_t *boot_params)
         {
         } */
 
-    fadt_parse();
+    status_t ret = fadt_parse();
+    if (ret)
+    {
+        trace_info(MODULE, "%s:%u", __FILE__, __LINE__);
+        trace_info(MODULE, "func %s returning 0x%llx", __FUNCTION__, ret);
+        goto _out;
+    }
 
     trace_info(MODULE, "timer_now_ticks() = %lld", timer_now_ticks());
     trace_info(MODULE, "timer_now_ns()    = %lld", timer_now_ns());
@@ -110,6 +116,8 @@ __init void kernel_early_main(boot_params_t *boot_params)
     trace_info(MODULE, "jump to kernel_main");
 
     schedule(NULL);
+
+_out:
 
     for (;;)
     {

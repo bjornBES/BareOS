@@ -49,13 +49,13 @@ status_t bus_for_each_driver(bus_type_t *bus, driver_t *curr, void *data, status
         state = driver_next(&curr, bus);
         trace_debug(MODULE, "curr = %p", curr);
         trace_debug(MODULE, "state = %u", state);
-        if (state != KERRNO_SUCCESS || curr == NULL)
+        if (state != KERRNO_UNSUCCESS || curr == NULL)
         {
             break;
         }
         state = func(curr, data);
         trace_debug(MODULE, "state = %u", state);
-    }  while (state == KERRNO_SUCCESS);
+    }  while (state == KERRNO_UNSUCCESS);
     return state;
 }
 

@@ -12,6 +12,8 @@
 
 #include "core_types.h"
 
+#include "dev/devicet.h"
+
 #include "bust.h"
 
 status_t bus_initialize();

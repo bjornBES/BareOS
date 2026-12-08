@@ -483,17 +483,21 @@ INTERNAL ssize_t tty_line_name(tty_driver_t *driver, int index, char *p)
     }
 }
 
-kernel_dev_t tty_devnum(tty_struct_t *tty)
+device_id_t tty_devnum(tty_struct_t *tty)
 {
-    return MKDEV_KERNEL(tty->driver->major, tty->driver->device, tty->driver->minor_start + tty->index);
+    return (device_id_t) {.major = tty->driver->major, .device = tty->driver->device, .minor = tty->driver->minor_start + tty->index};
 }
 
 INTERNAL device_t *tty_get_device(tty_struct_t *tty)
 {
-    dev_t devt = tty_devnum(tty);
+    device_id_t devt = tty_devnum(tty);
 
     device_t *dev;
-    class_find_device_by_devt(&tty_class, devt, &dev);
+    status_t ret = class_find_device_by_devt(&tty_class, devt.id, &dev);
+    if (ret)
+    {
+        return NULL;
+    }
     return dev;
 }
 
@@ -518,7 +522,7 @@ status_t alloc_tty_struct(tty_driver_t *driver, int idx, tty_struct_t **out_tty)
     tty->index = idx;
     tty_line_name(driver, idx, tty->name);
     device_t *dev = tty_get_device(tty);
-    trace_info(MODULE, "device: %u (%p), id:0x%x, dev_id=%u:%u:%u, %s(%u), name:%s, driver:%p, parent: %p", 0, dev, dev->id, dev->devt.major, dev->devt.device, dev->devt.minor, dev->class->name, dev->class->type, dev->name, dev->driver, dev->parent);
+    trace_info(MODULE, "device: %u (%p), id:0x%x, dev_id=%u:%u:%u, %s(%u), name:\"%s\", driver:%p, parent: %p", 0, dev, dev->id, dev->devt.major, dev->devt.device, dev->devt.minor, dev->class->name, dev->class->type, dev->name, dev->driver, dev->parent);
     tty->tty_dev = to_tty_dev(dev);
     *out_tty = tty;
 
@@ -536,7 +540,13 @@ status_t tty_register_device_attr(tty_driver_t *driver, uint32_t index, device_t
         KERRNO_RETURN(EINVAL, "%s: Attempt to register invalid tty line number (%d)", driver->name, index);
     }
 
-    size_t s = 0;
+    tty_dev_t *tty_dev = kzmalloc(sizeof(tty_dev_t));
+    if (!tty_dev)
+    {
+        KERRNO_RETURN(ENOMEM, "");
+    }
+    device_t *dev = &tty_dev->dev;
+
     if (driver->type == TTY_DRIVER_TYPE_PTY)
     {
         FUNC_NOT_IMPLEMENTED();
@@ -544,20 +554,13 @@ status_t tty_register_device_attr(tty_driver_t *driver, uint32_t index, device_t
     }
     else
     {
-        s = tty_line_name(driver, index, info.name);
+        tty_line_name(driver, index, dev->name);
     }
-    info.name[s] = '\0';
+    info.init_name = "\0";
 
     info.dev_id.major = driver->major;
     info.dev_id.device = driver->device;
     info.dev_id.minor = driver->minor_start + index;
-
-    tty_dev_t *tty_dev = kzmalloc(sizeof(tty_dev_t));
-    if (!tty_dev)
-    {
-        KERRNO_RETURN(ENOMEM, "");
-    }
-    device_t *dev = &tty_dev->dev;
 
     dev->class = &tty_class;
     // dev->ops.release = tty_device_create_release;
@@ -661,15 +664,16 @@ status_t tty_init_dev(tty_driver_t *driver, int idx, device_t *parent, tty_struc
     {
         return ret;
     }
+    tty->tty_dev = tty_dev;
 
     ret = tty_standard_install(driver, tty);
     if (ret)
     {
         return ret;
     }
-    if (driver->ops->install)
+    if (driver->ops->tty_install)
     {
-        ret = driver->ops->install(driver, tty);
+        ret = driver->ops->tty_install(driver, tty);
         if (ret)
         {
             return ret;
@@ -694,6 +698,7 @@ status_t tty_register_driver(tty_driver_t *tty_driver, tty_dev_t **out_tty_dev)
             .device = tty_driver->device,
             .minor = 0,
         },
+        .init_name = "\0",
     };
     tty_dev_t *tty_dev = core_device_create_type(&tty_class, &info, tty_dev_t, NULL, tty_driver->name);
     // tty_driver->device = tty_dev->dev.devt.device;
