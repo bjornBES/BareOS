@@ -189,6 +189,8 @@ status_t buddy_initialize(allocator_info_t *out, const pmm_zone_info_t *info)
     global_buddy->start = info->phys_start;
     global_buddy->end = info->phys_end;
     global_buddy->free_bitmap = (uint8_t *)phys_to_virt_auto(global_buddy->bitmap_phys);
+    trace_debug(MODULE, "global_buddy->bitmap_phys = %p", global_buddy->bitmap_phys);
+    trace_debug(MODULE, "global_buddy->free_bitmap = %p", global_buddy->free_bitmap);
     memset(global_buddy->free_bitmap, 0, global_buddy->bitmap_bytes);
 
     // trace_debug(MODULE, "region start=%p end=%p", global_buddy->start, global_buddy->end);
@@ -209,7 +211,7 @@ status_t buddy_initialize(allocator_info_t *out, const pmm_zone_info_t *info)
             order--;
         }
 
-        // trace_debug(MODULE, "  inserting addr=%p order=%d", addr, order);
+        trace_debug(MODULE, "  inserting addr=%p order=%d", addr, order);
         buddy_free_block(out, addr, order);
         addr += BUDDY_BLOCK_SIZE(order);
     }
@@ -352,7 +354,7 @@ status_t buddy_free(allocator_info_t *allocator, paddr_t phys, size_t nframes)
 
 status_t buddy_alloc_block(allocator_info_t *allocator, size_t order, paddr_t *phys_out)
 {
-    // ENTER_FUNC("%p, %u, %p", allocator, order, phys_out);
+    ENTER_FUNC("%p, %u, %p", allocator, order, phys_out);
     buddy_t *global_buddy = allocator->priv;
     if (order >= BUDDY_MAX_ORDER)
     {
@@ -360,9 +362,11 @@ status_t buddy_alloc_block(allocator_info_t *allocator, size_t order, paddr_t *p
     }
 
     uint32_t found_order = order;
+    // trace_debug(MODULE, "global_buddy->orders[%u].count = %u", found_order, global_buddy->orders[found_order].count);
     while (found_order < BUDDY_MAX_ORDER && global_buddy->orders[found_order].count == 0)
     {
         found_order++;
+        // trace_debug(MODULE, "global_buddy->orders[%u].count = %u", found_order, global_buddy->orders[found_order].count);
     }
 
     if (found_order == BUDDY_MAX_ORDER)

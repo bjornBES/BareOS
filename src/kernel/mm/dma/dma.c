@@ -46,6 +46,7 @@ INTERNAL vaddr_t dma_get_address(size_t size)
 
 status_t dma_allocate(size_t size, dma_t **out_dma)
 {
+    ENTER_FUNC("%p, %p", size, out_dma);
     status_t ret;
     size_t aligned_size = PAGE_ALIGN_UP(size);
     paddr_t addr;

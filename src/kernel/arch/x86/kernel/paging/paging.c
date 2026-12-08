@@ -58,6 +58,8 @@ int mmu_arch_page_fault(intr_frame_t *frame)
     // irq_arch_disable();
     mmu_fault_info info;
 
+    pmm_print_info_verbose();
+
     vaddr_t cr2;
     __asm__("mov %0, cr2" : "=rm"(cr2));
 
@@ -144,9 +146,9 @@ void mmu_arch_init(boot_params_t *bp)
     }
     
 
-    size_t pmm_size = ALIGN_2_UP(info->phys_end - phys_start, 0x1000000);
+    size_t pmm_size = ALIGN_2_UP(info->phys_end - info->phys_start, 0x1000000);
     trace_warn(MODULE, "pmm_start = %p pmm_end = %p", phys_start, info->phys_end);
-    ret = map(&kernel_page, phys_start, (vaddr_t)MEMORY_DIRECT_MAP_VIRT_BASE, pmm_size, kernel_data_flags);
+    ret = map(&kernel_page, phys_start, (vaddr_t)info->virt_start + phys_start, pmm_size, kernel_data_flags);
     KERRNO_CHECK_RETURN(ret);
     if (ret)
     {

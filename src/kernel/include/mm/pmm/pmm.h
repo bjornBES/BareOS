@@ -62,6 +62,8 @@ status_t pmm_alloc_frame_at_size(size_t nframes, paddr_t *out_addr);
 /// @return KERRNO_SUCCESS on successes or an kerrno number.
 status_t pmm_alloc_frames_contiguous(size_t times, paddr_t *out_addr);
 
+size_t pmm_get_total_size();
+
 status_t pmm_ref_frame(paddr_t phys);
 status_t pmm_deref_frame(paddr_t phys);
 uint16_t pmm_get_refcount(paddr_t phys);

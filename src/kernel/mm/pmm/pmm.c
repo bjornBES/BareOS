@@ -110,7 +110,7 @@ status_t pmm_early_init(boot_params_t *bp)
         info = &infos[infos_count];
 
         info->phys_start = (paddr_t)PAGE_ALIGN_UP((paddr_t)entry->addr);
-        info->phys_end = (paddr_t)PAGE_ALIGN_UP((paddr_t)(entry->addr + entry->size));
+        info->phys_end = (paddr_t)PAGE_ALIGN_UP((paddr_t)(entry->addr + entry->size)) - PAGE_SIZE;
         info->memory = entry;
 
         status_t ret = mmu_arch_get_zone(info->phys_start, info->phys_end, &split, &info->zone);
@@ -179,10 +179,6 @@ status_t pmm_early_init(boot_params_t *bp)
     for (size_t i = 0; i < entry_count; i++)
     {
         entry = &memory[i];
-        if (entry->type != MEMORY_AVAILABLE)
-        {
-            continue;
-        }
         pmm_print_entry(entry);
         mem_size += entry->size;
     }
@@ -200,10 +196,10 @@ status_t pmm_early_init(boot_params_t *bp)
     {
         info = &infos[i];
         size_t size = info->phys_end - info->phys_start;
-        info->virt_start = start_vaddr;
+        info->virt_start = MEMORY_DIRECT_MAP_VIRT_BASE;
         info->virt_end = start_vaddr + size;
         trace_debug(MODULE, "info.virt_start=%p", info->virt_start);
-        start_vaddr += size;
+        start_vaddr += size + PAGE_SIZE;
         for (size_t j = 0; j < registry_index; j++)
         {
             frame_allocator_t *allocator = registry[j];
@@ -223,12 +219,44 @@ status_t pmm_early_init(boot_params_t *bp)
     return KERRNO_SUCCESS;
 }
 
+INTERNAL pmm_zone_info_t *get_zone_from_paddr(paddr_t addr)
+{
+    // ENTER_FUNC("%p", addr);
+    for (size_t i = 0; i < infos_count; i++)
+    {
+        pmm_zone_info_t *info = &infos[i];
+        // trace_debug(MODULE, "%p >= %p && %p < %p", addr, info->phys_start, addr, info->phys_end);
+        if (addr >= info->phys_start && addr < info->phys_end)
+        {
+            // trace_debug(MODULE, "start        = 0x%016llx end      = 0x%016llx", info->phys_start, info->phys_end);
+            return &infos[i];
+        }
+    }
+    return NULL;
+}
+
+INTERNAL pmm_zone_info_t *get_zone_from_vaddr(vaddr_t addr)
+{
+    // ENTER_FUNC("%p", addr);
+    for (size_t i = 0; i < infos_count; i++)
+    {
+        pmm_zone_info_t *info = &infos[i];
+        // trace_debug(MODULE, "%p >= %p && %p < %p", addr, info->virt_start, addr, info->virt_end);
+        if (addr >= info->virt_start && addr < info->virt_end)
+        {
+            // trace_debug(MODULE, "start        = 0x%016llx end      = 0x%016llx", info->phys_start, info->phys_end);
+            return info;
+        }
+    }
+    return NULL;
+}
+
 status_t pmm_init()
 {
     ENTER_FUNC("", 0);
     // pmm_reg_initialize(&info, registry);
 
-    for (size_t i = 0; i < infos_count; i++)
+    for (size_t i = 1; i < infos_count; i++)
     {
         pmm_zone_info_t *info = &infos[i];
         trace_info(MODULE, "info @ %p", info);
@@ -307,38 +335,6 @@ status_t pmm_insert_resource(boot_params_t *params)
     }
 
     return KERRNO_SUCCESS;
-}
-
-INTERNAL pmm_zone_info_t *get_zone_from_paddr(paddr_t addr)
-{
-    // ENTER_FUNC("%p", addr);
-    for (size_t i = 0; i < infos_count; i++)
-    {
-        pmm_zone_info_t *info = &infos[i];
-        // trace_debug(MODULE, "%p >= %p && %p < %p", addr, info->phys_start, addr, info->phys_end);
-        if (addr >= info->phys_start && addr < info->phys_end)
-        {
-            // trace_debug(MODULE, "start        = 0x%016llx end      = 0x%016llx", info->phys_start, info->phys_end);
-            return &infos[i];
-        }
-    }
-    return NULL;
-}
-
-INTERNAL pmm_zone_info_t *get_zone_from_vaddr(vaddr_t addr)
-{
-    // ENTER_FUNC("%p", addr);
-    for (size_t i = 0; i < infos_count; i++)
-    {
-        pmm_zone_info_t *info = &infos[i];
-        // trace_debug(MODULE, "%p >= %p && %p < %p", addr, info->virt_start, addr, info->virt_end);
-        if (addr >= info->virt_start && addr < info->virt_end)
-        {
-            // trace_debug(MODULE, "start        = 0x%016llx end      = 0x%016llx", info->phys_start, info->phys_end);
-            return info;
-        }
-    }
-    return NULL;
 }
 
 INTERNAL_INLINE status_t bump_alloc(paddr_t *out_addr)
@@ -465,6 +461,17 @@ pmm_zone_info_t *pmm_get_kernel_zone_info()
     return kernel_info;
 }
 
+size_t pmm_get_total_size()
+{
+    size_t size = 0;
+    for (size_t i = 0; i < infos_count; i++)
+    {
+        pmm_zone_info_t *info = &infos[i];
+        size += info->phys_end - info->phys_start;
+    }
+    return size;
+}
+
 // pmm_info_t *pmm_get_info()
 // {
 //     return &info;
@@ -494,8 +501,8 @@ vaddr_t phys_to_virt_auto(paddr_t p)
     else
     {
         // trace_debug(MODULE, "start        = 0x%016llx end      = 0x%016llx", info->phys_start, info->phys_end);
-        // trace_debug(MODULE, "p(%p) + (HEAP_VADDR_OFFSET - offset(%p)) = %p", p, info->phys_start, p + (MEMORY_DIRECT_MAP_VIRT_BASE - info->phys_start));
-        result = (vaddr_t)(p + (MEMORY_DIRECT_MAP_VIRT_BASE - info->phys_start));
+        // trace_debug(MODULE, "p(%p) + (%p - offset(%p)) = %p", p, info->virt_start, info->phys_start, p + (info->virt_start - info->phys_start));
+        result = (vaddr_t)(p + MEMORY_DIRECT_MAP_VIRT_BASE);
         // trace_debug(MODULE, "result = %p", result);
     }
     // trace_debug(MODULE, "result = %p", result);
@@ -512,8 +519,8 @@ paddr_t virt_to_phys_auto(vaddr_t p)
     }
     else
     {
-        pmm_zone_info_t *info = get_zone_from_vaddr(p);
+        // pmm_zone_info_t *info = get_zone_from_vaddr(p);
         // trace_debug(MODULE, "p(%p) - (HEAP_VADDR_OFFSET - offset(%p)) = %p", p, info->phys_start, p - (MEMORY_DIRECT_MAP_VIRT_BASE - info->phys_start));
-        return (paddr_t)(p - (MEMORY_DIRECT_MAP_VIRT_BASE - info->phys_start));
+        return (paddr_t)(p - MEMORY_DIRECT_MAP_VIRT_BASE);
     }
 }

@@ -84,6 +84,7 @@ status_t mmu_map_region(page_table_t *table, vaddr_t _virt, paddr_t _phys, size_
 
     bool prints = mmu_arch_is_prints_disable();
     mmu_arch_disable_prints();
+    // mmu_arch_enable_prints();
     size_t total_size = 0;
     for (size_t i = 0; i < pages; i++)
     {
