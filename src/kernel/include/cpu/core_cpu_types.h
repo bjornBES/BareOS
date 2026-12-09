@@ -30,6 +30,9 @@ typedef struct cpu_entry
 {
     struct cpu_entry *self;
     struct arch_cpu_info *cpu;
+
+    struct thread *current;      // CURRENT | thread_t running on this core
+
     cpu_logical_id_t logical_id; // kernel-internal index, 0..N-1
     uint32_t arch_id;            // opaque addressing handle for arch layer
 
@@ -38,8 +41,7 @@ typedef struct cpu_entry
     cpu_state_t state; // enumerated but not yet started until AP bring-up phase
 
     // scheduler
-    struct thread *current; // CURRENT | thread_t running on this core
-    struct thread *idle;    // this core's idle thread_t
+    struct thread *idle; // this core's idle thread_t
 
     struct process *current_proc;
 
@@ -49,7 +51,7 @@ typedef struct cpu_entry
 
     uint8_t need_resched : 1;
     uint8_t disable : 1;
-    
+
     size_t context_count;
 
     uint32_t active_irq_count;

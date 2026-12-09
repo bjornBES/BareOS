@@ -172,12 +172,11 @@ status_t device_register_id(device_t *dev, device_info_t *info)
             // the drivers and or buses job to set dev->devt, dev->init_name,
             // and then call a register function.
             ret = bus_probe_device(dev);
-            if (!ret)
+            if (ret)
             {
-                return KERRNO_SUCCESS;
+                dev_clear_ready_to_probe(dev);
+                dev_clear_no_driver(dev);
             }
-            dev_clear_ready_to_probe(dev);
-            dev_clear_no_driver(dev);
             device_lock(dev);
             // LOG_RETURN(ret);
         }

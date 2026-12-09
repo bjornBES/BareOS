@@ -53,8 +53,8 @@ INTERNAL void serio_add_port(serio_dev_t *serio)
 
     ret = device_register_id(&serio->dev, &(device_info_t) {
         .dev_id = {
-            .major = serio->dev.class->type,
-            .device = serio->serio_number,
+            .major = serio->dev.devt.major,
+            .device = serio->dev.devt.device,
             .minor = DEV_AUTO_MIN,
         },
         .init_name = "\0",

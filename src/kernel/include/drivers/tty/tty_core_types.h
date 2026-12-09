@@ -53,7 +53,7 @@ typedef struct tty_ops
     status_t (*tty_install)(struct tty_driver *driver, struct tty_struct *tty);
     status_t (*open)(struct tty_struct *tty, vfs_node_t *out_file);
     status_t (*close)(struct tty_struct *tty, vfs_node_t *file);
-    status_t (*write)(struct tty_struct *tty, const uint8_t *buf, size_t count, ssize_t *size_out);
+    status_t (*tty_write)(struct tty_struct *tty, const uint8_t *buf, size_t count, ssize_t *size_out);
     status_t (*put_char)(struct tty_struct *tty, uint8_t ch);
     status_t (*flush_chars)(struct tty_struct *tty);
     status_t (*start)(struct tty_struct *tty);

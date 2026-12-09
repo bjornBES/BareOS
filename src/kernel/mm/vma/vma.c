@@ -234,7 +234,8 @@ status_t do_mmap_eager(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t t
     vma->type = type;
 
     bool state = mmu_arch_is_prints_disable();
-    mmu_arch_enable_prints();
+    // mmu_arch_enable_prints();
+    mmu_arch_disable_prints();
     // eagerly map pages (no demand paging yet)
     if (flags.grows_down)
     {

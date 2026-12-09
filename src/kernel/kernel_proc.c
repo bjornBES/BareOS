@@ -68,8 +68,8 @@ void kernel_start_pid0()
     process->vma = kzmalloc(sizeof(vma_memory_t));
     process->vma->page_directory = &kernel_page;
 
-    vfs_open_file(&process->fd_table, "/@DEVFS/tty", NULL);
     vfs_open_file(&process->fd_table, "/@DEVFS/vtty", NULL);
+    vfs_open_file(&process->fd_table, "/@DEVFS/ttyS0", NULL);
     vfs_open_file(&process->fd_table, "/@DEVFS/vtty", NULL);
 
     thread_t *main_thread;

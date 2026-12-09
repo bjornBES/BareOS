@@ -55,6 +55,8 @@ status_t platform_device_alloc(const char *name, int id, platform_device_t **out
     {
         LOG_RETURN(ret);
     }
+    pdev->dev.devt.device = DEV_AUTO_DEV;
+    pdev->dev.devt.minor = DEV_AUTO_MIN;
     // pdev->dev.ops.release = platform_device_release;
     // setup_pdev_dma_masks(&pa->pdev);
 

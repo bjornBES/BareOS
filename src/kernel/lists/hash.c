@@ -41,7 +41,7 @@ uint64_t hash_do_hash_key_length(const char *key, size_t key_length, int capacit
     uint64_t hash = FNV_OFFSET;
     while (key_length)
     {
-        trace_debug(MODULE, "hash = %x p = 0x%x", hash, *key);
+        // trace_debug(MODULE, "hash = %x p = 0x%x", hash, *key);
         hash ^= (uint64_t)(unsigned char)(*key);
         hash *= FNV_PRIME;
         key++;

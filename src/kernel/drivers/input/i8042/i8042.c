@@ -110,7 +110,7 @@ status_t i8042_probe(platform_device_t *platform_dev)
 {
     ENTER_FUNC("%p", platform_dev);
 
-    device_set_name(&platform_dev->dev, "i8042");
+    device_set_name(&platform_dev->dev, "i8042_ctrl");
 
     i8042_setup_kbd(platform_dev);
 

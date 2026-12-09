@@ -443,7 +443,7 @@ status_t tty_put_char(tty_struct_t *tty, uint8_t ch)
         return tty->ops->put_char(tty, ch);
     }
     ssize_t count = 0;
-    status_t ret = tty->ops->write(tty, &ch, 1, &count);
+    status_t ret = tty->ops->tty_write(tty, &ch, 1, &count);
     if (count != 1)
     {
         KERRNO_RETURN(KERRNO_UNSUCCESS, "");

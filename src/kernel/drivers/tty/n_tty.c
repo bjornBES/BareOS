@@ -525,7 +525,7 @@ static int do_output_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, int
                     return KERRNO_UNSUCCESS;
                 }
                 ldata->canon_column = ldata->column = 0;
-                ret = tty->ops->write(tty, (const uint8_t *)"\r\n", 2, &bytes_written);
+                ret = tty->ops->tty_write(tty, (const uint8_t *)"\r\n", 2, &bytes_written);
                 *out_status = bytes_written;
                 return ret;
             }
@@ -558,7 +558,7 @@ static int do_output_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, int
                     return KERRNO_UNSUCCESS;
                 }
                 ldata->column += spaces;
-                ret = tty->ops->write(tty, (const uint8_t *)"        ", spaces, &bytes_written);
+                ret = tty->ops->tty_write(tty, (const uint8_t *)"        ", spaces, &bytes_written);
                 *out_status = bytes_written;
                 return ret;
             }
@@ -686,7 +686,7 @@ static ssize_t process_output_block(tty_struct_t *tty, n_tty_data_t *ldata, cons
     }
 do_write:
     ssize_t size;
-    tty->ops->write(tty, buf, i, &size);
+    tty->ops->tty_write(tty, buf, i, &size);
     mutex_unlock(&ldata->output_lock);
     LOG_RETURN(size);
     return size;

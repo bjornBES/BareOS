@@ -13,7 +13,9 @@ section .text
 
 CPU_USER_RSP    equ     8
 CPU_KERNEL_RSP  equ     16
-CURRENT         equ     24
+ENTRY         	equ     24
+
+CURRENT			equ     16
 
 KERNEL_STACK    equ     0
 
@@ -52,7 +54,8 @@ x86_syscall_entry:
 	push    r14
 	push    r15
 
-	mov     rax, [gs:CURRENT]
+	mov     rax, [gs:ENTRY]
+	mov		rax, [rax + CURRENT]
 	mov     rbx, [rax + KERNEL_STACK]			; top of this thread's own kernel stack
 	sub     rbx, FRAME_QWORDS*8					; reserve space for the frame there
 
