@@ -64,6 +64,7 @@ status_t device_create_groups_vargs(const dev_class_t *class, device_info_t *inf
     size_t size = 0;
     size = vsnprintf(dev->name, DEVICE_NAME_MAX, fmt, args);
     dev->name[size] = '\0';
+    info->init_name = "\0";
 
     dev->class = class;
     dev->drv_data = drvdata;

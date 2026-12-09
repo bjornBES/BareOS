@@ -41,27 +41,27 @@ typedef enum device_flags
     DEV_FLAG_COUNT
 } device_flags_t;
 
-typedef struct device device_t;
+struct device;
 
 typedef struct device_type
 {
     const char *name;
     // int (*uevent)(const struct device *dev, struct kobj_uevent_env *env);
     // char *(*devnode)(const struct device *dev, umode_t *mode, kuid_t *uid, kgid_t *gid);
-    status_t (*release)(device_t *dev);
+    status_t (*release)(struct device *dev);
 } device_type_t;
 
 typedef struct device_ops
 {
-    status_t (*read)(device_t *dev, void *buf, size_t len, off_t off, ssize_t *size_out);
-    status_t (*write)(device_t *dev, const void *buf, size_t len, off_t off, ssize_t *size_out);
+    status_t (*read)(struct device *dev, void *buf, size_t len, off_t off, ssize_t *size_out);
+    status_t (*write)(struct device *dev, const void *buf, size_t len, off_t off, ssize_t *size_out);
     /// @brief TODO
-    status_t (*poll)(device_t *dev);
-    status_t (*open)(device_t *dev, int flags, vfs_node_t *out_file);
+    status_t (*poll)(struct device *dev);
+    status_t (*open)(struct device *dev, int flags, vfs_node_t *out_file);
     // int     (*mmap)(device_t *dev, struct vm_area *vma);   // for framebuffers, DMA regions exposed to userspace
 
-    status_t (*destroy)(device_t *dev); // cleanup
-    status_t (*release)(device_t *dev);
+    status_t (*destroy)(struct device *dev); // cleanup
+    status_t (*release)(struct device *dev);
     // void (*tty_ops)(device_t *dev, tty_dev_ops_t *out);
 } device_ops_t;
 

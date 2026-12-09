@@ -372,7 +372,7 @@ status_t ahci_init_abar(pci_device_t *pci_dev, ahci_host_priv_t *host)
     host->abar->ghc.IE = 1;
 
     trace_debug(MODULE, "host_priv->nports = %u", host->nports);
-    
+
     for (size_t i = 0; i < host->nports; i++)
     {
         trace_debug(MODULE, "pi & 1 = %u", pi & 1);
@@ -551,9 +551,7 @@ status_t ahci_init_one(pci_device_t *pci_dev, pci_device_id_t *id)
     host_priv->nports = host_priv->abar->cap.NP + 1;
     trace_debug(MODULE, "host_priv->nports = %x", host_priv->nports);
 
-    device_t *dev = &pci_dev->dev;
-    dev->init_name = "AHCI";
-    device_add(dev);
+    device_set_name(&pci_dev->dev, "AHCI");
 
     ahci_init_irq(pci_dev, host_priv);
 

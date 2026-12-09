@@ -33,10 +33,12 @@ CONSTRUCTOR_INITCALL(serio_constr);
 INTERNAL void serio_add_port(serio_dev_t *serio)
 {
     serio_dev_t *parent = serio->parent;
+    device_t *parent_dev = NULL;
     status_t ret;
 
     if (parent)
     {
+        parent_dev = &parent->dev;
         // guard(serio_pause_rx)(parent);
 
         list_push_tail(&parent->children, &serio->child_node);
@@ -56,7 +58,7 @@ INTERNAL void serio_add_port(serio_dev_t *serio)
             .minor = DEV_AUTO_MIN,
         },
         .init_name = "\0",
-        .parent = &parent->dev
+        .parent = parent_dev,
     });
     if (ret)
     {
@@ -110,6 +112,8 @@ INTERNAL void serio_init_port(serio_dev_t *serio)
     }
     else
     {
+        serio->parent = NULL;
+        serio->dev.parent = NULL;
         serio->depth = 0;
     }
     // lockdep_set_subclass(&serio->lock, serio->depth);

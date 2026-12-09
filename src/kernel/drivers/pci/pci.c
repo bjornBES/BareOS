@@ -471,6 +471,7 @@ status_t pci_device_added(device_t *dev)
 {
     return KERRNO_SUCCESS;
 }
+
 status_t pci_device_removed(device_t *dev)
 {
     return KERRNO_SUCCESS;
@@ -483,6 +484,42 @@ static const dev_class_t pcibus_class = {
     .device_removed = pci_device_removed,
 };
 REGISTER_CLASS(pcibus_class);
+
+INTERNAL void pci_register_dev(pci_device_t *pci_dev)
+{
+    device_t *dev = &pci_dev->dev;
+    dev_set_ready_to_probe(dev);
+    dev->class = &pcibus_class;
+    pci_device_id_t *id = &pci_dev->id;
+    id->vendor = pci_dev->vendor_id;
+    id->device = pci_dev->device_id;
+    id->class = (pci_dev->class_code << 16) | (pci_dev->sub_class << 8) | pci_dev->prog_if;
+    dev->bus = &pci_bus_type;
+    trace_info(MODULE, "pci_dev @ %p, dev @ %p, dev_%x:%x:%x", pci_dev, dev, pci_dev->bdf.bus, pci_dev->bdf.device, pci_dev->bdf.function);
+    trace_info(MODULE, "bus: 0x%x, slot: 0x%x, function: 0x%x", pci_dev->bdf.bus, pci_dev->bdf.device, pci_dev->bdf.function);
+    trace_info(MODULE, "device_id: 0x%x, vendor: 0x%x", pci_dev->device_id, pci_dev->vendor_id);
+    trace_info(MODULE, "status: 0x%x, command: 0x%x", pci_dev->status, pci_dev->command);
+    trace_info(MODULE, "class_code: 0x%x, sub_class: 0x%x, prog_if: 0x%x, revision: 0x%x", pci_dev->class_code, pci_dev->sub_class, pci_dev->prog_if, pci_dev->revision);
+    trace_info(MODULE, "bist: 0x%x, header_type: 0x%x, latency_timer: 0x%x, cache_line_size: 0x%x", pci_dev->bist, pci_dev->header_type, pci_dev->latency_timer, pci_dev->cache_line_size);
+    device_set_name(dev, "dev_%x:%x:%x", pci_dev->bdf.bus, pci_dev->bdf.device, pci_dev->bdf.function);
+    device_register(dev);
+}
+
+void pci_check_functions(pci_device_t *parent_pci_dev)
+{
+    ENTER_FUNC("%p", parent_pci_dev);
+    for (int function = 1; function < 8; function++)
+    {
+        pci_device_t *pci_dev = kzmalloc(sizeof(pci_device_t));
+        bool result = pci_check_bus(parent_pci_dev->bdf.bus, parent_pci_dev->bdf.device, function, pci_dev);
+        if (result == false)
+        {
+            continue;
+        }
+        pci_devices[pci_device_count] = pci_dev;
+        pci_register_dev(pci_dev);
+    }
+}
 
 void pci_check_buses()
 {
@@ -504,60 +541,12 @@ void pci_check_buses()
                 pci_devices[pci_device_count] = pci_dev;
             }
             {
-                trace_debug(MODULE, "");
-
-                // trace_debug(MODULE, "pci_devices[%u] = %p", pci_device_count, &pdev);
-                device_t *dev = &pci_dev->dev;
-                trace_debug(MODULE, "here0 dev->flags = 0x%x", dev->flags);
-                dev_set_ready_to_probe(dev);
-                trace_debug(MODULE, "here1 dev->flags = 0x%x", dev->flags);
-                dev->class = &pcibus_class;
-                trace_debug(MODULE, "here2 dev->flags = 0x%x", dev->flags);
-                pci_device_id_t *id = &pci_dev->id;
-                id->vendor = pci_dev->vendor_id;
-                id->device = pci_dev->device_id;
-                id->class = (pci_dev->class_code << 16) | (pci_dev->sub_class << 8) | pci_dev->prog_if;
-                trace_debug(MODULE, "here3 dev->flags = 0x%x", dev->flags);
-                dev->bus = &pci_bus_type;
-                trace_debug(MODULE, "here4 dev->flags = 0x%x", dev->flags);
-                trace_debug(MODULE, "pci_dev @ %p, dev @ %p", pci_dev, dev);
-                // trace_debug(MODULE, "vendor: 0x%x device: 0x%x", pci_dev->vendor_id, pci_dev->device_id);
-                trace_debug(MODULE, "bus: 0x%x, slot: 0x%x, function: 0x%x", pci_dev->bdf.bus, pci_dev->bdf.device, pci_dev->bdf.function);
-                trace_debug(MODULE, "device_id: 0x%x, vendor: 0x%x", pci_dev->device_id, pci_dev->vendor_id);
-                trace_debug(MODULE, "status: 0x%x, command: 0x%x", pci_dev->status, pci_dev->command);
-                trace_debug(MODULE, "class_code: 0x%x, sub_class: 0x%x, prog_if: 0x%x, revision: 0x%x", pci_dev->class_code, pci_dev->sub_class, pci_dev->prog_if, pci_dev->revision);
-                trace_debug(MODULE, "bist: 0x%x, header_type: 0x%x, latency_timer: 0x%x, cache_line_size: 0x%x", pci_dev->bist, pci_dev->header_type, pci_dev->latency_timer, pci_dev->cache_line_size);
-                device_register(dev);
+                pci_register_dev(pci_dev);
                 pci_device_count++;
-
-                if (pci_dev->multi_function)
-                {
-                    function = 1;
-                    for (; function < 8; function++)
-                    {
-                        pci_device_t pdev_func;
-                        bool result = pci_check_bus(bus, slot, function, &pdev_func);
-                        if (result == false)
-                        {
-                            continue;
-                        }
-                        pci_devices[pci_device_count] = kmalloc(sizeof(pci_device_t));
-                        memcpy(pci_devices[pci_device_count], &pdev_func, sizeof(pci_device_t));
-                        // trace_debug(MODULE, "pci_devices[%u] = %p", pci_device_count, &pdev_func);
-                        pci_device_count++;
-
-                        // trace_debug(MODULE, "vendor: 0x%x device: 0x%x", pdev_func.vendor_id, pdev_func.device_id);
-                        trace_debug(MODULE, "bus: 0x%x, slot: 0x%x, function: 0x%x", pdev_func.bdf.bus, pdev_func.bdf.device, pdev_func.bdf.function);
-                        trace_debug(MODULE, "device_id: 0x%x, vendor: 0x%x", pdev_func.device_id, pdev_func.vendor_id);
-                        trace_debug(MODULE, "status: 0x%x, command: 0x%x", pdev_func.status, pdev_func.command);
-                        trace_debug(MODULE, "class_code: 0x%x, sub_class: 0x%x, prog_if: 0x%x, revision: 0x%x", pdev_func.class_code, pdev_func.sub_class, pdev_func.prog_if, pdev_func.revision);
-                        trace_debug(MODULE, "bist: 0x%x, header_type: 0x%x, latency_timer: 0x%x, cache_line_size: 0x%x", pdev_func.bist, pdev_func.header_type, pdev_func.latency_timer, pdev_func.cache_line_size);
-                        trace_debug(MODULE, "");
-                    }
-                }
-                else
-                {
-                }
+            }
+            if (pci_dev->multi_function)
+            {
+                pci_check_functions(pci_dev);
             }
         }
     }

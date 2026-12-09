@@ -193,7 +193,7 @@ status_t bochs_pci_probe(pci_device_t *pci_dev, pci_device_id_t *ent)
     display_dev->frame_buffer.g_pos = 8;
     display_dev->frame_buffer.r_pos = 16;
 
-    display_dev->dev.init_name = "bochs";
+    device_set_name(&display_dev->dev, "bochs");
 
     trace_info(MODULE, "mem = %p, id = 0x%x", mem, id);
     trace_info(MODULE, "mem = %p, id = 0x%x", mem, id);

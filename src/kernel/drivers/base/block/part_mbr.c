@@ -46,7 +46,7 @@ typedef struct mbr_entry
 
 } PACKED mbr_entry_t;
 
-status_t mbr_detect(blkdev_t *blk_dev, void *mbr)
+status_t mbr_detect(blkdev_t *blk_dev_parent, void *mbr)
 {
     mbr_entry_t *partitions = mbr + 0x1BE;
 
@@ -73,16 +73,14 @@ status_t mbr_detect(blkdev_t *blk_dev, void *mbr)
         block_device_create(&part_blk_dev);
         part_blk_dev->flags |= BLOCK_IS_PARTITION;
         part_blk_dev->partition_count = 0;
-        part_blk_dev->sector_size = blk_dev->sector_size;
+        part_blk_dev->sector_size = blk_dev_parent->sector_size;
         part_blk_dev->sector_start = entry->lba_start;
         part_blk_dev->sectors_count = entry->size;
 
-        part_blk_dev->dev.init_name = blk_dev->dev.name;
-
-        status_t ret = block_register(part_blk_dev, &blk_dev->dev);
+        status_t ret = block_register(part_blk_dev, &blk_dev_parent->dev);
         KERRNO_CHECK_RETURN(ret);
 
-        blk_dev->partition_count++;
+        blk_dev_parent->partition_count++;
 
         ret = vfs_mount(&part_blk_dev->dev, 0);
         if (ret == KERRNO_ENTRY_NOT_FOUND)

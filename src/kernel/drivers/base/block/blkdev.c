@@ -62,9 +62,16 @@ status_t block_register(blkdev_t *blk_dev, device_t *parent)
 
     blkdev_t *parent_blk_dev = to_blkdev(parent);
     blk_dev->parent = parent_blk_dev;
-
+    
     device_t *dev = &blk_dev->dev;
-    device_set_name(dev, "%s%u", parent->name, parent_blk_dev->partition_count);
+    dev->devt = (device_id_t) {
+        .major = parent->class->type,
+        .device = parent->devt.device,
+        .minor = DEV_AUTO_MIN,
+    };
+    dev->class = parent->class;
+
+    device_set_name(dev, "%s.%u", parent->name, parent_blk_dev->partition_count);
 
     dev_set_no_driver(dev);
     return device_register_child(dev, parent);

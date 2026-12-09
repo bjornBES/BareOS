@@ -174,16 +174,17 @@ status_t class_release_device(device_t *dev)
 
 status_t class_get_next_minor(const dev_class_t *class, device_id_t devt, uint32_t *out_minor)
 {
-    uint64_t maj_dev = MAJOR_DEVICE(devt.id);
+    uint64_t maj_dev = (devt.major << DEV_DEV_BITS) | devt.device;
     hash_node_t *node;
-    status_t ret = hash_search(class->dev_id_group_minor, (char *)&maj_dev, &node);
-    if (ret)
+    dev_id_group_t *group;
+    status_t ret = hash_search_length(class->dev_id_group_minor, (char *)&maj_dev, sizeof(maj_dev), &node);
+    if (ret && node == NULL)
     {
-        dev_id_group_t *group = kzmalloc(sizeof(dev_id_group_t));
+        group = kzmalloc(sizeof(dev_id_group_t));
         group->dev = devt.device;
         group->maj = devt.major;
         group->next_min = 1;
-        ret = hash_insert(class->dev_id_group_minor, (char *)&maj_dev, group);
+        ret = hash_insert_length(class->dev_id_group_minor, (char *)&maj_dev, sizeof(maj_dev), group);
         if (ret)
         {
             kfree(group);
@@ -192,7 +193,10 @@ status_t class_get_next_minor(const dev_class_t *class, device_id_t devt, uint32
         *out_minor = 0;
         return KERRNO_SUCCESS;
     }
-    dev_id_group_t *group = node->value;
+    else
+    {
+        group = node->value;
+    }
     *out_minor = group->next_min;
     group->next_min++;
     return KERRNO_SUCCESS;
@@ -255,7 +259,7 @@ status_t class_find_device(const dev_class_t *class, const device_t *start, cons
 {
     if (!TEST_BIT(class->type, class_ids))
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED);
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "class %s is not registered", class->name);
     }
 
     device_t *dev = NULL;

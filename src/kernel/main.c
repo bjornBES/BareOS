@@ -14,10 +14,6 @@
 
 #include "resource/resource.h"
 
-// #include "drivers/video/console/fbcon.h"
-#include "drivers/tty/vt/vt.h"
-#include "drivers/tty/tty.h"
-
 #include "dev/device.h"
 #include "timer/timer.h"
 
@@ -32,6 +28,9 @@
 #include "thread/thread.h"
 #include "sched/sched.h"
 
+#include "drivers/base/classt.h"
+#include "drivers/tty/vt/vt.h"
+#include "drivers/tty/tty.h"
 #include "drivers/platform/platform.h"
 
 #include "memory.h"
@@ -55,6 +54,7 @@ NORETURN void kernel_main()
 
     platform_device_t *platform_dev = kzmalloc(sizeof(platform_device_t));
     platform_dev->name = "i8042";
+    platform_dev->dev.class = &platform_class;
     platform_device_register(platform_dev);
 
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_PREUSER);

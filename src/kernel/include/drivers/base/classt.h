@@ -21,3 +21,4 @@ extern const dev_class_t block_class;
 extern const dev_class_t tty_class;
 extern const dev_class_t virtual_class;
 extern const dev_class_t serial_class;
+extern const dev_class_t platform_class;

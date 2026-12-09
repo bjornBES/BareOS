@@ -51,16 +51,15 @@ CONSTRUCTOR_INITCALL(device_registry_init);
 
 INTERNAL status_t device_internal_add(device_t *dev)
 {
-    LOCK();
     ENTER_FUNC("%p", dev);
-
+    
     status_t ret = class_add_device(dev);
     if (ret)
     {
-        UNLOCK();
         LOG_RETURN(ret);
     }
-
+    
+    LOCK();
     dev->id = dev_count;
     uint64_t major = dev->devt.major;
     uint64_t res = dev->devt.res;
@@ -131,7 +130,7 @@ status_t device_register_id(device_t *dev, device_info_t *info)
 
     if (!dev->class)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "dev->class is NULL");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "%s class is NULL", debug_name);
     }
 
     if (info->dev_id.major != dev->class->type)
@@ -156,6 +155,7 @@ status_t device_register_id(device_t *dev, device_info_t *info)
 
     if (info->parent)
     {
+        trace_debug(MODULE, "parent = %p", info->parent);
         ret = class_find_device_by_devt(info->parent->class, info->parent->devt.id, NULL);
         KERRNO_CHECK_AND_RETURN(ret);
     }
@@ -172,12 +172,14 @@ status_t device_register_id(device_t *dev, device_info_t *info)
             // the drivers and or buses job to set dev->devt, dev->init_name,
             // and then call a register function.
             ret = bus_probe_device(dev);
-            if (ret)
+            if (!ret)
             {
-                dev_clear_ready_to_probe(dev);
-                LOG_RETURN(ret);
+                return KERRNO_SUCCESS;
             }
-            return KERRNO_SUCCESS;
+            dev_clear_ready_to_probe(dev);
+            dev_clear_no_driver(dev);
+            device_lock(dev);
+            // LOG_RETURN(ret);
         }
     }
     else

@@ -66,6 +66,7 @@ INTERNAL status_t i8042_create_kbd_port(platform_device_t *platform_dev)
     // serio_dev->ps2_cmd_mutex = &i8042_mutex;
     serio_dev->port_data = port;
     serio_dev->dev.controller = &platform_dev->dev;
+    serio_dev->parent = NULL;
     kstrscpy(serio_dev->name, "i8042 KBD port", sizeof(serio_dev->name), NULL);
 
     port->serio = serio_dev;
@@ -109,8 +110,7 @@ status_t i8042_probe(platform_device_t *platform_dev)
 {
     ENTER_FUNC("%p", platform_dev);
 
-    platform_dev->dev.init_name = "i8042";
-    dev_set_same_name(&platform_dev->dev);
+    device_set_name(&platform_dev->dev, "i8042");
 
     i8042_setup_kbd(platform_dev);
 

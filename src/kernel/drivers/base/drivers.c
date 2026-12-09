@@ -49,7 +49,7 @@ status_t driver_unregister(driver_t *dri)
     return KERRNO_SUCCESS;
 }
 
-driver_t *driver_get(bus_type_t *bus)
+status_t driver_get(bus_type_t *bus, driver_t **out_drv)
 {
     ENTER_FUNC("%p", bus);
     spinlock_acquire(&driver_registry.list_lock);
@@ -60,40 +60,48 @@ driver_t *driver_get(bus_type_t *bus)
         if (dri->bus == bus)
         {
             spinlock_release(&driver_registry.list_lock);
-            return dri;
+            *out_drv = dri;
+            return KERRNO_SUCCESS;
         }
         node = node->next;
     }
     spinlock_release(&driver_registry.list_lock);
-    return NULL;
+    return KERRNO_UNSUCCESS;
 }
 
-status_t driver_next(driver_t **drv, bus_type_t *bus)
+status_t driver_next(driver_t *current_drv, bus_type_t *bus, driver_t **out_drv)
 {
-    if (*drv == NULL)
+    if (current_drv == NULL)
     {
-        *drv = driver_get(bus);
-        return KERRNO_SUCCESS;
+        return driver_get(bus, out_drv);
     }
 
     spinlock_acquire(&driver_registry.list_lock);
 
-    if (!(*drv)->node.next)
+    if (!current_drv->node.next)
     {
         spinlock_release(&driver_registry.list_lock);
         KERRNO_RETURN(KERRNO_PERMISSION_DENIED, "next driver is null");
     }
 
+    list_node_t *curr = current_drv->node.next;
     do
     {
-        *drv = to_driver((*drv)->node.next);
-    } while (!(*drv) && (*drv)->bus != bus);
+        current_drv = to_driver(curr);
+        if (current_drv && current_drv->bus == bus)
+        {
+            break;
+        }
+        curr = curr->next;
+    } while (curr);
 
-    if (!(*drv))
+    if (!curr)
     {
         spinlock_release(&driver_registry.list_lock);
         KERRNO_RETURN(KERRNO_PERMISSION_DENIED, "next driver is null");
     }
+
+    *out_drv = current_drv;
 
     spinlock_release(&driver_registry.list_lock);
     return KERRNO_SUCCESS;

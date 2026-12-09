@@ -18,6 +18,8 @@
 
 #define MODULE "platform-bus"
 
+bus_type_t platform_bus_type;
+
 status_t platform_bus_match(device_t *dev, driver_t *drv)
 {
     ENTER_FUNC("%p, %p", dev, drv);

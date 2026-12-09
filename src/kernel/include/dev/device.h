@@ -113,8 +113,8 @@ static ALWAYS_INLINE status_t device_add(device_t *dev)
 static ALWAYS_INLINE status_t device_register_child(device_t *dev, device_t *parent)
 {
     device_info_t info = {
+        .dev_id = dev->devt,
         .parent = parent,
-        .dev_id.id = DEV_ID_AUTO,
         .init_name = "\0",
     };
     return device_register_id(dev, &info);

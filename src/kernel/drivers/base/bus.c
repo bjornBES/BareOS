@@ -43,18 +43,21 @@ status_t bus_register(bus_type_t *bus)
 status_t bus_for_each_driver(bus_type_t *bus, driver_t *curr, void *data, status_t (*func)(driver_t *, void *))
 {
     ENTER_FUNC("%p, %p, %p, %p", bus, curr, data, func);
-    status_t state;
+    status_t state = KERRNO_UNSUCCESS;
+    driver_t *next;
     do
     {
-        state = driver_next(&curr, bus);
+        state = driver_next(curr, bus, &next);
+        trace_debug(MODULE, "next = %p", next);
         trace_debug(MODULE, "curr = %p", curr);
         trace_debug(MODULE, "state = %u", state);
-        if (state != KERRNO_UNSUCCESS || curr == NULL)
+        curr = next;
+        if (state || curr == NULL)
         {
             break;
         }
         state = func(curr, data);
-        trace_debug(MODULE, "state = %u", state);
+        trace_debug(MODULE, "state = %i", state);
     }  while (state == KERRNO_UNSUCCESS);
     return state;
 }

@@ -58,15 +58,24 @@ const dev_class_t block_class = {
     .devices = { 0 },
 };
 
+REGISTER_CLASS(block_class);
+
 status_t block_device_create(blkdev_t **blk_dev_out)
 {
     ENTER_FUNC("%p", blk_dev_out);
     blkdev_t *blk_dev = kzmalloc(sizeof(blkdev_t));
     device_t *dev = &blk_dev->dev;
 
+    device_initialize(dev);
+
     dev_set_no_driver(dev);
 
     dev->class = &block_class;
+    dev->devt = (device_id_t) {
+        .major = block_class.type,
+        .device = DEV_AUTO_DEV,
+        .minor = DEV_AUTO_MIN,
+    };
 
     *blk_dev_out = blk_dev; // FUCK ME NOW PLZ
     // - BjornBEs 28.10.2026 21:42
@@ -74,5 +83,3 @@ status_t block_device_create(blkdev_t **blk_dev_out)
     // and i forgot to set the output.
     return KERRNO_SUCCESS;
 }
-
-REGISTER_CLASS(block_class);
