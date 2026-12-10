@@ -24,6 +24,11 @@ status_t ringbuf_init(size_t size, uint32_t count, ringbuf_t **buf_out)
     return KERRNO_SUCCESS;
 }
 
+bool ringbuf_is_empty(ringbuf_t *ring_buffer)
+{
+    return ring_buffer->read_ptr == ring_buffer->write_ptr;
+}
+
 status_t ringbuf_read_one(ringbuf_t *ring_buffer, void *buf, size_t *size_out)
 {
     off_t read_offset = ring_buffer->read_ptr * ring_buffer->object_size;

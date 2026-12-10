@@ -70,7 +70,7 @@ uint64_t hash_key(hash_map_t *mp, const char *key)
     return hash_do_hash_key(key, mp->capacity);
 }
 
-status_t hash_insert_length(hash_map_t *mp, char *key, size_t key_size, void *value)
+status_t hash_insert_length(hash_map_t *mp, void *key, size_t key_size, void *value)
 {
     ENTER_FUNC("%p, 0x%lx, %p", mp, *(uint32_64_t*)key, value);
     if (mp == NULL)
@@ -140,7 +140,7 @@ status_t hash_insert(hash_map_t *mp, char *key, void *value)
     return KERRNO_SUCCESS;
 }
 
-status_t hash_delete(hash_map_t *mp, char *key)
+status_t hash_delete_length(hash_map_t *mp, void *key, size_t key_size)
 {
     ENTER_FUNC("%p, 0x%x", mp, key);
     if (mp == NULL)
@@ -151,12 +151,12 @@ status_t hash_delete(hash_map_t *mp, char *key)
     {
         KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized");
     }
-    uint64_t bucket_index = hash_key(mp, key);
+    uint64_t bucket_index = hash_do_hash_key_length(key, key_size, mp->capacity);
 
     hash_node_t *prev_node = NULL;
 
     hash_node_t *curr_node = mp->arr[bucket_index];
-    uint64_t index = hash_do_hash_key(key, UINT16_MAX);
+    uint64_t index = hash_do_hash_key_length(key, key_size, UINT16_MAX);
 
     while (curr_node != NULL)
     {
@@ -212,7 +212,7 @@ status_t hash_search(hash_map_t *mp, char *key, hash_node_t **out)
     KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "entry not found from key \"%s\"", key);
 }
 
-status_t hash_search_length(hash_map_t *mp, char *key, size_t key_size, hash_node_t **out)
+status_t hash_search_length(hash_map_t *mp, void *key, size_t key_size, hash_node_t **out)
 {
     ENTER_FUNC("%p, 0x%lx, %p", mp, *(uint32_64_t*)key, out);
     if (out)

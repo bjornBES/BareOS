@@ -173,6 +173,11 @@ status_t resource_request(resource_t *parent, resource_t *out, resource_size_t s
 {
     ENTER_FUNC("%p, %p, %p, %p, %s, %u, 0x%x", parent, out, start, end, name, type, flags);
 
+    if (!out)
+    {
+        out = resource_create();
+    }
+
     out->start = start;
     out->end = end;
     out->name = (char *)name;
