@@ -55,18 +55,22 @@ static void __serial8250_isa_init_ports()
     // univ8250_port_ops = *univ8250_port_base_ops;
     // univ8250_rsa_support(&univ8250_port_ops, univ8250_port_base_ops);
 
-    for (i = 0; i < ARRAY_SIZE(old_serial_ports) && i < nr_uarts; i++)
+    for (i = 0; i < nr_uarts; i++)
+    {
+        serial8250_core_setup_port(i, NULL);
+    }
+
+    for (i = 0; i < 1 && i < nr_uarts; i++)
     {
         uart_8250_port_t *up = serial8250_core_get_port(i);
         uart_port_t *port = &up->port;
 
         old_serial_port_t *old_port = (old_serial_port_t *)&old_serial_ports[i];
 
+        
         port->iobase = old_port->port;
-        irq_mask_t mask;
-        SET_BIT(old_port->irq, mask.bits);
-        irq_pick_free_entry(&mask, IRQ_SOURCE_IRQ, ANY_CPU, &port->irq);
-
+        port->irq = old_port->irq;
+        port->pin = old_port->irq;
         port->irqflags = 0;
         port->uartclk = old_port->baud_base * 16;
         port->flags = old_port->flags;
@@ -77,28 +81,32 @@ static void __serial8250_isa_init_ports()
 
         if (share_irqs)
         {
-            port->irqflags |= HANDLER_SHAREABLE;
+            port->irqflags |= INT_FLAG_DEV_SHARE;
         }
+
+        serial8250_core_register_8250_port(up);
+        trace_info(MODULE, "port->type = %u", port->type);
 
         // if (serial8250_isa_config != NULL)
         // {
         //     serial8250_isa_config(i, &up->port, &up->capabilities);
         // }
     }
-
-    for (i = 0; i < nr_uarts; i++)
-    {
-        serial8250_core_setup_port(i, NULL);
-    }
 }
 
+bool already_done;
 void serial8250_platform_isa_init_ports()
 {
-    __serial8250_isa_init_ports();
+    if (!already_done)
+    {
+        __serial8250_isa_init_ports();
+        already_done = true;
+    }
 }
 
 static int serial8250_probe_platform(platform_device_t *dev, plat_serial8250_port_t *p)
 {
+    ENTER_FUNC("%p, %p", dev, p);
     status_t ret;
     int i;
 
@@ -139,7 +147,7 @@ static int serial8250_probe_platform(platform_device_t *dev, plat_serial8250_por
 
         if (share_irqs)
         {
-            uart->port.irqflags |= HANDLER_SHAREABLE;
+            uart->port.irqflags |= INT_FLAG_DEV_SHARE;
         }
 
         ret = serial8250_core_register_8250_port(uart);
@@ -204,6 +212,12 @@ __init status_t serial8250_platform_init()
     {
         LOG_RETURN(ret);
     }
+    
+    ret = platform_register_driver(&serial8250_isa_driver);
+    if (ret)
+    {
+        LOG_RETURN(ret);
+    }
 
     ret = platform_device_alloc("serial8250", PLAT8250_DEV_LEGACY, &serial8250_isa_devs);
     if (ret)
@@ -211,19 +225,10 @@ __init status_t serial8250_platform_init()
         KERRNO_RETURN(KERRNO_ALLOC_FAILED, "");
     }
 
-    dev_set_no_driver(&serial8250_isa_devs->dev);
-
     ret = platform_device_add(serial8250_isa_devs);
     KERRNO_CHECK_AND_RETURN(ret);
 
     serial8250_core_register_ports(&serial8250_reg, &serial8250_isa_devs->dev);
-
-    ret = platform_register_driver(&serial8250_isa_driver);
-    if (ret == 0)
-    {
-        return ret;
-    }
-    FUNC_NOT_IMPLEMENTED();
     return ret;
 }
 

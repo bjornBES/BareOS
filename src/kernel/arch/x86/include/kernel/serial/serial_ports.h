@@ -21,10 +21,10 @@
 
 /* UART		CLK		   IRQ  FLAGS			    */
 #define SERIAL_PORT_DFNS                                                     \
-    {.uart = 0, BASE_BAUD, 4, 0, SERIAL_IO_TYPE_IO_PORT, .port = 0x3F8},     \
-        {.uart = 0, BASE_BAUD, 3, 0, SERIAL_IO_TYPE_IO_PORT, .port = 0x2F8}, \
-        {.uart = 0, BASE_BAUD, 4, 0, SERIAL_IO_TYPE_IO_PORT, .port = 0x3E8}, \
-        {.uart = 0, BASE_BAUD, 3, 0, SERIAL_IO_TYPE_IO_PORT, .port = 0x2E8}
+    {.uart = 1, BASE_BAUD, 4, 0, SERIAL_IO_TYPE_IO_PORT, .port = 0x3F8},     \
+        {.uart = 2, BASE_BAUD, 3, 0, SERIAL_IO_TYPE_IO_PORT, .port = 0x2F8}, \
+        {.uart = 3, BASE_BAUD, 4, 0, SERIAL_IO_TYPE_IO_PORT, .port = 0x3E8}, \
+        {.uart = 4, BASE_BAUD, 3, 0, SERIAL_IO_TYPE_IO_PORT, .port = 0x2E8}
 
 /* ttyS0 */
 /* ttyS1 */

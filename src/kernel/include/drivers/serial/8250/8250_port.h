@@ -46,3 +46,7 @@ static inline status_t serial_dl_write(uart_8250_port_t *up, uint32_t value)
     return up->dl_write(up, value);
 }
 
+
+status_t serial8250_stop_tx(uart_port_t *port);
+status_t serial8250_tx_chars(uart_8250_port_t *up);
+status_t serial8250_modem_status(uart_8250_port_t *up, uint32_t *out_status);

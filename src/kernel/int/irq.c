@@ -47,7 +47,8 @@ void irq_debug()
 
 int irq_handler(intr_frame_t *regs)
 {
-    interrupt_vector_t vector = regs->interrupt - IRQ_BASE;
+    interrupt_vector_t vector = regs->interrupt;
+    kernel_irq_t irq = regs->interrupt - IRQ_BASE;
 
     cpu_entry_t *entry = cpu_arch_get_current()->entry;
 
@@ -56,23 +57,20 @@ int irq_handler(intr_frame_t *regs)
     irq_action_t *action;
     irq_arch_get_action(entry, desc->id, &action);
 
-    if (irq_is_masked(vector))
+    if (irq_is_masked(irq))
     {
-        irq_eoi(vector);
+        irq_controller_send_eoi(current, action->irq_pin, action->vector);
         return KERRNO_SUCCESS;
     }
 
-    if (FLAG_IS_SET(action->state, HANDLER_IN_USE))
+    status_t ret = action->handler(regs, action->ctx);
+    if (ret != KERRNO_IRQ_HANDLED || ret == KERRNO_IRQ_UNHANDLED)
     {
-        action->handler(regs, action->ctx);
-    }
-    else
-    {
-        trace_err(MODULE, "Unhandled IRQ %d base was %u", vector, regs->interrupt);
+        trace_err(MODULE, "Unhandled IRQ %d base was %u", irq, regs->interrupt);
         return KERRNO_SUCCESS;
     }
 
-    irq_eoi(vector);
+    irq_controller_send_eoi(current, action->irq_pin, action->vector);
     return KERRNO_SUCCESS;
 }
 
@@ -433,6 +431,14 @@ status_t irq_request(kernel_irq_t irq, irq_source_t source, irq_handler_func_t h
         .polarity = 0,
         .trigger = 0,
     };
+    if (FLAG_GET(irq_flags, INT_FLAG_LOW))
+    {
+        line_data.polarity = IRQ_POLARITY_LOW;
+    }
+    if (FLAG_GET(irq_flags, INT_FLAG_LEVEL))
+    {
+        line_data.trigger = IRQ_TRIGGER_LEVEL;
+    }
     memcpy(&line_data.affinity, &action->affinity, sizeof(cpumask_t));
     ret = irq_controller_route(current, &line_data);
     if (ret)
@@ -451,6 +457,8 @@ status_t irq_request(kernel_irq_t irq, irq_source_t source, irq_handler_func_t h
     }
 
     ret = irq_arch_register(current, source, entry, desc);
+
+    ret = ivt_set_handler(action->vector, irq_handler);
 
     UNLOCK();
     return KERRNO_SUCCESS;
@@ -521,22 +529,29 @@ status_t irq_unregister_handler(kernel_irq_t irq)
 
 status_t irq_mask(kernel_irq_t irq)
 {
+    gsi_t gsi;
+    irq_controller_irq_to_gsi(current, irq, &gsi);
+    irq_controller_mask(current, gsi);
     return KERRNO_SUCCESS;
 }
 
 status_t irq_unmask(kernel_irq_t irq)
 {
+    gsi_t gsi;
+    irq_controller_irq_to_gsi(current, irq, &gsi);
+    irq_controller_unmask(current, gsi);
     return KERRNO_SUCCESS;
 }
 
 bool irq_is_masked(kernel_irq_t irq)
 {
-    return false;
+    gsi_t gsi;
+    irq_controller_irq_to_gsi(current, irq, &gsi);
+    return irq_controller_is_masked(current, gsi);
 }
 
 status_t irq_eoi(kernel_irq_t irq)
 {
-    // irq_controller_send_eoi(current, )
     current->send_eoi(irq);
     return KERRNO_SUCCESS;
 }
@@ -595,7 +610,7 @@ status_t irq_pick_free_gsi(uint32_t allowed_pins, kernel_irq_t *irq_out, gsi_t *
     };
     ret = irq_pick_core(&r, irq_out);
     KERRNO_CHECK_AND_RETURN(ret);
-    
+
     ret = irq_controller_bind(current, *out, *irq_out);
     KERRNO_CHECK_AND_RETURN(ret);
 

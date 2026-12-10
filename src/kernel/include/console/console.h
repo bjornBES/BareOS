@@ -65,6 +65,9 @@ static inline bool console_is_usable(console_t *con, short flags, bool use_atomi
     return true;
 }
 
+void console_lock();
+void console_unlock();
+
 status_t console_register(console_t *cons);
 status_t console_write_full(con_write_level_t write_level, trace_level_t log_level, const char *file, const char *func, uint32_t line, const char *message, ...);
 status_t console_write(con_write_level_t write_level, trace_level_t log_level, const char *message, ...);

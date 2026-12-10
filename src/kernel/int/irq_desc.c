@@ -46,6 +46,7 @@ status_t irq_desc_init(irq_controller_t *controller)
 
 status_t irq_desc_get_desc(kernel_irq_t irq, irq_descriptor_t **out_desc)
 {
+    ENTER_FUNC("0x%x, %p", irq, out_desc);
     if (irq >= ARRAY_SIZE(irq_descriptors))
     {   
         KERRNO_RETURN(KERRNO_BAD_INDEX);

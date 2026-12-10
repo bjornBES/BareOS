@@ -12,10 +12,20 @@
 #include "drivers/serial/serial_base.h"
 #include "drivers/serial/serial_uart_drv.h"
 #include "drivers/serial/serial_core_types.h"
+#include "drivers/serial/serial_reg.h"
+#include "drivers/serial/serial.h"
+
+#include "dev/device.h"
+
+#include "asm/irq_arch.h"
 
 #include "drivers/tty/tty.h"
 
 #include "sync/mutex.h"
+
+#include "ringbuf/ringbuf.h"
+
+#include "asm/page_arch.h"
 
 #include "kerrno.h"
 #include "memory.h"
@@ -28,6 +38,279 @@
 #define MODULE "serial-core"
 
 mutex_t port_mutex;
+
+INTERNAL ALWAYS_INLINE void uart_report_port(uart_driver_t *drv, uart_port_t *port);
+
+INTERNAL ALWAYS_INLINE uart_port_t *uart_port_ref(uart_state_t *state)
+{
+    if (state->refcount != 0)
+    {
+        state->refcount++;
+        return state->uart_port;
+    }
+    return NULL;
+}
+
+INTERNAL ALWAYS_INLINE void uart_port_deref(uart_port_t *uport)
+{
+    uport->state->refcount--;
+    if (uport->state->refcount == 0)
+    {
+        // TODO
+    }
+}
+
+INTERNAL ALWAYS_INLINE uart_port_t *uart_port_ref_lock(uart_state_t *state)
+{
+    uart_port_t *uport = uart_port_ref(state);
+
+    if (uport)
+    {
+        spinlock_acquire(&state->lock);
+    }
+
+    return uport;
+}
+
+INTERNAL ALWAYS_INLINE void uart_port_unlock_deref(uart_port_t *uport)
+{
+    if (uport)
+    {
+        spinlock_release(&uport->state->lock);
+        uart_port_deref(uport);
+    }
+}
+
+INTERNAL ALWAYS_INLINE uart_port_t *uart_port_check(uart_state_t *state)
+{
+    // TODO
+    return state->uart_port;
+}
+
+bool uart_tx_stopped(uart_port_t *port)
+{
+    tty_struct_t *tty = port->state->tty;
+    if ((tty && tty->flow.stopped) || port->hw_stopped)
+    {
+        return true;
+    }
+    return false;
+}
+
+INTERNAL status_t serial_core_start(uart_state_t *state)
+{
+    uart_port_t *port = state->uart_port;
+
+    if (!port || FLAG_GET(port->flags, UPF_DEAD) || uart_tx_stopped(port))
+    {
+        return KERRNO_UNSUCCESS;
+    }
+    return port->ops->start_tx(port);
+}
+
+INTERNAL void uart_change_line_settings(tty_struct_t *tty, uart_state_t *state, const termios_t *old_termios)
+{
+    uart_port_t *port = uart_port_check(state);
+    termios_t *termios;
+    bool old_hw_stopped;
+
+    if (!tty || port->type == PORT_UNKNOWN)
+    {
+        return;
+    }
+
+    termios = &tty->termios;
+    port->ops->set_termios(port, termios, old_termios);
+
+    spinlock_acquire(&port->lock);
+    if (termios->c_cflag & CRTSCTS)
+    {
+        port->status |= UPSTAT_CTS_ENABLE;
+    }
+    else
+    {
+        port->status &= ~UPSTAT_CTS_ENABLE;
+    }
+
+    if (termios->c_cflag & CLOCAL)
+    {
+        port->status &= ~UPSTAT_DCD_ENABLE;
+    }
+    else
+    {
+        port->status |= UPSTAT_DCD_ENABLE;
+    }
+
+    old_hw_stopped = port->hw_stopped;
+    uint32_t mctrl;
+    port->ops->get_mctrl(port, &mctrl);
+    port->hw_stopped = uart_softcts_mode(port) && !(mctrl & TIOCM_CTS);
+    if (port->hw_stopped != old_hw_stopped)
+    {
+        if (!old_hw_stopped)
+        {
+            port->ops->stop_tx(port);
+        }
+        else
+        {
+            serial_core_start(state);
+        }
+    }
+    spinlock_release(&port->lock);
+}
+
+INTERNAL status_t serial_port_startup(tty_struct_t *tty, uart_state_t *state)
+{
+    uart_port_t *port = uart_port_ref_lock(state);
+
+    if (port->type == PORT_UNKNOWN)
+    {
+        trace_info(MODULE, "state->uart_port = %p", state->uart_port);
+        uart_report_port(NULL, port);
+        uart_port_unlock_deref(port);
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "port->type = %u", port->type);
+    }
+
+    status_t ret = ringbuf_init(1, PAGE_SIZE, &port->buffer);
+    if (ret)
+    {
+        uart_port_unlock_deref(port);
+        LOG_RETURN(ret);
+    }
+
+    trace_info(MODULE, "port = %p", port);
+    trace_info(MODULE, "state = %p", state);
+    trace_info(MODULE, "port->ops->startup = %p", port->ops->startup);
+    ret = port->ops->startup(port);
+    if (ret == 0)
+    {
+        if (uart_console(port) && port->cons->cflag)
+        {
+            tty->termios.c_cflag = port->cons->cflag;
+            tty->termios.c_ispeed = port->cons->ispeed;
+            tty->termios.c_ospeed = port->cons->ospeed;
+            port->cons->cflag = 0;
+            port->cons->ispeed = 0;
+            port->cons->ospeed = 0;
+        }
+
+        uart_change_line_settings(tty, state, NULL);
+    }
+
+    uart_port_unlock_deref(port);
+    return ret;
+}
+
+INTERNAL status_t serial_startup(tty_struct_t *tty, uart_state_t *state)
+{
+    if (state->initialized)
+    {
+        return KERRNO_SUCCESS;
+    }
+
+    return serial_port_startup(tty, state);
+}
+
+status_t uart_tty_write(tty_struct_t *tty, const uint8_t *buf, size_t count, ssize_t *size_out)
+{
+    ENTER_FUNC("%p, %p, %p, %p", tty, buf, count, size_out);
+    uart_state_t *state = tty->tty_dev->driver_data;
+
+    uart_port_t *port = uart_port_ref_lock(state);
+
+    ssize_t bytes = 0;
+    for (size_t i = 0; i < count; i++)
+    {
+        ringbuf_write(port->buffer, (uint8_t *)&buf[i]);
+        bytes++;
+    }
+
+    status_t ret = serial_core_start(state);
+    if (ret)
+    {
+        uart_port_unlock_deref(port);
+        KERRNO_RETURN(KERRNO_PARTIAL_WRITE);
+    }
+
+    uart_port_unlock_deref(port);
+
+    *size_out = bytes;
+    return KERRNO_SUCCESS;
+}
+
+status_t serial_tty_open(tty_struct_t *tty, vfs_node_t *filp)
+{
+    uart_state_t *state = tty->tty_dev->driver_data;
+
+    status_t ret = serial_startup(tty, state);
+
+    if (ret)
+    {
+        LOG_RETURN(ret);
+    }
+    state->initialized = 1;
+
+    return KERRNO_SUCCESS;
+}
+
+status_t serial_tty_install(tty_driver_t *driver, tty_struct_t *tty)
+{
+    struct uart_driver *drv = driver->driver_state;
+    struct uart_state *state = drv->state + tty->index;
+
+    tty->tty_dev->driver_data = state;
+
+    return tty_standard_install(driver, tty);
+}
+
+status_t serial_xchar_out(uart_port_t *uport, int offset)
+{
+    status_t ret = serial_port_out(uport, offset, uport->x_char);
+    uport->icount.tx++;
+    uport->x_char = 0;
+    return ret;
+}
+
+status_t serial_out_buffer(uart_port_t *port, uint8_t *buf, size_t chars, size_t *out_size)
+{
+    status_t ret = 0;
+    size_t byte_count;
+    for (size_t i = 0; i < chars; i++)
+    {
+        size_t obj_size;
+        ret = ringbuf_read(port->buffer, &buf[i], &obj_size);
+        if (obj_size != sizeof(uint8_t) || ret)
+        {
+            *out_size = i;
+            ret = KERRNO_PARTIAL_READ;
+            goto return_out;
+        }
+        byte_count++;
+    }
+
+    *out_size = byte_count;
+
+return_out:
+    port->icount.tx += byte_count;
+
+    return ret;
+}
+
+status_t serial_get_buffer(uart_port_t *port, uint8_t *ch, size_t *out_size)
+{
+    size_t chars;
+
+    status_t ret = ringbuf_read(port->buffer, ch, &chars);
+    if (ret)
+    {
+        *out_size = 0;
+        KERRNO_RETURN(KERRNO_PARTIAL_READ);
+    }
+    port->icount.tx += chars;
+    *out_size = chars;
+
+    return KERRNO_SUCCESS;
+}
 
 static const char *uart_get_mmio_width(uart_port_t *port)
 {
@@ -43,6 +326,23 @@ static const char *uart_get_mmio_width(uart_port_t *port)
         default :
             return "";
     }
+}
+
+INTERNAL const char *uart_type(struct uart_port *port)
+{
+    const char *str = NULL;
+
+    if (port->ops->type)
+    {
+        port->ops->type(port, &str);
+    }
+
+    if (!str)
+    {
+        str = "unknown";
+    }
+
+    return str;
 }
 
 bool uart_iotype_mmio(serial_io_type_t iotype)
@@ -92,6 +392,26 @@ void uart_core_get_ioinfos(uart_port_t *port, char *buf, size_t size)
         }
     }
     buf[end] = '\0';
+}
+
+INTERNAL ALWAYS_INLINE void uart_report_port(uart_driver_t *drv, uart_port_t *port)
+{
+    char ioinfos[64];
+
+    uart_core_get_ioinfos(port, ioinfos, sizeof(ioinfos));
+
+    pr_info("%s%s%s%s (irq = %u, base_baud = %u) is a %s",
+            port->dev ? dev_name(port->dev) : "", port->dev ? ": " : "",
+            port->name, ioinfos, port->irq, port->uartclk / 16, uart_type(port));
+
+    if (port->flags & UPF_MAGIC_MULTIPLIER)
+    {
+        pr_info("%s%s%s extra baud rates supported: %u, %u",
+                port->dev ? dev_name(port->dev) : "",
+                port->dev ? ": " : "",
+                port->name,
+                port->uartclk / 8, port->uartclk / 4);
+    }
 }
 
 void uart_core_get_baud_rate(uart_port_t *port, termios_t *termios, const termios_t *old, uint32_t min, uint32_t max, speed_t *out)
@@ -342,10 +662,10 @@ status_t uart_core_set_options(uart_port_t *port, console_t *co, int baud, int p
 #endif
 
 static const tty_ops_t uart_ops = {
-    // .install	= uart_install,
-    // .open		= uart_open,
+    .tty_install = serial_tty_install,
+    .tty_open = serial_tty_open,
     // .close		= uart_close,
-    // .write		= uart_write,
+    .tty_write = uart_tty_write,
     // .put_char	= uart_put_char,
     // .flush_chars	= uart_flush_chars,
     // .write_room	= uart_write_room,
@@ -410,7 +730,12 @@ status_t uart_core_register_driver(uart_driver_t *uart_drv)
     ret = tty_register_driver(tty_drv, NULL);
     if (!ret)
     {
-        return ret;
+        for (int i = 0; i < uart_drv->nr; i++)
+        {
+            uart_state_t *state = uart_drv->state + i;
+            state->tty = tty_drv->ttys[i];
+        }
+        LOG_RETURN(ret);
     }
     KERNEL_PANIC(MODULE, "Couldn't register uart driver");
     return ret;
@@ -422,6 +747,121 @@ status_t uart_core_console_device(console_t *co, int *index, tty_driver_t **out_
     uart_driver_t *p = co->data;
     *index = co->index;
     *out_drv = p->tty_driver;
+    return KERRNO_SUCCESS;
+}
+
+INTERNAL void uart_configure_port(uart_driver_t *drv, uart_state_t *state, uart_port_t *port)
+{
+    if (uart_iotype_mmio(port->iotype) || uart_iotype_io(port->iotype))
+    {
+        if (!port->iobase && !port->mapbase && !port->membase)
+        {
+            return;
+        }
+    }
+
+    uint32_t flags = 0;
+    if (port->flags & UPF_AUTO_IRQ)
+    {
+        flags |= UART_CONFIG_IRQ;
+    }
+    if (port->flags & UPF_BOOT_AUTOCONF)
+    {
+        if (!(port->flags & UPF_FIXED_TYPE))
+        {
+            port->type = PORT_UNKNOWN;
+            flags |= UART_CONFIG_TYPE;
+        }
+
+        if (uart_console(port))
+        {
+            console_lock();
+        }
+        port->ops->config_port(port, flags);
+        if (uart_console(port))
+        {
+            console_unlock();
+        }
+    }
+
+    if (port->type != PORT_UNKNOWN)
+    {
+        uart_report_port(drv, port);
+
+        if (uart_console(port))
+        {
+            console_lock();
+        }
+
+        spinlock_acquire(&port->lock);
+        irq_arch_disable();
+        {
+            unsigned int mask = TIOCM_DTR;
+
+            if (serial_console_hwflow_active(port))
+            {
+                mask |= TIOCM_RTS;
+            }
+
+            port->mctrl &= mask;
+        }
+        spinlock_release(&port->lock);
+
+        // uart_rs485_config(port);
+
+        if (uart_console(port))
+        {
+            console_unlock();
+        }
+
+        if (port->cons && !console_is_registered(port->cons))
+        {
+            console_register(port->cons);
+        }
+    }
+}
+
+INTERNAL status_t serial_core_add_one_port(uart_driver_t *drv, uart_port_t *port)
+{
+    ENTER_FUNC("%p, %p", drv, port);
+    if (port->line >= drv->nr)
+    {
+        KERRNO_RETURN(KERRNO_BAD_VALUE);
+    }
+
+    uart_state_t *state = drv->state + port->line;
+    if (state->uart_port)
+    {
+        KERRNO_RETURN(KERRNO_BAD_VALUE);
+    }
+
+    port->name = (char *)kzmalloc(strlen(drv->dev_name) + 2);
+    sprintf(port->name, "%s%u", drv->dev_name, drv->tty_driver->name_base + port->line);
+    if (!port->name)
+    {
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED);
+    }
+
+    state->refcount++;
+    state->uart_port = port;
+    port->state = state;
+
+    uart_port_set_cons(port, drv->cons);
+    port->minor = drv->tty_driver->minor_start + port->line;
+
+    uart_configure_port(drv, state, port);
+
+    port->flags &= ~UPF_DEAD;
+
+    tty_struct_t *tty = state->tty;
+    tty_dev_t *dev = tty->tty_dev;
+    dev->driver_data = state;
+
+    trace_info(MODULE, "state->uart_port = %p", state->uart_port);
+    trace_info(MODULE, "port->type = %u", port->type);
+    trace_info(MODULE, "state = %p", state);
+    trace_info(MODULE, "port = %p", port);
+
     return KERRNO_SUCCESS;
 }
 
@@ -489,8 +929,11 @@ status_t serial_core_register_port(uart_driver_t *uart_drv, uart_port_t *uart_po
         ret = serial_core_ctrl_device_add(uart_port, &ctrl_dev);
         KERRNO_CHECK_AND_RETURN(ret);
     }
-    
+
     ret = serial_core_port_device_add(ctrl_dev, uart_port);
+    KERRNO_CHECK_AND_RETURN(ret);
+
+    ret = serial_core_add_one_port(uart_drv, uart_port);
     KERRNO_CHECK_AND_RETURN(ret);
 
     return KERRNO_SUCCESS;

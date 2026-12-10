@@ -131,8 +131,7 @@ status_t irq_controller_irq_to_gsi(irq_controller_t *c, kernel_irq_t irq, gsi_t 
 }
 status_t irq_controller_send_eoi(irq_controller_t *c, arch_irq_pin_t pin, interrupt_vector_t vector)
 {
-    FUNC_NOT_IMPLEMENTED();
-    return KERRNO_SUCCESS;
+    return c->eoi(c, pin, vector);
 }
 status_t irq_controller_is_spurious(irq_controller_t *c, interrupt_vector_t vector)
 {

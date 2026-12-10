@@ -17,6 +17,8 @@
 #include "dev/device.h"
 #include "timer/timer.h"
 
+#include "irq/irq.h"
+
 #include "smp/smp.h"
 
 #include "debug/debug.h"
@@ -28,7 +30,7 @@
 #include "thread/thread.h"
 #include "sched/sched.h"
 
-#include "drivers/base/classt.h"
+#include "drivers/base/class.h"
 #include "drivers/tty/vt/vt.h"
 #include "drivers/tty/tty.h"
 #include "drivers/platform/platform.h"
@@ -91,9 +93,16 @@ __init void kernel_early_main(boot_params_t *boot_params)
 
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_DEVICE);
 
-    /*     while (true)
-        {
-        } */
+    device_debug();
+
+    vfs_node_t *node;
+    vfs_open("/@DEVFS/ttyS0", O_RDWR, S_IRWXU, &node);
+    trace_debug(MODULE, "here1 node = %p", node);
+    vfs_write(node, (const void *)"Hello world     ", 0, 16, NULL);
+
+    while (true)
+    {
+    }
 
     status_t ret = fadt_parse();
     if (ret)

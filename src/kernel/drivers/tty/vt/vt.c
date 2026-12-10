@@ -1769,7 +1769,7 @@ console_t vt_console_driver = {
 
 static const tty_ops_t con_ops = {
     .tty_install = con_vc_install,
-    .open = con_vc_open,
+    .tty_open = con_vc_open,
     .close = con_vc_close,
     .tty_write = vc_con_write,
     // .write_room = con_write_room,

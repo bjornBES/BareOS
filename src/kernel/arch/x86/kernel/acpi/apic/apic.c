@@ -160,6 +160,7 @@ bool apic_irq_is_masked(irq_controller_t *c, gsi_t gsi)
 
 status_t apic_irq_alloc_pin(irq_controller_t *c, gsi_t allowed_gsis, arch_irq_pin_t *out_pin)
 {
+    ENTER_FUNC("%p, 0x%x, %p", c, allowed_gsis, out_pin);
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
         ioapic_entry_t *entry = ioapic_get_entry(i);
@@ -170,7 +171,7 @@ status_t apic_irq_alloc_pin(irq_controller_t *c, gsi_t allowed_gsis, arch_irq_pi
         {
             iso_entry_t *iso_entry = &entry->redir_entries[gsi];
             ioapic_print_entry(i, gsi);
-            if (!(allowed_gsis & (1ull << iso_entry->gsi)))
+            if (!(allowed_gsis & (1ull << gsi)))
             {
                 continue;
             }
@@ -236,6 +237,27 @@ status_t apic_irq_eoi(irq_controller_t *c, arch_irq_pin_t pin, interrupt_vector_
 
 status_t apic_irq_is_spurious(irq_controller_t *c, interrupt_vector_t vector);
 
+status_t apic_debug_print()
+{
+    ENTER_FUNC("", 0);
+    for (uint8_t i = 0; i < ioapic_count; i++)
+    {
+        ioapic_entry_t *entry = ioapic_get_entry(i);
+        trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
+
+        for (uint8_t irq_index = entry->gsi_base; irq_index < entry->ioapic_max_redir + 1; irq_index++)
+        {
+            iso_entry_t *iso_entry = &entry->redir_entries[irq_index - entry->gsi_base];
+            gsi_t gsi = iso_entry->gsi;
+            uint16_t flags = iso_entry->flags;
+            uint8_t vector = iso_entry->vector;
+            ioapic_print_entry(i, irq_index);
+            // trace_info(MODULE, "IRQ %u -> GSI %u vector 0x%x", iso_entry->pin, gsi, vector);
+        }
+    }
+    return KERRNO_SUCCESS;
+}
+
 static irq_controller_t apic_driver = {
     .name = "apic",
     .caps = &apic_controller_caps,
@@ -276,6 +298,8 @@ static irq_controller_t apic_driver = {
     .eoi = apic_irq_eoi,
 
     // .is_spurious = apic_irq_is_spurious,
+
+    .debug = apic_debug_print,
 };
 
 REGISTER_CONTROLLER(apic_driver);

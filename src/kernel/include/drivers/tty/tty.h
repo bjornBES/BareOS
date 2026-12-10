@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include "tty_io.h"
 #include "ttyt.h"
 #include "tty_core_types.h"
 #include "tty_ldisct.h"

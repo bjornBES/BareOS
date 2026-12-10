@@ -688,7 +688,7 @@ do_write:
     ssize_t size;
     tty->ops->tty_write(tty, buf, i, &size);
     mutex_unlock(&ldata->output_lock);
-    LOG_RETURN(size);
+    // LOG_RETURN(size);
     return size;
 }
 

@@ -39,7 +39,8 @@ device_type_t serial_port_type = {
 status_t serial_base_match(device_t *dev, driver_t *drv)
 {
     ENTER_FUNC("%p, %p", dev, drv);
-    trace_debug(MODULE, "dev->type = %p, drv->name = %s", dev->type, drv->name);
+    // trace_debug(MODULE, "dev->name = %s", dev->name);
+    // trace_debug(MODULE, "dev->type = %p, drv->name = %s", dev->type, drv->name);
     if (dev->type == &serial_ctrl_type && str_has_prefix(drv->name, serial_ctrl_type.name))
     {
         return KERRNO_SUCCESS;
@@ -50,7 +51,7 @@ status_t serial_base_match(device_t *dev, driver_t *drv)
         return KERRNO_SUCCESS;
     }
 
-    KERRNO_RETURN(KERRNO_UNSUCCESS, "");
+    KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS, "");
 }
 
 bus_type_t serial_base_bus_type = {
@@ -82,18 +83,20 @@ INTERNAL status_t serial_base_device_init(uart_port_t *port, device_t *dev, devi
     dev->devt = (device_id_t) {
         .major = serial_class.type,
         .device = ctrl_id,
-        .minor = port_id,
+        .minor = port_id == 0 ? DEV_AUTO_MIN : port_id,
     };
     dev_set_same_name(dev);
     // dev_set_of_node_reused(dev);
 
     if (type == &serial_ctrl_type)
     {
+        dev->type = &serial_ctrl_type;
         return device_set_name(dev, "%s:%d", dev_name(port->dev), ctrl_id);
     }
-
+    
     if (type == &serial_port_type)
     {
+        dev->type = &serial_port_type;
         return device_set_name(dev, "%s:%d.%d", dev_name(port->dev), ctrl_id, port_id);
     }
 
@@ -196,6 +199,9 @@ status_t serial_base_port_add(uart_port_t *port, serial_ctrl_device_t *ctrl_dev,
     }
 
     port_dev->port = port;
+
+    dev_set_ready_to_probe(&port_dev->dev);
+    dev_clear_no_driver(&port_dev->dev);
 
     ret = device_add(&port_dev->dev);
     if (ret)

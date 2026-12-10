@@ -74,8 +74,8 @@
 #define KERRNO_CANCELED                          (KERRNO_POSIX_ERROR_BASE + ECANCELED)    /* Operation was canceled */
 #define KERRNO_ALREADY                           (KERRNO_POSIX_ERROR_BASE + EALREADY)     /* Operation is already in progress */
 
-#define KERRNO_MEDIA_ALREADY_CONNECTED           (KERRNO_POSIX_ERROR_BASE + EISCONN) /* Media endpoints are already connected */
-#define KERRNO_MEDIA_NOT_CONNECTED               (KERRNO_POSIX_ERROR_BASE + ENOTCONN) /* Media endpoints are not connected */
+#define KERRNO_MEDIA_ALREADY_CONNECTED           (KERRNO_POSIX_ERROR_BASE + EISCONN)      /* Media endpoints are already connected */
+#define KERRNO_MEDIA_NOT_CONNECTED               (KERRNO_POSIX_ERROR_BASE + ENOTCONN)     /* Media endpoints are not connected */
 
 #define KERRNO_UNSUCCESS                         ((int)~0)
 #define KERRNO_SUCCESS                           ((int)0)
@@ -91,6 +91,9 @@
 #define KERRNO_NOT_INITIALIZED                   (KERRNO_GENERAL_ERROR_BASE + 15) /* Component has not been initialized */
 #define KERRNO_BAD_DATA                          (KERRNO_GENERAL_ERROR_BASE + 18) /* Data is malformed or invalid */
 #define KERRNO_ENTRY_IN_USE                      (KERRNO_GENERAL_ERROR_BASE + 19) /* entry is already in use */
+#define KERRNO_BUFFER_IS_EMPTY                   (KERRNO_GENERAL_ERROR_BASE + 20) /* A buffer is empty */
+#define KERRNO_IRQ_HANDLED                       (KERRNO_GENERAL_ERROR_BASE + 21) /* The irq was handled */
+#define KERRNO_IRQ_UNHANDLED                     (KERRNO_GENERAL_ERROR_BASE + 22) /* The irq was unhandled */
 
 /* Kernel Kit Errors */
 #define KERRNO_BAD_SEM_ID                        (KERRNO_OS_ERROR_BASE + 1)     /* Semaphore ID is invalid */

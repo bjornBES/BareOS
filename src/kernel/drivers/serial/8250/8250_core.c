@@ -23,6 +23,12 @@
 
 #include "sync/mutex.h"
 
+#include "irq/irq.h"
+
+#include "cpu/cpu.h"
+
+#include "lists/hash.h"
+
 #include "string.h"
 #include "math.h"
 #include "memory.h"
@@ -31,11 +37,204 @@
 
 #include <config.h>
 
-#define MODULE "8250-core"
+#define MODULE     "8250-core"
+
+#define PASS_LIMIT 512
+
+typedef struct irq_info
+{
+    LIST_ENTRY_THIS();
+    kernel_irq_t irq;
+    spinlock_t lock; /* Protects list not the hash */
+    list_t list;
+} irq_info_t;
+
+#define IRQ_HASH_BITS 5 /* Can be adjusted later */
+hash_map_t *irq_hash_list;
+list_t irq_list;
+static mutex_t hash_mutex; /* Used to walk the hash */
+
+mutex_t serial_mutex;
 
 static uart_8250_port_t serial8250_ports[UART_NR];
 
 uart_driver_t serial8250_reg;
+
+status_t core_8250_initcall()
+{
+    list_initialize(&irq_list);
+    mutex_init(&hash_mutex);
+    mutex_init(&serial_mutex);
+    return hash_map_create(&irq_hash_list, 16);
+}
+
+ARCHDONE_INITCALL(core_8250_initcall);
+
+status_t serial8250_interrupt(intr_frame_t *frame, void *dev_id)
+{
+    ENTER_FUNC("%p, %p", frame, dev_id);
+    irq_info_t *i = dev_id;
+    list_node_t *end = NULL;
+    int pass_counter = 0;
+
+    spinlock_acquire(&i->lock);
+
+    list_node_t *l = i->list.head;
+    while (l && l != end)
+    {
+        uart_8250_port_t *up = container_of(l, uart_8250_port_t, LIST_ENTRY_NAME);
+        uart_port_t *port = &up->port;
+        trace_info(MODULE, "port = %p", port);
+        trace_info(MODULE, "port->handle_irq = %p", port->handle_irq);
+
+        if (port->handle_irq(port))
+        {
+            end = NULL;
+        }
+        else if (end == NULL)
+        {
+            end = l;
+        }
+
+        l = l->next;
+
+        if (l == i->list.tail && pass_counter++ > PASS_LIMIT)
+        {
+            break;
+        }
+    }
+
+    spinlock_release(&i->lock);
+    return KERRNO_IRQ_HANDLED;
+}
+
+static status_t serial_get_or_create_irq_info(uart_8250_port_t *up, irq_info_t **out_irq_info)
+{
+    irq_info_t *i;
+
+    mutex_lock(&hash_mutex);
+
+    hash_node_t *node;
+    status_t ret = hash_search_length(irq_hash_list, &up->port.irq, sizeof(up->port.irq), &node);
+
+    i = node->value;
+    if (i->irq == up->port.irq)
+    {
+        mutex_unlock(&hash_mutex);
+        *out_irq_info = i;
+        return KERRNO_SUCCESS;
+    }
+
+    i = kzmalloc(sizeof(irq_info_t));
+    if (i == NULL)
+    {
+        mutex_unlock(&hash_mutex);
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED);
+    }
+
+    i->irq = up->port.irq;
+    hash_insert_length(irq_hash_list, &i->irq, sizeof(i->irq), i);
+    ADD_THIS_TO_LIST(irq_list, i);
+
+    mutex_unlock(&hash_mutex);
+    *out_irq_info = i;
+    return KERRNO_SUCCESS;
+}
+
+static void serial_do_unlink(irq_info_t *i, uart_8250_port_t *up)
+{
+    spinlock_acquire(&i->lock);
+    list_remove(&up->list, &THIS_NODE(i));
+    spinlock_release(&i->lock);
+    /* List empty so throw away the hash node */
+    if (i->list.count == 0)
+    {
+        // TODO uninit list
+        kfree(i);
+    }
+}
+
+static void serial_unlink_irq_chain(uart_8250_port_t *up)
+{
+    irq_info_t *i;
+
+    mutex_lock(&hash_mutex);
+
+    hash_node_t *node;
+    status_t ret = hash_search_length(irq_hash_list, &up->port.irq, sizeof(up->port.irq), &node);
+    if (ret)
+    {
+        mutex_unlock(&hash_mutex);
+        return;
+    }
+
+    ret = hash_delete_length(irq_hash_list, &up->port.irq, sizeof(up->port.irq));
+    if (ret)
+    {
+        mutex_unlock(&hash_mutex);
+        return;
+    }
+
+    i = node->value;
+    if (i->irq == up->port.irq)
+    {
+        if (!i->list.has_initialize)
+        {
+            return;
+        }
+
+        if (i->list.count == 0)
+        {
+            // TODO
+            // free_irq(up->port.irq, i);
+        }
+
+        mutex_unlock(&hash_mutex);
+        return;
+    }
+    mutex_unlock(&hash_mutex);
+
+    WARN_ON(1);
+}
+
+static status_t serial_link_irq_chain(struct uart_8250_port *up)
+{
+    irq_info_t *i;
+
+    status_t ret = serial_get_or_create_irq_info(up, &i);
+    if (ret)
+    {
+        return ret;
+    }
+
+    spinlock_acquire(&i->lock);
+    {
+        if (i->list.has_initialize)
+        {
+            pr_info("list was inited");
+            ADD_THIS_TO_LIST(i->list, up);
+            spinlock_release(&i->lock);
+            return KERRNO_SUCCESS;
+        }
+
+        pr_info("list was not inited");
+        list_initialize(&i->list);
+        ADD_THIS_TO_LIST(i->list, up);
+    }
+    spinlock_release(&i->lock);
+
+    gsi_t gsi = 0;
+    BIT_SET(gsi, up->port.pin);
+    irq_pick_free_gsi(gsi, &up->port.irq, &up->port.pin);
+
+    ret = irq_request(up->port.irq, IRQ_SOURCE_GSI, serial8250_interrupt, up->port.irqflags | INT_FLAG_EDGE | INT_FLAG_HIGH, up->port.name, i);
+    if (ret)
+    {
+        serial_do_unlink(i, up);
+    }
+
+    return ret;
+}
 
 void serial8250_out_MCR(uart_8250_port_t *up, uint32_t value)
 {
@@ -46,6 +245,32 @@ void serial8250_out_MCR(uart_8250_port_t *up, uint32_t value)
     //     mctrl_gpio_set(up->gpios, serial8250_MCR_to_TIOCM(value));
     // }
 }
+
+uint32_t serial8250_in_MCR(uart_8250_port_t *up)
+{
+    uint32_t mctrl;
+    serial_in(up, UART_MCR, &mctrl);
+    return mctrl;
+}
+
+status_t univ8250_setup_irq(uart_8250_port_t *up)
+{
+    ENTER_FUNC("%p", up);
+    uart_port_t *port = &up->port;
+
+    if (port->irq)
+    {
+        return serial_link_irq_chain(up);
+    }
+
+    return 0;
+}
+
+static const struct uart_8250_ops univ8250_driver_ops = {
+    .setup_irq = univ8250_setup_irq,
+    // .release_irq	= univ8250_release_irq,
+    // .setup_timer	= univ8250_setup_timer,
+};
 
 uart_8250_port_t *serial8250_core_get_port(int line)
 {
@@ -79,7 +304,7 @@ status_t serial8250_core_setup_port(int index, uart_8250_port_t **out)
 
     // timer_setup(&up->timer, serial8250_timeout, 0);
 
-    // up->ops = &univ8250_driver_ops;
+    up->ops = &univ8250_driver_ops;
 
     serial8250_port_set_defaults(up);
 
@@ -176,7 +401,7 @@ status_t univ8250_console_init()
         KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "");
     }
 
-    // serial8250_platform_isa_init_ports();
+    serial8250_platform_isa_init_ports();
     status_t ret = console_register(&univ8250_console);
     return ret;
 }
@@ -230,8 +455,6 @@ bool uart_core_match_port(const uart_port_t *port1, const uart_port_t *port2)
     return false;
 }
 
-mutex_t serial_mutex;
-
 static uart_8250_port_t *serial8250_find_match_or_unused(const uart_port_t *port)
 {
     int i;
@@ -276,7 +499,7 @@ status_t serial8250_core_register_8250_port(const uart_8250_port_t *up)
 
     if (up->port.uartclk == 0)
     {
-        return -EINVAL;
+        KERRNO_RETURN(KERRNO_BAD_VALUE);
     }
 
     mutex_lock(&serial_mutex);
@@ -286,29 +509,26 @@ status_t serial8250_core_register_8250_port(const uart_8250_port_t *up)
     uart = serial8250_find_match_or_unused(&up->port);
     if (!uart)
     {
-        /*
-         * If the port is past the initial isa ports, initialize a new
-         * port and increment nr_uarts accordingly.
-         */
         ret = serial8250_core_setup_port(nr_uarts, &uart);
         if (ret)
         {
+            mutex_unlock(&serial_mutex);
             LOG_RETURN(ret);
         }
         if (!uart)
         {
+            mutex_unlock(&serial_mutex);
             KERRNO_RETURN(KERRNO_DEVICE_FULL, "");
         }
         nr_uarts++;
     }
 
-    /* Check if it is CIR already. We check this below again, see there why. */
     if (uart->port.type == PORT_8250_CIR)
     {
+        mutex_unlock(&serial_mutex);
         KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "");
     }
 
-    /* Preserve specified console flow control. */
     cons_flow = uart_port_cons_flow_enabled(&uart->port);
 
     if (uart->port.dev)
@@ -507,10 +727,12 @@ status_t serial8250_core_register_8250_port(const uart_8250_port_t *up)
     //     uart->overrun_backoff_time_ms = 0;
     // }
 
+    mutex_unlock(&serial_mutex);
     return ret;
 
-    err:
+err:
     uart->port.dev = NULL;
+    mutex_unlock(&serial_mutex);
     return ret;
 }
 

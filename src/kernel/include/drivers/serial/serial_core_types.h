@@ -83,13 +83,15 @@ typedef struct serial_struct
 
 typedef struct uart_state
 {
-    // struct tty_port		port;
+    struct tty_struct *tty;
 
     // enum uart_pm_state	pm_state;
 
+    int initialized : 1;
     refcount_t refcount;
     // wait_queue_head_t	remove_wait;
     struct uart_port *uart_port;
+    spinlock_t lock;
 } uart_state_t;
 
 typedef struct uart_ops
@@ -152,11 +154,14 @@ typedef struct uart_port
     id_t ctrl_id;  /* optional serial core controller id */
     id_t port_id;  /* optional serial core port id */
     kernel_irq_t irq;  /* irq number */
+    gsi_t pin;
     uint64_t irqflags; /* irq flags  */
     uint32_t uartclk;  /* base uart clock */
     uint32_t fifosize; /* tx fifo size */
     uint8_t x_char;    /* xon/xoff char */
     uint8_t regshift;  /* reg offset shift */
+
+    ringbuf_t *buffer;
 
     serial_io_type_t iotype;
 
@@ -196,7 +201,7 @@ typedef struct uart_port
 
     uint8_t suspended;
     uint8_t console_reinit;
-    const char *name;   /* port name */
+    char *name;   /* port name */
     void *private_data; /* generic platform data pointer */
 } uart_port_t;
 

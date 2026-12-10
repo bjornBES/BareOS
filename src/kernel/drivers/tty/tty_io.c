@@ -830,9 +830,9 @@ status_t tty_do_open(tty_struct_t *tty, vfs_node_t *out_file)
     tty_driver_t *tty_driver = tty->driver;
     trace_info(MODULE, "tty_driver->major = %u, tty_driver->device = %u, tty_driver->minor_start = %u, tty_driver->name_base = %u, tty_driver->num = %u", tty_driver->major, tty_driver->device, tty_driver->minor_start, tty_driver->name_base, tty_driver->num);
 
-    if (tty->ops->open)
+    if (tty->ops->tty_open)
     {
-        ret = tty->ops->open(tty, out_file);
+        ret = tty->ops->tty_open(tty, out_file);
         KERRNO_CHECK_RETURN(ret);
     }
     else

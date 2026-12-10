@@ -32,13 +32,16 @@ struct uart_8250_port;
 
 typedef struct uart_8250_ops
 {
-    int (*setup_irq)(struct uart_8250_port *);
+    status_t (*setup_irq)(struct uart_8250_port *);
     void (*release_irq)(struct uart_8250_port *);
     void (*setup_timer)(struct uart_8250_port *);
 } uart_8250_ops_t;
 
 typedef struct uart_8250_port
 {
+    list_t list;
+    LIST_ENTRY_THIS();
+    list_node_t node;
     uart_port_t port;
     uint32_t capabilities;  /* port capabilities */
     uint16_t bugs;          /* port bugs */

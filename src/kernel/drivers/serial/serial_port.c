@@ -16,6 +16,8 @@
 
 #include "dev/devicet.h"
 
+#include "ringbuf/ringbuf.h"
+
 #include "kerrno.h"
 
 #define MODULE "serial-port"
@@ -56,6 +58,11 @@ driver_t serial_port_driver = {
 	.remove = serial_port_remove,
 	// .pm = pm_ptr(&serial_port_pm),
 };
+
+status_t serial_port_init(uart_port_t *port)
+{
+	return ringbuf_init(1, 512, &port->buffer);
+}
 
 status_t serial_base_port_init()
 {

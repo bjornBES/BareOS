@@ -16,6 +16,9 @@
 #include "drivers/serial/serial_uart_drv.h"
 #include "drivers/serial/serial_port.h"
 
+#define UART_CONFIG_TYPE	(1 << 0)
+#define UART_CONFIG_IRQ		(1 << 1)
+
 #ifdef CONFIG_SERIAL_CORE_CONSOLE
 #define uart_console(port)                                \
     ((port)->cons && (port)->cons->index == (port)->line)
@@ -46,8 +49,12 @@
                                      (cflag) & CRTSCTS ||              \
                                      !((cflag) & CLOCAL))
 
+status_t serial_xchar_out(uart_port_t *uport, int offset);
+
 bool uart_iotype_mmio(serial_io_type_t iotype);
 bool uart_iotype_io(serial_io_type_t iotype);
+
+bool uart_tx_stopped(uart_port_t *port);
 
 status_t uart_core_console_write(struct uart_port *port, const char *s, size_t count, status_t (*putchar)(uart_port_t *, unsigned char));
 status_t uart_core_parse_earlycon(char *p, serial_io_type_t *iotype, paddr_t *addr, char **options);
@@ -62,10 +69,39 @@ status_t uart_core_set_options(uart_port_t *port, console_t *co, int baud, int p
 
 status_t serial_core_register_port(uart_driver_t *uart_drv, uart_port_t *uart_port);
 
+status_t serial_out_buffer(uart_port_t *port, uint8_t *buf, size_t chars, size_t *out_size);
+status_t serial_get_buffer(uart_port_t *port, uint8_t *ch, size_t *out_size);
+
+static inline bool serial_cts_enabled(uart_port_t *uport)
+{
+	return !!(uport->status & UPSTAT_CTS_ENABLE);
+}
+
+static inline bool uart_softcts_mode(uart_port_t *uport)
+{
+	upstat_t mask = UPSTAT_CTS_ENABLE | UPSTAT_AUTOCTS;
+
+	return ((uport->status & mask) == UPSTAT_CTS_ENABLE);
+}
+
+static inline bool serial_cons_flow_enabled(const uart_port_t *uport)
+{
+	return uport->cons_flow;
+}
+
+static inline bool serial_console_hwflow_active(uart_port_t *uport)
+{
+	return uart_console(uport) &&
+	       /* !(uport->rs485.flags & SER_RS485_ENABLED) && */
+	       serial_cons_flow_enabled(uport) &&
+	       serial_cts_enabled(uport);
+}
+
 // serial_port.c
 
 status_t uart_add_one_port(uart_driver_t *drv, uart_port_t *port);
 void uart_remove_one_port(uart_driver_t *drv, uart_port_t *port);
+status_t serial_port_init(uart_port_t *port);
 status_t serial_base_port_init();
 
 // serial_ctrl.c
