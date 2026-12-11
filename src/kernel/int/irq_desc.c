@@ -48,7 +48,7 @@ status_t irq_desc_get_desc(kernel_irq_t irq, irq_descriptor_t **out_desc)
 {
     ENTER_FUNC("0x%x, %p", irq, out_desc);
     if (irq >= ARRAY_SIZE(irq_descriptors))
-    {   
+    {
         KERRNO_RETURN(KERRNO_BAD_INDEX);
     }
     *out_desc = irq_descriptors[irq];
@@ -57,6 +57,15 @@ status_t irq_desc_get_desc(kernel_irq_t irq, irq_descriptor_t **out_desc)
 
 status_t irq_desc_get_desc_from_vector(interrupt_vector_t vector, irq_descriptor_t **out_desc)
 {
+    ENTER_FUNC("0x%x, %p", vector, out_desc);
+    for (kernel_irq_t i = 0; i < ARRAY_SIZE(irq_descriptors); i++)
+    {
+        if (irq_descriptors[i]->vector == vector)
+        {
+            *out_desc = irq_descriptors[i];
+            return KERRNO_SUCCESS;
+        }
+    }
     kernel_irq_t irq = vector - FIRST_EXTERNAL_VECTOR;
     return irq_desc_get_desc(irq, out_desc);
 }

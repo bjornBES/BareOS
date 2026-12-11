@@ -239,8 +239,8 @@ INTERNAL NORETURN void schedule_switch(thread_t *next, intr_frame_t *frame)
     cpu_arch_set_kernel_stack(cpu_arch_get_current(), (vaddr_t)current_thread->kstack);
     if (!current_thread->is_idle_thread)
     {
-        // trace_debug(MODULE, "switching to tid %u %p", current_thread->tid, current_thread->kstack);
-        // frame_arch_dump_frame(current_thread->ctx.regs);
+        trace_debug(MODULE, "switching to tid %u %p", current_thread->tid, current_thread->kstack);
+        frame_arch_dump_frame(current_thread->ctx.regs);
         // frame_arch_dump_frame((intr_frame_t *)current_thread->ctx.sp);
     }
     
@@ -603,19 +603,21 @@ status_t sched_init(thread_t *main_thread)
         args->cb = scheduler_tick;
         args->source = other_cpu->cpu_timer_dev;
         args->ns = SCHEDULER_TICK_NS;
-        trace_debug(MODULE, "set periodic on cpu %u", entry->arch_id);
+        trace_debug(MODULE, "set periodic on cpu %u", entry->logical_id);
         if (other_cpu == cpu)
         {
+            // trace_info(MODULE, "cpu->cpu_timer_dev = %p", cpu->cpu_timer_dev);
+            // trace_info(MODULE, "cpu->cpu_timer_dev->arm_oneshot = %p", cpu->cpu_timer_dev->arm_oneshot);
             cpu->cpu_timer_dev->arm_periodic(cpu->cpu_timer_dev, SCHEDULER_TICK_NS, scheduler_tick);
         }
         else
         {
             smp_arch_call_function(i, timer_set_device_periodic_wrapper, (uintptr_t)args);
+            while (entry->func_pending != NULL)
+            {
+            }
         }
 
-        while (entry->func_pending != NULL)
-        {
-        }
 
         extern uintptr_t THREAD_CALL_FUNC(smp_arch_idle_thread)(uintptr_t _);
         thread_create_kernel(THREAD_CALL_FUNC(smp_arch_idle_thread), 0, 0, &entry->idle);

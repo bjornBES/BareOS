@@ -165,8 +165,6 @@ INTERNAL status_t serial_port_startup(tty_struct_t *tty, uart_state_t *state)
 
     if (port->type == PORT_UNKNOWN)
     {
-        trace_info(MODULE, "state->uart_port = %p", state->uart_port);
-        uart_report_port(NULL, port);
         uart_port_unlock_deref(port);
         KERRNO_RETURN(KERRNO_UNSUCCESS, "port->type = %u", port->type);
     }
@@ -184,6 +182,7 @@ INTERNAL status_t serial_port_startup(tty_struct_t *tty, uart_state_t *state)
     ret = port->ops->startup(port);
     if (ret == 0)
     {
+        tty->termios.c_oflag |= ONLCR;
         if (uart_console(port) && port->cons->cflag)
         {
             tty->termios.c_cflag = port->cons->cflag;

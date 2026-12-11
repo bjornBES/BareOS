@@ -17,6 +17,8 @@
 
 #include "x86_arch_data.h"
 
+#include "smp/smp.h"
+
 #include "dev/device.h"
 #include "timer/timer.h"
 #include "ivt/ivt.h"
@@ -32,7 +34,7 @@
 #include <binary.h>
 #include <defs.h>
 
-#define MODULE "x86-lapic"
+#define MODULE            "x86-lapic"
 
 #define TIMER_SCALE_SHIFT 32
 #define SCALE_FACTOR      (1ull << TIMER_SCALE_SHIFT) // 2^32
@@ -281,6 +283,31 @@ status_t lapic_timer_isr(intr_frame_t *frame)
     return KERRNO_SUCCESS;
 }
 
+status_t lapic_timer_enable(timer_source_t *_)
+{
+    cpu_t *cpu = cpu_arch_get_current();
+    timer_source_t *self = cpu->cpu_timer_dev;
+    if (self == _)
+    {
+        smp_arch_call_function(cpu->logical_id, (void (*)(uintptr_t))lapic_timer_enable, (uintptr_t)NULL);
+    }
+    ivt_enable_vector(CPU_TIMER_VECTOR);
+    return KERRNO_SUCCESS;
+}
+
+status_t lapic_timer_disable(timer_source_t *_)
+{
+    cpu_t *cpu = cpu_arch_get_current();
+    timer_source_t *self = cpu->cpu_timer_dev;
+    if (self == _)
+    {
+        smp_arch_call_function(cpu->logical_id, (void (*)(uintptr_t))lapic_timer_disable, (uintptr_t)NULL);
+    }
+    lapic_timer_cancel(self);
+    ivt_disable_vector(CPU_TIMER_VECTOR);
+    return KERRNO_SUCCESS;
+}
+
 status_t lapic_timer_init(uint32_t lapic_id, cpu_logical_id_t logical_id)
 {
     uint64_t lapic_freq = lapic_timer_get_freq();
@@ -298,24 +325,26 @@ status_t lapic_timer_init(uint32_t lapic_id, cpu_logical_id_t logical_id)
     lapic_timer->caps.freq_hz = lapic_freq;
     lapic_timer->caps.min_interval_ns = 1;
     lapic_timer->caps.max_interval_ns = UINT32_MAX / lapic_freq;
-    
+
     lapic_timer->arm_oneshot = lapic_timer_set_oneshot;
     lapic_timer->arm_periodic = lapic_timer_set_periodic;
     lapic_timer->cancel = lapic_timer_cancel;
-    
+    lapic_timer->timer_disable = lapic_timer_disable;
+    lapic_timer->timer_enable = lapic_timer_enable;
+
     lapic_timer->priv = kmalloc(sizeof(lapic_timer_priv_t));
-    
+
     cpu->cpu_timer_dev = lapic_timer;
 
     if (entry->is_bsp)
     {
         device_t *lapic = &lapic_timer->dev;
         lapic->class_data = lapic_timer;
+        ivt_set_handler(CPU_TIMER_VECTOR, lapic_timer_isr);
         status_t ret = device_register_with_name(lapic, "lapic");
         KERRNO_CHECK_AND_RETURN(ret);
-        ivt_set_handler(CPU_TIMER_VECTOR, lapic_timer_isr);
     }
-    
+
     // set divide config to 16
     // lapic_write(LAPIC_REG_TIMER_DIVIDE, 0x3);
     // lapic_write(LAPIC_REG_TIMER_INITIAL, 0);

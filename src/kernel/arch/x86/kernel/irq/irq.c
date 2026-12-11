@@ -99,7 +99,7 @@ status_t irq_arch_get_action(cpu_entry_t *entry, kernel_irq_t irq, irq_action_t 
 /// @param offset
 /// @param out_vector
 /// @return KERRNO_SUCCESS on successes or an kerrno number.
-/// @retval KERRNO_IRQ_ALLOC_FAILED: If the allocation failed.
+/// @retval KERRNO_IRQ_VECTOR_ALLOC_FAILED: If the allocation failed.
 /// @retval KERRNO_DEVICE_FULL: If the given CPU doesn't have any empty entries.
 status_t irq_arch_allocate_vector(cpu_entry_t *entry, interrupt_vector_t offset, interrupt_vector_t *out_vector)
 {
@@ -119,7 +119,18 @@ status_t irq_arch_allocate_vector(cpu_entry_t *entry, interrupt_vector_t offset,
         }
     }
     spinlock_release(&cpu->irq_action_lock);
-    KERRNO_RETURN(KERRNO_IRQ_ALLOC_FAILED, "");
+    KERRNO_RETURN(KERRNO_IRQ_VECTOR_ALLOC_FAILED, "");
+}
+
+status_t irq_arch_free_vector(cpu_entry_t *entry, interrupt_vector_t offset, interrupt_vector_t vector)
+{
+    cpu_t *cpu = entry->cpu;
+    spinlock_acquire(&cpu->irq_action_lock);
+
+    // TODO:
+
+    spinlock_release(&cpu->irq_action_lock);
+    return KERRNO_SUCCESS;
 }
 
 /// @brief
@@ -189,6 +200,27 @@ status_t irq_arch_register(irq_controller_t *current, irq_source_t source, cpu_e
 
     cpu->irq_actions[handler_index] = action;
     entry->active_irq_count++;
+
+    if (source == IRQ_SOURCE_MSI)
+    {
+        irq_trigger_t trigger;
+        irq_polarity_t polarity;
+        if (FLAG_GET(action->flags, INT_FLAG_LOW))
+        {
+            polarity = IRQ_POLARITY_LOW;
+        }
+        if (FLAG_GET(action->flags, INT_FLAG_LEVEL))
+        {
+            trigger = IRQ_TRIGGER_LEVEL;
+        }
+        msi_disable(action->ctx);
+        status_t ret = msi_arch_set_vector(action->ctx, action->vector, entry->logical_id, trigger, polarity);
+        if (ret)
+        {
+            spinlock_release(&cpu->irq_action_lock);
+            KERRNO_RETURN(KERRNO_UNSUCCESS);
+        }
+    }
 
     spinlock_release(&cpu->irq_action_lock);
     return KERRNO_SUCCESS;

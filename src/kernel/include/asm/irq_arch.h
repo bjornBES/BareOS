@@ -31,9 +31,16 @@ status_t irq_arch_init(const irq_controller_t *controller);
 /// @param offset
 /// @param out_vector
 /// @return KERRNO_SUCCESS on successes or an kerrno number.
-/// @retval KERRNO_IRQ_ALLOC_FAILED: If the allocation failed.
+/// @retval KERRNO_IRQ_VECTOR_ALLOC_FAILED: If the allocation failed.
 /// @retval KERRNO_DEVICE_FULL: If the given CPU doesn't have any empty entries.
 status_t irq_arch_allocate_vector(cpu_entry_t *entry, interrupt_vector_t start_vector, interrupt_vector_t *out_vector);
+
+/// @brief 
+/// @param[in] entry 
+/// @param[in] offset 
+/// @param[in] vector 
+/// @return 
+status_t irq_arch_free_vector(cpu_entry_t *entry, interrupt_vector_t offset, interrupt_vector_t vector);
 
 /// @brief Will get the action on the given cpu entry.
 /// @param entry The generic cpu entry.

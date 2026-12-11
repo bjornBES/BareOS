@@ -87,7 +87,7 @@ status_t ioapic_register(uint8_t ioapic_id, paddr_t ioapic_address, uint32_t gsi
         iso_entry->polarity = IRQ_POLARITY_HIGH;
         iso_entry->irq = KERNEL_IRQ_NONE;
         iso_entry->gsi = i;
-        iso_entry->vector = i + IRQ_BASE;
+        iso_entry->vector = 0x0;
         iso_entry->lapic_target = 0;
         iso_entry->pin = i;
         ioapic_print_entry(ioapic_count, i);
@@ -129,7 +129,7 @@ void ioapic_set_overwrite(uint8_t ioapic_id, gsi_t gsi, uint8_t irq, uint16_t fl
     iso_entry->flags = flags;
     iso_entry->gsi = gsi;
     iso_entry->lapic_target = dest_apic_id;
-    iso_entry->vector = irq + IRQ_BASE;
+    iso_entry->vector = 0x0;
     iso_entry->pin = irq;
     iso_entry->locked = true;
     iso_entry->trigger = (flags & 0xC) == 0b1100;

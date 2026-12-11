@@ -111,6 +111,8 @@ status_t apic_irq_get_override(irq_controller_t *c, arch_irq_pin_t pin, irq_line
 
 status_t apic_irq_route(irq_controller_t *c, irq_line_data_t *line)
 {
+    ENTER_FUNC("%p, %p", c, line);
+    trace_info(MODULE, "line->gsi = 0x%x", line->gsi);
     ioapic_entry_t *ioapic_entry = ioapic_get_entry(line->gsi);
     iso_entry_t *entry = &ioapic_entry->redir_entries[line->gsi];
 
@@ -131,6 +133,7 @@ status_t apic_irq_route(irq_controller_t *c, irq_line_data_t *line)
     entry->vector = line->vector;
     // entry->lapic_target = cpu->arch_id;
     ioapic_set_entry(ioapic_entry->ioapic_id, line->gsi, line->vector - IRQ_BASE, line->trigger, line->polarity, 0 /* cpu->arch_id */);
+    ioapic_print_entry(ioapic_entry->ioapic_id, line->gsi);
     // FUNC_NOT_IMPLEMENTED();
     return KERRNO_SUCCESS;
 }
@@ -190,7 +193,7 @@ status_t apic_irq_alloc_pin(irq_controller_t *c, gsi_t allowed_gsis, arch_irq_pi
             return KERRNO_SUCCESS;
         }
     }
-    KERRNO_RETURN(KERRNO_IRQ_ALLOC_FAILED);
+    KERRNO_RETURN(KERRNO_IRQ_PIN_ALLOC_FAILED);
 }
 
 status_t apic_irq_free_pin(irq_controller_t *c, arch_irq_pin_t pin);

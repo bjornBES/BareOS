@@ -141,8 +141,18 @@ uint64_t pit_ticks_to_ns(timer_source_t *self, uint64_t ticks)
 
 status_t pit_irq_handler(intr_frame_t *frame, void *ctx)
 {
-    irq_eoi(frame->interrupt);
-    return KERRNO_SUCCESS;
+    // irq_eoi(2);
+    return KERRNO_IRQ_HANDLED;
+}
+
+status_t pit_timer_enable(timer_source_t *self)
+{
+    return irq_enable(2);
+}
+
+status_t pit_timer_disable(timer_source_t *self)
+{
+    return irq_disable(2);
 }
 
 status_t pit_init()
@@ -157,14 +167,13 @@ status_t pit_init()
     pit_timer->caps.max_interval_ns = UINT16_MAX / PIT_BASE_FREQ;
     pit_timer->read_counter = pit_read_count;
     pit_timer->ticks_to_ns = pit_ticks_to_ns;
-    
+    pit_timer->timer_disable = pit_timer_disable;
+    pit_timer->timer_enable = pit_timer_enable;
+
     device_register_with_name(pit, "pit");
     // timer_register(pit_timer);
 
-    kernel_irq_t irq;
-    irq_pick_free_entry(NULL, IRQ_SOURCE_IRQ, 0, &irq);
-
-    irq_request(irq, IRQ_SOURCE_IRQ, pit_irq_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, "pit", NULL);
+    irq_request(2, IRQ_SOURCE_IRQ, pit_irq_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, "pit", NULL, NULL);
     return KERRNO_SUCCESS;
 }
 

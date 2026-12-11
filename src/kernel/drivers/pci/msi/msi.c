@@ -60,7 +60,13 @@ status_t msi_handler(intr_frame_t *frame, void *ctx)
 status_t pci_msi_register_irq(pci_device_t *pci_dev, interrupt_vector_t *out_line, kernel_irq_t *out_pin)
 {
     *out_pin = pci_dev->kernel_irq;
-    irq_request(pci_dev->kernel_irq, IRQ_SOURCE_MSI, msi_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, (const char *)pci_dev->dev.name, pci_dev);
+    /*
+    pci_dev->irq_range.first = min_vecs;
+    pci_dev->irq_range.last = max_vecs;
+    pci_dev->irq_count = count;
+    */
+   irq_request_msi(pci_dev->irq_range, pci_dev->irq_count, msi_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, (const char *)pci_dev->dev.name, pci_dev);
+    // irq_request(IRQ_SOURCE_MSI, msi_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, (const char *)pci_dev->dev.name, pci_dev);
     return KERRNO_SUCCESS;
 }
 
@@ -127,13 +133,13 @@ status_t pci_enable_msi_range(pci_device_t *pci_dev, size_t min_vecs, size_t max
     int count = pci_msi_vec_count(pci_dev);
     trace_debug(MODULE, "count = %u", count);
 
-    irq_range_t range = {.first = min_vecs, .last = max_vecs};
-    irq_pick_free_range_size(range, count, IRQ_SOURCE_MSI, ANY_CPU, &pci_dev->kernel_irq);
+    // irq_range_t range = {.first = min_vecs, .last = max_vecs};
+    // irq_pick_free_range_size(range, count, IRQ_SOURCE_MSI, ANY_CPU, &pci_dev->kernel_irq);
 
-    pci_dev->irq_range.first = pci_dev->kernel_irq;
-    pci_dev->irq_range.last = pci_dev->kernel_irq + count;
+    pci_dev->irq_range.first = min_vecs;
+    pci_dev->irq_range.last = max_vecs;
     pci_dev->irq_count = count;
 
-    pci_msi_set_enable(pci_dev, 1);
+    // pci_msi_set_enable(pci_dev, 1);
     return KERRNO_SUCCESS;
 }

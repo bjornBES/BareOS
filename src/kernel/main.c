@@ -92,17 +92,19 @@ __init void kernel_early_main(boot_params_t *boot_params)
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_ROOTFS);
 
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_DEVICE);
-
+    
     device_debug();
 
-    vfs_node_t *node;
-    vfs_open("/@DEVFS/ttyS0", O_RDWR, S_IRWXU, &node);
-    trace_debug(MODULE, "here1 node = %p", node);
-    vfs_write(node, (const void *)"Hello world     ", 0, 16, NULL);
+    irq_arch_enable();
+    
+    // vfs_node_t *node;
+    // vfs_open("/@DEVFS/ttyS0", O_RDWR, S_IRWXU, &node);
+    // trace_debug(MODULE, "here1 node = %p", node);
+    // vfs_write(node, (const void *)"Hello world    \n", 0, 16, NULL);
 
-    while (true)
-    {
-    }
+    // while (true)
+    // {
+    // }
 
     status_t ret = fadt_parse();
     if (ret)

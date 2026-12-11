@@ -79,7 +79,7 @@ INTERNAL status_t i8042_setup_kbd(platform_device_t *platform_dev)
     status_t ret = i8042_create_kbd_port(platform_dev);
     KERRNO_CHECK_AND_RETURN(ret);
 
-    ret = irq_request(I8042_KBD_IRQ, IRQ_SOURCE_IRQ, i8042_interrupt, INT_FLAG_HIGH | INT_FLAG_EDGE | INT_FLAG_DEV_SHARE, "i8042", platform_dev);
+    ret = irq_request(I8042_KBD_IRQ, IRQ_SOURCE_IRQ, i8042_interrupt, INT_FLAG_HIGH | INT_FLAG_EDGE | INT_FLAG_DEV_SHARE, "i8042", platform_dev, NULL);
     KERRNO_CHECK_AND_RETURN(ret);
 
     i8042_port_t *port = &i8042_ports[I8042_KBD_PORT_NO];

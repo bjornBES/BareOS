@@ -127,7 +127,10 @@
 
 #define KERRNO_PROBE_DEFER                       (KERRNO_OS_ERROR_BASE + 0x600) /* Driver requests probe retry */
 
-#define KERRNO_IRQ_ALLOC_FAILED                  (KERRNO_OS_ERROR_BASE + 0x700) /* Couldn't allocate a free vector */
+#define KERRNO_IRQ_VECTOR_ALLOC_FAILED           (KERRNO_OS_ERROR_BASE + 0x700) /* Couldn't allocate a free vector */
+#define KERRNO_IRQ_DECS_ALLOC_FAILED             (KERRNO_OS_ERROR_BASE + 0x701) /* Couldn't allocate a free irq desc */
+#define KERRNO_IRQ_PIN_ALLOC_FAILED              (KERRNO_OS_ERROR_BASE + 0x702) /* Couldn't allocate a free irq pin */
+#define KERRNO_IRQ_BIND_FAILED                   (KERRNO_OS_ERROR_BASE + 0x703) /* Couldn't bind */
 
 /* Application Kit Errors */
 #define KERRNO_BAD_REPLY                         (KERRNO_APP_ERROR_BASE + 1)  /* Reply is invalid */

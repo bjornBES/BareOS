@@ -13,6 +13,8 @@
 #include <defs.h>
 #include <boot/params.h>
 
+#include <stringify.h>
+
 #include <types.h>
 
 typedef status_t (*initcall_t)();

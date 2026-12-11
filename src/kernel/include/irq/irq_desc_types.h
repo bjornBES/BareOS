@@ -25,12 +25,12 @@ typedef struct irq_stat
 
 typedef struct irq_descriptor
 {
+    interrupt_vector_t vector;
     kernel_irq_t id;
     interrupt_flags_t flags;
     uint8_t in_use : 1;
     uint8_t is_reserved : 1;
-    // irq_polarity_t polarity;
-    // irq_trigger_t trigger;
+    uint8_t is_disabled : 1;
 
     irq_controller_t *controller;
 

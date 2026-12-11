@@ -12,6 +12,7 @@
 
 #include "asm/spinlocks_arch.h"
 
+#include <cleanup.h>
 #include <types.h>
 #include <defs.h>
 

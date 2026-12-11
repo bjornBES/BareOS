@@ -116,13 +116,15 @@ static status_t serial_get_or_create_irq_info(uart_8250_port_t *up, irq_info_t *
 
     hash_node_t *node;
     status_t ret = hash_search_length(irq_hash_list, &up->port.irq, sizeof(up->port.irq), &node);
-
-    i = node->value;
-    if (i->irq == up->port.irq)
+    if (!ret)
     {
-        mutex_unlock(&hash_mutex);
-        *out_irq_info = i;
-        return KERRNO_SUCCESS;
+        i = node->value;
+        if (i->irq == up->port.irq)
+        {
+            mutex_unlock(&hash_mutex);
+            *out_irq_info = i;
+            return KERRNO_SUCCESS;
+        }
     }
 
     i = kzmalloc(sizeof(irq_info_t));
@@ -223,11 +225,7 @@ static status_t serial_link_irq_chain(struct uart_8250_port *up)
     }
     spinlock_release(&i->lock);
 
-    gsi_t gsi = 0;
-    BIT_SET(gsi, up->port.pin);
-    irq_pick_free_gsi(gsi, &up->port.irq, &up->port.pin);
-
-    ret = irq_request(up->port.irq, IRQ_SOURCE_GSI, serial8250_interrupt, up->port.irqflags | INT_FLAG_EDGE | INT_FLAG_HIGH, up->port.name, i);
+    ret = irq_request(up->port.pin, IRQ_SOURCE_GSI, serial8250_interrupt, up->port.irqflags | INT_FLAG_EDGE | INT_FLAG_HIGH, up->port.name, i, NULL);
     if (ret)
     {
         serial_do_unlink(i, up);

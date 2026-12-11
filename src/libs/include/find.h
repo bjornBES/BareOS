@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include "compiler.h"
 #include <bitmap.h>
 #include <ffs.h>
 

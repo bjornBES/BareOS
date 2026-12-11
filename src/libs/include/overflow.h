@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include "compiler.h"
+
 #include <defs.h>
 
 static ALWAYS_INLINE MUST_CHECK bool __must_check_overflow(bool overflow)

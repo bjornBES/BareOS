@@ -152,6 +152,11 @@ INTERNAL status_t timer_select(timer_role_t role, timer_source_t **out)
 
 status_t timer_register(timer_source_t *src)
 {
+    if (!src->timer_disable || !src->timer_enable)
+    {
+        KERRNO_RETURN(KERRNO_BAD_VALUE);
+    }
+    src->timer_disable(src);
     src->name = src->dev.name;
     timers[timer_count] = src;
     timer_count++;
@@ -173,6 +178,11 @@ status_t timer_register(timer_source_t *src)
             if (cached_counter_source != timer_src)
             {
                 trace_info(MODULE, "%s is now the new best counter source", timer_src->name);
+                if (cached_counter_source)
+                {
+                    cached_counter_source->timer_disable(cached_counter_source);
+                }
+                timer_src->timer_enable(timer_src);
             }
             cached_counter_source = timer_src;
             break;
@@ -180,6 +190,11 @@ status_t timer_register(timer_source_t *src)
             if (cached_deadline_source != timer_src)
             {
                 trace_info(MODULE, "%s is now the new best deadline source", timer_src->name);
+                if (cached_deadline_source)
+                {
+                    cached_deadline_source->timer_disable(cached_deadline_source);
+                }
+                timer_src->timer_enable(timer_src);
             }
             cached_deadline_source = timer_src;
             break;
@@ -187,6 +202,11 @@ status_t timer_register(timer_source_t *src)
             if (cached_tick_source != timer_src)
             {
                 trace_info(MODULE, "%s is now the new best tick source", timer_src->name);
+                if (cached_tick_source)
+                {
+                    cached_tick_source->timer_disable(cached_tick_source);
+                }
+                timer_src->timer_enable(timer_src);
             }
             cached_tick_source = timer_src;
             break;

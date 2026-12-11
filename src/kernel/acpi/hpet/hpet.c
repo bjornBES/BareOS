@@ -77,7 +77,8 @@ typedef struct hpet_table
 typedef struct
 {
     uint8_t index;
-    gsi_t irq;
+    gsi_t gsi;
+    kernel_irq_t irq;
     bool in_use;
     timer_callback_t callback;
 } hpet_comparator_t;
@@ -175,7 +176,39 @@ status_t hpet_irq_handler(intr_frame_t *regs, void *ctx)
         comp->callback(NULL);
     }
     comp->in_use = false;
-    irq_eoi(comp->irq);
+    irq_eoi(comp->gsi);
+    return KERRNO_SUCCESS;
+}
+
+status_t hpet_timer_enable(timer_source_t *self)
+{
+    for (int i = 0; i < comparator_count; i++)
+    {
+        irq_enable(comparators[i].irq);
+    }
+    return KERRNO_SUCCESS;
+}
+
+status_t hpet_timer_disable(timer_source_t *self)
+{
+    hpet_cancel(self);
+    for (int i = 0; i < comparator_count; i++)
+    {
+        comparators[i].in_use = false;
+        irq_disable(comparators[i].irq);
+    }
+    return KERRNO_SUCCESS;
+}
+
+status_t hpet_main_timer_enable(timer_source_t *self)
+{
+    hpet_arch_write(HPET_REG_CONFIG, hpet_arch_read(HPET_REG_CONFIG) | HPET_CONFIG_ENABLE);
+    return KERRNO_SUCCESS;
+}
+
+status_t hpet_main_timer_disable(timer_source_t *self)
+{
+    hpet_arch_write(HPET_REG_CONFIG, hpet_arch_read(HPET_REG_CONFIG) & ~HPET_CONFIG_ENABLE);
     return KERRNO_SUCCESS;
 }
 
@@ -191,6 +224,8 @@ status_t hpet_register()
 
     hpet_main_timer->read_counter = hpet_read_counter;
     hpet_main_timer->ticks_to_ns = hpet_ticks_to_ns;
+    hpet_main_timer->timer_enable = hpet_main_timer_enable;
+    hpet_main_timer->timer_disable = hpet_main_timer_disable;
 
     // (device_id_t)MKDEV_KERNEL(hpet_main_dev->class->type, DEV_AUTO_DEV, DEV_AUTO_MIN)
     status_t ret = device_register_with_name(hpet_main_dev, "hpet-main");
@@ -209,6 +244,8 @@ status_t hpet_register()
     hpet_timer->arm_oneshot = hpet_set_oneshot;
     hpet_timer->arm_periodic = hpet_set_periodic;
     hpet_timer->cancel = hpet_cancel;
+    hpet_timer->timer_enable = hpet_timer_enable;
+    hpet_timer->timer_disable = hpet_timer_disable;
 
     ret = device_register_child_with_name(hpet_dev, "hpet", hpet_main_dev);
     KERRNO_CHECK_AND_RETURN(ret);
@@ -296,8 +333,7 @@ status_t hpet_parse()
 
         trace_debug(MODULE, "comparator has mask 0x%x", irq_mask);
         gsi_t gsi;
-        kernel_irq_t irq;
-        status_t ret = irq_pick_free_gsi(irq_mask, &irq, &gsi);
+        status_t ret = irq_pick_free_gsi(irq_mask, &gsi);
         if (ret)
         {
             trace_crit(MODULE, "irq_pick_free_gsi returned 0x%x", ret);
@@ -305,7 +341,7 @@ status_t hpet_parse()
         trace_debug(MODULE, "comparator %u got irq%u", i, gsi);
 
         comparators[i].index = i;
-        comparators[i].irq = gsi;
+        comparators[i].gsi = gsi;
         comparators[i].in_use = false;
 
         // route comparator to IRQ
@@ -314,7 +350,7 @@ status_t hpet_parse()
 
         trace_debug(MODULE, "%x == %x", BIT_GET_RANGE(hpet_arch_read(HPET_TIMER_CONFIG(i)), 9, 13), gsi);
 
-        irq_request(irq, IRQ_SOURCE_GSI, hpet_irq_handler, INT_FLAG_EDGE | INT_FLAG_HIGH, "Hpet", &comparators[i]);
+        irq_request(gsi, IRQ_SOURCE_GSI, hpet_irq_handler, INT_FLAG_EDGE | INT_FLAG_HIGH, "hpet", &comparators[i], &comparators[i].irq);
 
         if (BIT_GET(timer_cfg, 5) == 1)
         {

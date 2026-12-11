@@ -56,6 +56,9 @@ typedef struct timer_source
 
     device_t dev;
 
+    status_t (*timer_enable)(struct timer_source *self);
+    status_t (*timer_disable)(struct timer_source *self);
+
     /// @brief
     uint64_t (*read_counter)(struct timer_source *self);
     /// @brief
