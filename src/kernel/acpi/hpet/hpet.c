@@ -177,7 +177,7 @@ status_t hpet_irq_handler(intr_frame_t *regs, void *ctx)
     }
     comp->in_use = false;
     irq_eoi(comp->gsi);
-    return KERRNO_SUCCESS;
+    return KERRNO_IRQ_HANDLED;
 }
 
 status_t hpet_timer_enable(timer_source_t *self)

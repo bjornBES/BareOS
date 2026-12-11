@@ -47,7 +47,8 @@ status_t i8042_interrupt(intr_frame_t *frame, void *dev_id)
     // }
 
     // return IRQ_HANDLED;
-    return 0;
+    irq_eoi(0);
+    return KERRNO_IRQ_HANDLED;
 }
 
 INTERNAL status_t i8042_create_kbd_port(platform_device_t *platform_dev)

@@ -141,7 +141,7 @@ uint64_t pit_ticks_to_ns(timer_source_t *self, uint64_t ticks)
 
 status_t pit_irq_handler(intr_frame_t *frame, void *ctx)
 {
-    // irq_eoi(2);
+    irq_eoi(0);
     return KERRNO_IRQ_HANDLED;
 }
 
@@ -173,7 +173,7 @@ status_t pit_init()
     device_register_with_name(pit, "pit");
     // timer_register(pit_timer);
 
-    irq_request(2, IRQ_SOURCE_IRQ, pit_irq_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, "pit", NULL, NULL);
+    // irq_request(2, IRQ_SOURCE_IRQ, pit_irq_handler, INT_FLAG_HIGH | INT_FLAG_EDGE, "pit", NULL, NULL);
     return KERRNO_SUCCESS;
 }
 

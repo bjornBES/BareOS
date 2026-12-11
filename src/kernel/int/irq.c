@@ -57,7 +57,7 @@ int irq_handler(intr_frame_t *regs)
     irq_descriptor_t *desc;
     irq_desc_get_desc_from_vector(vector, &desc);
     irq_print_descriptor(desc);
-    irq_debug();
+    // irq_debug();
     irq_action_t *action;
     irq_arch_get_action(entry, desc->id, &action);
     kernel_irq_t irq = desc->id;
@@ -78,7 +78,7 @@ int irq_handler(intr_frame_t *regs)
     }
     trace_debug(MODULE, "action->handler = %p", action->handler);
 
-    irq_controller_send_eoi(current, action->irq_pin, action->vector);
+    // irq_controller_send_eoi(current, action->irq_pin, action->vector);
     return KERRNO_SUCCESS;
 }
 
@@ -675,7 +675,8 @@ bool irq_is_masked(kernel_irq_t irq)
 
 status_t irq_eoi(kernel_irq_t irq)
 {
-    current->send_eoi(irq);
+    irq_controller_send_eoi(current, 0, 0);
+    // current->send_eoi(irq);
     return KERRNO_SUCCESS;
 }
 

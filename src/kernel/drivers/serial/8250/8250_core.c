@@ -105,6 +105,7 @@ status_t serial8250_interrupt(intr_frame_t *frame, void *dev_id)
     }
 
     spinlock_release(&i->lock);
+    irq_eoi(0);
     return KERRNO_IRQ_HANDLED;
 }
 

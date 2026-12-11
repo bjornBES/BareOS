@@ -272,13 +272,12 @@ status_t lapic_timer_isr(intr_frame_t *frame)
     timer_source_t *self = cpu->cpu_timer_dev;
     lapic_timer_priv_t *lapic_priv = self->priv;
 
+    lapic_eoi();
     if (lapic_priv->callback)
     {
         // trace_debug(MODULE, "apic_id = %u", lapic_priv->id);
         lapic_priv->callback(self);
     }
-
-    lapic_eoi();
 
     return KERRNO_SUCCESS;
 }
@@ -291,6 +290,7 @@ status_t lapic_timer_enable(timer_source_t *_)
     {
         smp_arch_call_function(cpu->logical_id, (void (*)(uintptr_t))lapic_timer_enable, (uintptr_t)NULL);
     }
+    lapic_enable();
     ivt_enable_vector(CPU_TIMER_VECTOR);
     return KERRNO_SUCCESS;
 }
@@ -303,7 +303,7 @@ status_t lapic_timer_disable(timer_source_t *_)
     {
         smp_arch_call_function(cpu->logical_id, (void (*)(uintptr_t))lapic_timer_disable, (uintptr_t)NULL);
     }
-    lapic_timer_cancel(self);
+    // lapic_timer_cancel(self);
     ivt_disable_vector(CPU_TIMER_VECTOR);
     return KERRNO_SUCCESS;
 }

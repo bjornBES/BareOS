@@ -53,8 +53,12 @@ status_t msi_handler(intr_frame_t *frame, void *ctx)
     ENTER_FUNC("%p, %p", frame, ctx);
     pci_device_t *pci_dev = ctx;
     status_t ret = pci_dev->ops.handler(pci_dev);
-    irq_eoi(frame->interrupt);
-    return ret;
+    irq_eoi(0);
+    if (ret)
+    {
+        return KERRNO_IRQ_UNHANDLED;
+    }
+    return KERRNO_IRQ_HANDLED;
 }
 
 status_t pci_msi_register_irq(pci_device_t *pci_dev, interrupt_vector_t *out_line, kernel_irq_t *out_pin)
