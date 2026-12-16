@@ -29,34 +29,28 @@ status_t stack_alloc(stack_info_t *info, size_t size, vaddr_t *out_addr)
     ENTER_FUNC("%p", info);
     // guard page sits at stack_bump, leave it unmapped
     vaddr_t guard = stack_bump;
-    trace_debug(MODULE, "guard = %p\n", guard);
+    // trace_debug(MODULE, "guard = %p\n", guard);
     vaddr_t stack_bottom = guard + PAGE_SIZE;
-    trace_debug(MODULE, "stack_bottom = %p\n", stack_bottom);
+    // trace_debug(MODULE, "stack_bottom = %p\n", stack_bottom);
     vaddr_t stack_top = guard + size;
-    trace_debug(MODULE, "stack_top = %p\n", stack_top);
+    // trace_debug(MODULE, "stack_top = %p\n", stack_top);
 
     // alloc physical frames and map them
     int count = 0;
-    for (vaddr_t va = stack_bottom; va < stack_top; va += PAGE_SIZE)
+    status_t ret = 0;
+    vaddr_t va = 0;
+    for (va = stack_bottom; va < stack_top; va += PAGE_SIZE)
     {
         paddr_t pa;
-        status_t ret = pmm_alloc_frame(&pa);
+        ret = pmm_alloc_frame(&pa);
         if (ret)
         {
-            if (ret == KERRNO_OUT_OF_MEMORY)
-            {
-                KERNEL_PANIC(MODULE, "OOM\n");
-            }
-            LOG_RETURN(ret);
+            goto failed;
         }
         ret = mmu_arch_map_page(&kernel_page, va, pa, kernel_stack_flags, NULL);
         if (ret)
         {
-            for (size_t i = 0; i < count; i++)
-            {
-                mmu_arch_unmap(&kernel_page, va, NULL);
-            }
-            LOG_RETURN(ret);
+            goto failed;
         }
         count++;
     }
@@ -76,6 +70,15 @@ status_t stack_alloc(stack_info_t *info, size_t size, vaddr_t *out_addr)
 
     *out_addr = stack_top; // return TOP since stack grows down
     return KERRNO_SUCCESS;
+
+failed:
+    for (; va > stack_bottom; va -= PAGE_SIZE)
+    {
+        paddr_t pa;
+        mmu_arch_unmap(&kernel_page, va, &pa);
+        pmm_free_frame(pa);
+    }
+    LOG_RETURN(ret);
 }
 
 status_t kstack_alloc(stack_info_t *info, vaddr_t *out_addr)

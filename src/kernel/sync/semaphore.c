@@ -55,10 +55,11 @@ void sem_post(semaphore_t *s)
     #if CONFIG_SEMAPHORE == 1
     spinlock_acquire(&s->lock);
     s->count++;
-    list_node_t *n = list_pop_head(&s->queue_list);
+    list_node_t *n;
+    status_t ret = list_pop_head(&s->queue_list, &n);
     spinlock_release(&s->lock);
 
-    if (n == (void *)-EPERM)
+    if (ret == KERRNO_NOT_ALLOWED)
     {
         return;
     }

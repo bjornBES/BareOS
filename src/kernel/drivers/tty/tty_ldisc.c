@@ -26,7 +26,7 @@ status_t tty_register_ldisc(const tty_ldisc_ops_t *new_ldisc)
 {
     if (new_ldisc->num < N_TTY || new_ldisc->num >= NR_LDISCS)
     {
-        KERRNO_RETURN(EINVAL, "\n");
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
     }
 
     LOCK();
@@ -46,7 +46,8 @@ INTERNAL status_t tty_get_ldops(int disc, const tty_ldisc_ops_t **ldisc_out)
     }
     else
     {
-        KERRNO_RETURN(EINVAL, "\n");
+        UNLOCK();
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
     }
     UNLOCK();
     *ldisc_out = ldops;
@@ -60,7 +61,7 @@ INTERNAL status_t tty_ldisc_get(tty_struct_t *tty, int disc, tty_ldisc_t **out_l
 
     if (disc < N_TTY || disc >= NR_LDISCS)
     {
-        KERRNO_RETURN(EINVAL, "\n");
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
     }
 
     status_t ret = tty_get_ldops(disc, &ldops);

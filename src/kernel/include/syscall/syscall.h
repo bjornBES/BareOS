@@ -14,6 +14,7 @@
 
 status_t syscall_get_handler(uint32_t sys_number, syscall_function_info_t **out_info);
 status_t syscall_handler_func(syscall_info_t *info, syscall_function_info_t *func_info, intptr_t *out_ret);
+int syscall_get_errno(status_t state);
 
 #define DEFINE_ARG(type, name, index)                \
     type name = (type)(intptr_t)(info->args[index - 1]);

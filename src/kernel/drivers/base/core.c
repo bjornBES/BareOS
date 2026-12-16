@@ -37,12 +37,12 @@ status_t device_create_groups_vargs(const dev_class_t *class, device_info_t *inf
     ENTER_FUNC("%p, %p, %u, %u, %p, %s, %p", class, info, dev_size, dev_offset, drvdata, fmt, out);
     void *t_dev = NULL;
     device_t *dev = NULL;
-    status_t ret = ENODEV;
+    status_t ret = KERRNO_DEVICE_NOT_EXIST;
 
     t_dev = kzmalloc(dev_size);
     if (!t_dev)
     {
-        KERRNO_RETURN(ENOMEM, "\n");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     dev = t_dev;

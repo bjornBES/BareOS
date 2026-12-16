@@ -55,7 +55,7 @@ status_t tty_do_resize(tty_struct_t *tty, winsize_t *ws);
 
 status_t tty_register_driver(tty_driver_t *driver, tty_dev_t **out_tty_dev);
 
-status_t tty_alloc_driver(unsigned int lines, unsigned long flags, tty_driver_t **out);
+status_t tty_alloc_driver(uint32_t lines, tty_driver_flag_t flags, tty_driver_t **out);
 
 // status_t tty_call_set_termios(const tty_ops_t *ops);
 

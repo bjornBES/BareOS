@@ -64,9 +64,9 @@ typedef struct buddy
 void buddy_print_info_verbose(allocator_info_t *allocator);
 void buddy_print_info(allocator_info_t *allocator);
 void buddy_stats(allocator_info_t *allocator, frame_allocator_stats_t *out);
-int buddy_free(allocator_info_t *allocator, paddr_t physaddr, size_t nframes);
-int buddy_alloc(allocator_info_t *allocator, size_t nframes, paddr_t *out_phys);
-int buddy_alloc_at(allocator_info_t *allocator, paddr_t addr, size_t order, paddr_t *phys_out);
+status_t buddy_free(allocator_info_t *allocator, paddr_t physaddr, size_t nframes);
+status_t buddy_alloc(allocator_info_t *allocator, size_t nframes, paddr_t *out_phys);
+status_t buddy_alloc_at(allocator_info_t *allocator, paddr_t addr, size_t order, paddr_t *phys_out);
 
 int buddy_free_block(allocator_info_t *allocator, paddr_t physaddr, uint32_t order);
 
@@ -370,7 +370,7 @@ status_t buddy_alloc_block(allocator_info_t *allocator, size_t order, paddr_t *p
 
     if (found_order == BUDDY_MAX_ORDER)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "Out of memory\n");
+        KERRNO_RETURN(KERRNO_PHYS_ALLOC_FAILED, "Out of memory\n");
     }
 
     buddy_free_node_t *node = buddy_list_pop(&global_buddy->orders[found_order]);
@@ -405,7 +405,7 @@ status_t buddy_alloc(allocator_info_t *allocator, size_t nframes, paddr_t *out_p
     size_t order = ceil_log2(nframes);
 
     paddr_t base;
-    int state = buddy_alloc_block(allocator, order, &base);
+    status_t state = buddy_alloc_block(allocator, order, &base);
     if (state != 0)
     {
         return state;

@@ -509,7 +509,7 @@ status_t alloc_tty_struct(tty_driver_t *driver, int idx, tty_struct_t **out_tty)
     tty = kzmalloc(sizeof(tty_struct_t));
     if (!tty)
     {
-        KERRNO_RETURN(ENOMEM, "\n");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     if (tty_ldisc_init(tty))
@@ -537,13 +537,14 @@ status_t tty_register_device_attr(tty_driver_t *driver, uint32_t index, device_t
 
     if (index >= driver->num)
     {
-        KERRNO_RETURN(EINVAL, "%s: Attempt to register invalid tty line number (%d)\n", driver->name, index);
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s: Attempt to register invalid tty line number (%d)\n", driver->name, index);
     }
 
     tty_dev_t *tty_dev = kzmalloc(sizeof(tty_dev_t));
     if (!tty_dev)
     {
-        KERRNO_RETURN(ENOMEM, "\n"); // TODO
+        // TODO
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
     device_t *dev = &tty_dev->dev;
 
@@ -763,20 +764,20 @@ err_unreg_devs:
     return ret;
 }
 
-status_t tty_alloc_driver(unsigned int lines, unsigned long flags, tty_driver_t **out)
+status_t tty_alloc_driver(uint32_t lines, tty_driver_flag_t flags, tty_driver_t **out)
 {
     tty_driver_t *driver;
     status_t ret;
 
     if (!lines || (flags & TTY_DRIVER_UNNUMBERED_NODE && lines > 1))
     {
-        KERRNO_RETURN(EINVAL, "\n"); // TODO
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n"); // TODO
     }
 
     driver = kzmalloc(sizeof(tty_driver_t));
     if (!driver)
     {
-        KERRNO_RETURN(ENOMEM, "no more memory\n"); // TODO
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "no more memory\n");
     }
 
     driver->num = lines;
@@ -788,8 +789,8 @@ status_t tty_alloc_driver(unsigned int lines, unsigned long flags, tty_driver_t 
         driver->termios = kcalloc(lines, sizeof(termios_t));
         if (!driver->ttys || !driver->termios)
         {
-            KERRNO_NO_RETURN(ENOMEM, "");
-            ret = ENOMEM;
+            KERRNO_NO_RETURN(KERRNO_ALLOC_FAILED, "");
+            ret = KERRNO_ALLOC_FAILED;
             goto err_free_all;
         }
     }
@@ -799,7 +800,7 @@ status_t tty_alloc_driver(unsigned int lines, unsigned long flags, tty_driver_t 
         // driver->ports = kzalloc_objs(*driver->ports, lines);
         // if (!driver->ports)
         // {
-        //     err = -ENOMEM;
+        //     err = -KERRNO_ALLOC_FAILED;
         //     goto err_free_all;
         // }
     }
@@ -807,7 +808,7 @@ status_t tty_alloc_driver(unsigned int lines, unsigned long flags, tty_driver_t 
     // driver->cdevs = kzalloc_objs(*driver->cdevs, cdevs);
     // if (!driver->cdevs)
     // {
-    //     err = -ENOMEM;
+    //     err = -KERRNO_ALLOC_FAILED;
     //     goto err_free_all;
     // }
 
@@ -837,7 +838,7 @@ status_t tty_do_open(tty_struct_t *tty, vfs_node_t *out_file)
     }
     else
     {
-        KERRNO_RETURN(ENODEV, "\n"); // TODO
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n"); // TODO
     }
 
     return KERRNO_SUCCESS;

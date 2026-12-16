@@ -67,6 +67,7 @@
 #define KERRNO_LINK_LIMIT                        (KERRNO_POSIX_ERROR_BASE + ELOOP)        /* Link traversal limit was reached */
 #define KERRNO_BUSTED_PIPE                       (KERRNO_POSIX_ERROR_BASE + EPIPE)        /* Pipe has no readers */
 
+#define KERRNO_BUFFER_IS_EMPTY                   (KERRNO_POSIX_ERROR_BASE + ENOBUFS)      /* A buffer is empty */
 #define KERRNO_BUFFER_OVERFLOW                   (KERRNO_POSIX_ERROR_BASE + EOVERFLOW)    /* Buffer or value overflowed */
 #define KERRNO_TOO_MANY_ARGS                     (KERRNO_POSIX_ERROR_BASE + E2BIG)        /* Too many arguments */
 #define KERRNO_FILE_TOO_LARGE                    (KERRNO_POSIX_ERROR_BASE + EFBIG)        /* File is too large */
@@ -75,6 +76,7 @@
 
 #define KERRNO_CANCELED                          (KERRNO_POSIX_ERROR_BASE + ECANCELED)    /* Operation was canceled */
 #define KERRNO_ALREADY                           (KERRNO_POSIX_ERROR_BASE + EALREADY)     /* Operation is already in progress */
+#define KERRNO_IN_PROGRESS                       (KERRNO_POSIX_ERROR_BASE + EINPROGRESS)  /* Operation is in progress */
 
 #define KERRNO_MEDIA_ALREADY_CONNECTED           (KERRNO_POSIX_ERROR_BASE + EISCONN)      /* Media endpoints are already connected */
 #define KERRNO_MEDIA_NOT_CONNECTED               (KERRNO_POSIX_ERROR_BASE + ENOTCONN)     /* Media endpoints are not connected */
@@ -93,9 +95,9 @@
 #define KERRNO_NOT_INITIALIZED                   (KERRNO_GENERAL_ERROR_BASE + 15) /* Component has not been initialized */
 #define KERRNO_BAD_DATA                          (KERRNO_GENERAL_ERROR_BASE + 18) /* Data is malformed or invalid */
 #define KERRNO_ENTRY_IN_USE                      (KERRNO_GENERAL_ERROR_BASE + 19) /* entry is already in use */
-#define KERRNO_BUFFER_IS_EMPTY                   (KERRNO_GENERAL_ERROR_BASE + 20) /* A buffer is empty */
 #define KERRNO_IRQ_HANDLED                       (KERRNO_GENERAL_ERROR_BASE + 21) /* The irq was handled */
 #define KERRNO_IRQ_UNHANDLED                     (KERRNO_GENERAL_ERROR_BASE + 22) /* The irq was unhandled */
+#define KERRNO_FD_NO_EXIST                       (KERRNO_GENERAL_ERROR_BASE + 23) /* File or directory does not exist */
 
 /* Kernel Kit Errors */
 #define KERRNO_BAD_SEM_ID                        (KERRNO_OS_ERROR_BASE + 1)     /* Semaphore ID is invalid */
@@ -120,6 +122,9 @@
 
 #define KERRNO_DEBUGGER_ALREADY_INSTALLED        (KERRNO_OS_ERROR_BASE + 0x400) /* A debugger is already installed */
 #define KERRNO_DEBUG                             (KERRNO_OS_ERROR_BASE + 0x401) /* Only for debug builds */
+
+#define KERRNO_VOLUME_TOO_LONG                   (KERRNO_OS_ERROR_BASE + 0x410) /* Volume name is too long */
+#define KERRNO_PATH_TOO_LONG                     (KERRNO_OS_ERROR_BASE + 0x411) /* Path is too long */
 
 #define KERRNO_OUT_OF_MEMORY                     (KERRNO_OS_ERROR_BASE + 0x500) /* Out of memory */
 #define KERRNO_BAD_MEM_ALIGN                     (KERRNO_OS_ERROR_BASE + 0x501) /* Invalid address alignment */

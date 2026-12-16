@@ -27,6 +27,7 @@ status_t pmm_insert_resource(boot_params_t *params);
 ///
 /// @param[out] out_addr Physical address of the first allocated frame
 /// @return KERRNO_SUCCESS on successes or an kerrno number.
+/// @retval KERRNO_PHYS_ALLOC_FAILED If the allocation failed.
 status_t pmm_alloc_frame(paddr_t *out_addr);
 
 /// @brief Free a previously allocated physical frame.
@@ -54,6 +55,7 @@ status_t pmm_alloc_region(paddr_t start_phys, paddr_t end_phys, paddr_t *out_add
 /// @param[in] nframes
 /// @param[out] out_addr Physical address of the first allocated frame
 /// @return KERRNO_SUCCESS on successes or an kerrno number.
+/// @retval KERRNO_PHYS_ALLOC_FAILED If the allocation failed.
 status_t pmm_alloc_frame_at_size(size_t nframes, paddr_t *out_addr);
 
 /// @brief

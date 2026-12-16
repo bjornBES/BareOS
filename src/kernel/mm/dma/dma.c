@@ -53,7 +53,7 @@ status_t dma_allocate(size_t size, dma_t **out_dma)
     ret = pmm_alloc_frame_at_size(FRAME_COUNT(aligned_size), &addr); // allocates the biggest single frame
     if (ret)
     {
-        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "");
+        LOG_RETURN(ret);
     }
     dma_t *dma = dma_create();
     *out_dma = dma;

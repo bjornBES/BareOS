@@ -87,7 +87,7 @@ status_t parse_unicode_table_psf1(font_t *out, const uint8_t *tab, size_t len)
     font_unicode_map_t *m = kzmalloc(sizeof(font_unicode_map_t));
     if (!m)
     {
-        KERRNO_RETURN(ENOMEM, "\n");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n"); // TODO
     }
     m->cap = out->glyph_count;
     m->count = 0;

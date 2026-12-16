@@ -63,14 +63,15 @@ void mutex_unlock(mutex_t *m)
     {
         n = &THIS_NODE(m->owner);
     }
+    status_t ret = 0;
     m->owner = NULL;
     if (m->waiters.count != 0)
     {
-        n = list_pop_head(&m->waiters);
+        ret = list_pop_head(&m->waiters, &n);
     }
     spinlock_release(&m->lock);
     
-    if (n == (void *)-KERRNO_NOT_ALLOWED)
+    if (ret == KERRNO_NOT_ALLOWED)
     {
         return;
     }

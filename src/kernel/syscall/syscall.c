@@ -75,12 +75,21 @@ syscall_function_info_t syscall_table[] = {
 
 #define MODULE "SYSCALL"
 
+int syscall_get_errno(status_t state)
+{
+    if (state >= KERRNO_POSIX_ERROR_BASE && state < KERRNO_GENERAL_ERROR_BASE)
+    {
+        return KERRNO_TO_POSIX_ERROR(state - KERRNO_POSIX_ERROR_BASE);
+    }
+    return KERRNO_TO_POSIX_ERROR(ERANGE);
+}
+
 status_t syscall_get_handler(uint32_t sys_number, syscall_function_info_t **out_info)
 {
     // ENTER_FUNC("0x%x, %p", sys_number, out_info);
     if (sys_number >= SYSCALL_COUNT)
     {
-        KERRNO_RETURN(KERRNO_BAD_INDEX, "");
+        KERRNO_RETURN(KERRNO_SYSCALL_WAS_INVALID, "Invalid syscall number\n");
     }
     syscall_function_info_t *syscall_info = (syscall_function_info_t *)&syscall_table[sys_number];
     if (syscall_info->handler)
@@ -88,7 +97,7 @@ status_t syscall_get_handler(uint32_t sys_number, syscall_function_info_t **out_
         *out_info = syscall_info;
         return KERRNO_SUCCESS;
     }
-    KERRNO_RETURN(KERRNO_BAD_VALUE, "");
+    KERRNO_RETURN(KERRNO_SYSCALL_WAS_INVALID, "Invalid syscall number\n");
 }
 
 status_t syscall_handler_func(syscall_info_t *info, syscall_function_info_t *func_info, intptr_t *out_ret)
@@ -100,7 +109,7 @@ status_t syscall_handler_func(syscall_info_t *info, syscall_function_info_t *fun
     if (!func_info->pledge && pledge_check(func_info->pledge))
     {
         process_t *current = current_thread->proc;
-        KERRNO_RETURN(ENOSYS, "[%u]: pledge \"%s\", syscall %u", current->pid, pledge_get_missing(func_info->pledge), nr);
+        KERRNO_RETURN(KERRNO_SYSCALL_WAS_INVALID, "[%u]: pledge \"%s\", syscall %u", current->pid, pledge_get_missing(func_info->pledge), nr);
     }
 
     intptr_t ret_val = 0;
@@ -111,7 +120,7 @@ status_t syscall_handler_func(syscall_info_t *info, syscall_function_info_t *fun
     }
     else
     {
-        ret = ENOSYS;
+        ret = KERRNO_SYSCALL_WAS_INVALID;
     }
     // ivt_dump_frame(regs);
     // signal_try_deliver(current_t, info, regs);

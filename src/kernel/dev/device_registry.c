@@ -247,153 +247,6 @@ status_t device_register_id(device_t *dev, device_info_t *info)
     return KERRNO_SUCCESS;
 }
 
-/*
-status_t device_add(device_t *dev)
-{
-    device_lock(dev);
-
-    ENTER_FUNC("%p", dev);
-
-    status_t ret = 0;
-    uint32_t class_id;
-    ret = device_internal_assign_name(dev, &class_id);
-    KERRNO_CHECK_RETURN(ret);
-    if (ret != KERRNO_SUCCESS)
-    {
-        device_unlock(dev);
-        return ret;
-    }
-
-    // if (dev->id == (~0))
-    {
-        dev->devt.minor = device_id_get_id(dev);
-    }
-
-    trace_debug(MODULE, "dev->class @ %p", dev->class);
-    dev->devt.major = dev->class->type;
-    dev->devt.device = class_id;
-    // dev->devt.id = MKDEV_KERNEL(dev->class->type, 0, dev->id);
-
-    if (!dev->children.has_initialize)
-    {
-        list_initialize(&dev->children);
-    }
-
-    ret = device_internal_add(dev);
-    KERRNO_CHECK_RETURN(ret);
-    if (ret != KERRNO_SUCCESS)
-    {
-        device_unlock(dev);
-        return ret;
-    }
-    device_unlock(dev);
-
-    return KERRNO_SUCCESS;
-}
-
-status_t device_register_child(device_t *dev, device_t *parent)
-{
-    device_lock(dev);
-
-    ENTER_FUNC("%p, %p", dev, parent);
-
-    if (dev == NULL)
-    {
-        device_unlock(dev);
-        trace_crit(MODULE, "Device is null try again");
-        return -EINVAL;
-    }
-    if (parent == NULL)
-    {
-        device_unlock(dev);
-        trace_crit(MODULE, "Parent device is null");
-        return -EINVAL;
-    }
-    if (dev->class == NULL)
-    {
-        device_unlock(dev);
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "device '%s' doesn't have a class\n", dev->init_name);
-    }
-
-    if (parent->id == (~0))
-    {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "parent device '%s' has not been added\n", parent->init_name);
-    }
-
-    uint32_t class_id = 0;
-    status_t ret = 0;
-    ret = device_internal_assign_name(dev, &class_id);
-    KERRNO_CHECK_RETURN(ret);
-    if (ret != KERRNO_SUCCESS)
-    {
-        device_unlock(dev);
-        return ret;
-    }
-
-    dev->devt.major = dev->class->type;
-    dev->devt.minor = class_id + 1;
-    dev->devt.device = parent->devt.device;
-    dev->parent = parent;
-    // dev->devt.id = MKDEV_KERNEL(dev->class, dev->id, parent->children.count);
-
-    ret = ADD_THIS_TO_LIST(parent->children, dev);
-    KERRNO_CHECK_RETURN(ret);
-    if (ret != KERRNO_SUCCESS)
-    {
-        device_unlock(dev);
-        return ret;
-    }
-
-    ret = device_internal_add(dev);
-    KERRNO_CHECK_RETURN(ret);
-    if (ret != KERRNO_SUCCESS)
-    {
-        device_unlock(dev);
-        return ret;
-    }
-
-    device_unlock(dev);
-    return KERRNO_SUCCESS;
-}
-
-status_t device_register(device_t *dev)
-{
-    device_lock(dev);
-    ENTER_FUNC("%p", dev);
-    if (dev == NULL)
-    {
-        device_unlock(dev);
-        trace_crit(MODULE, "Device is null try again");
-        return -EINVAL;
-    }
-
-    dev->id = (~0);
-
-    trace_debug(MODULE, "dev->flags = 0x%x", dev->flags);
-
-    if (dev_no_driver(dev) == false)
-    {
-        if (dev->driver == NULL)
-        {
-            // dont assign a name yet bc dev->init_name could be null
-            // bc this comes from sources like the PCI bus or other busses where the name isn't known
-            // it is the drivers job to set dev->init_name and then call device_add
-            device_unlock(dev);
-            return bus_probe_device(dev);
-        }
-    }
-
-    if (dev->class == NULL)
-    {
-        device_unlock(dev);
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "device '%s' doesn't have a class\n", dev->init_name);
-    }
-
-    device_unlock(dev);
-
-    return device_add(dev);
-}
-*/
 status_t device_release(device_t *dev)
 {
     status_t ret = 0;
@@ -459,13 +312,13 @@ status_t device_kill(device_t *dev)
 {
     if (dev_offline(dev) == true)
     {
-        KERRNO_RETURN(EINPROGRESS, "\n");
+        KERRNO_RETURN(KERRNO_ALREADY, "\n");
     }
     dev_set_offline(dev);
     if (dev->dead)
     {
         UNLOCK();
-        KERRNO_RETURN(EINPROGRESS, "\n");
+        KERRNO_RETURN(KERRNO_ALREADY, "\n");
     }
     dev->dead = 1;
     return KERRNO_SUCCESS;
@@ -526,7 +379,12 @@ status_t device_unregister(device_t *dev)
     list_node_t *child = dev->children.head;
     while (dev->children.count > 0)
     {
-        child = list_pop_head(&dev->children);
+        ret = list_pop_head(&dev->children, &child);
+        if (ret)
+        {
+            UNLOCK();
+            LOG_RETURN(ret);
+        }
         device_t *child_dev = to_device_t(child);
         ret = device_unregister(child_dev);
         if (ret)

@@ -122,8 +122,7 @@ status_t hpet_set_oneshot(timer_source_t *dev, uint64_t ns, timer_callback_t cb)
     hpet_comparator_t *comp = hpet_alloc_comparator();
     if (!comp)
     {
-        trace_err(MODULE, "ENODEV");
-        return -ENODEV;
+        KERRNO_RETURN(KERRNO_DEV_NO_MEMORY, "No more free comparators\n");
     }
 
     comp->callback = cb;
@@ -143,7 +142,7 @@ status_t hpet_set_periodic(timer_source_t *dev, uint64_t ns, timer_callback_t cb
     hpet_comparator_t *comp = hpet_alloc_comparator();
     if (!comp)
     {
-        return -ENODEV;
+        KERRNO_RETURN(KERRNO_DEV_NO_MEMORY, "No more free comparators\n");
     }
 
     comp->callback = cb;

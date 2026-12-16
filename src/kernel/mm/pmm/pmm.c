@@ -371,7 +371,7 @@ status_t pmm_alloc_frame(paddr_t *out_addr)
         ret = main_info->allocator->ops.alloc(&main_info->allocator_info, 1, &phys);
         if (ret)
         {
-            LOG_RETURN(ret);
+            KERRNO_RETURN(KERRNO_PHYS_ALLOC_FAILED, "\n");
         }
         if (phys)
         {

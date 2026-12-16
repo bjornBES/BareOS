@@ -688,7 +688,7 @@ status_t vc_allocate(uint32_t currcons)
 
     if (currcons >= MAX_CONSOLES)
     {
-        KERRNO_RETURN(ENXIO, "\n");
+        KERRNO_RETURN(KERRNO_BAD_INDEX, "\n");
     }
 
     if (consoles[currcons].data)
@@ -699,7 +699,7 @@ status_t vc_allocate(uint32_t currcons)
     vc = kzmalloc(sizeof(vc_data_t));
     if (!vc)
     {
-        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "\n");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     consoles[currcons].data = vc;
@@ -722,8 +722,8 @@ status_t vc_allocate(uint32_t currcons)
     vc->vc_screenbuf = kzmalloc(vc->vc_screenbuf_cells * sizeof(vt_cell_t));
     if (!vc->vc_screenbuf)
     {
-        KERRNO_NO_RETURN(KERRNO_OUT_OF_MEMORY, "\n");
-        ret = KERRNO_OUT_OF_MEMORY;
+        KERRNO_NO_RETURN(KERRNO_ALLOC_FAILED, "\n");
+        ret = KERRNO_ALLOC_FAILED;
         goto err_free;
     }
 
@@ -789,7 +789,7 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
     //     if (!new_uniscr)
     //     {
     //         kfree(newscreen);
-    //         return -ENOMEM;
+    //         return -KERRNO_ALLOC_FAILED;
     //     }
     // }
 
@@ -1747,7 +1747,7 @@ status_t vt_console_setup(console_t *co, char *options)
 {
     if (co->index >= MAX_CONSOLES)
     {
-        KERRNO_RETURN(EINVAL, "co->index = %u >= %u\n", co->index, MAX_CONSOLES);
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "co->index = %u >= %u\n", co->index, MAX_CONSOLES);
     }
     return KERRNO_SUCCESS;
 }
@@ -1887,7 +1887,7 @@ INTERNAL int vc_do_bind_con_driver(const virt_con_ops_t *csw, int first, int las
     int i;
     int j = -1;
     int k = -1;
-    status_t ret = ENODEV;
+    status_t ret = KERRNO_DEV_ALREADY_EXISTS;
 
     WARN_LOCK_UNLOCKED();
 
@@ -1906,7 +1906,7 @@ INTERNAL int vc_do_bind_con_driver(const virt_con_ops_t *csw, int first, int las
 
     if (ret)
     {
-        return ret;
+        LOG_RETURN(ret);
     }
 
     if (!(con_driver->flag & CON_DRIVER_FLAG_INIT))
@@ -1994,13 +1994,13 @@ INTERNAL status_t vc_do_register_con_driver(const virt_con_ops_t *con, uint32_t 
         /* already registered */
         if (con_driver->con == con)
         {
-            KERRNO_RETURN(EBUSY, "console is already registered\n");
+            KERRNO_RETURN(KERRNO_DEV_ALREADY_EXISTS, "console is already registered\n");
         }
     }
 
     const char *desc = con->con_name;
 
-    status_t ret = EINVAL;
+    status_t ret = KERRNO_DEV_ALREADY_EXISTS;
 
     for (int i = 0; i < MAX_CONSOLE_DRIVER; i++)
     {
@@ -2060,11 +2060,11 @@ status_t vc_take_over_console(const virt_con_ops_t *con, uint32_t first, uint32_
     ENTER_FUNC("%p, %u, %u, %s", con, first, last, is_default BOOL_TO_STRING);
     LOCK();
     status_t ret = vc_do_register_con_driver(con, first, last);
-    KERRNO_CHECK_RETURN(ret);
-    if (ret == EBUSY)
+    if (ret == KERRNO_DEV_ALREADY_EXISTS)
     {
         ret = KERRNO_SUCCESS;
     }
+    KERRNO_CHECK_RETURN(ret);
 
     if (ret == KERRNO_SUCCESS)
     {

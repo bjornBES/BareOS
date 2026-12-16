@@ -28,14 +28,14 @@ status_t vfs_user_write(intptr_t *out_val, fd_t fd, void *buf, size_t size)
     fd_entry_t *entry = proc->fd_table.entries[fd];
     if (!entry)
     {
-        KERRNO_RETURN(EEXIST, "FD doesn't exist");
+        KERRNO_RETURN(KERRNO_FD_NO_EXIST, "FD doesn't exist\n");
     }
     
     ssize_t byte_wrote = 0;
     status_t ret = vfs_write(entry->node, buf, entry->offset, size, &byte_wrote);
     if (ret == KERRNO_BAD_VALUE)
     {
-        KERRNO_RETURN(EINVAL, "");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     *((ssize_t *)out_val) = byte_wrote;

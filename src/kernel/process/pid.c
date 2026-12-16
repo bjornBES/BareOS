@@ -143,7 +143,7 @@ status_t pid_allocate(process_t *proc)
     if (pid < 0)
     {
         pid_block_unlock(current_block);
-        KERRNO_RETURN(EAGAIN, "PID block is exhausted\n");
+        KERRNO_RETURN(KERRNO_DEVICE_FULL, "PID block is exhausted\n");
     }
     
     pid_block_unlock(current_block);

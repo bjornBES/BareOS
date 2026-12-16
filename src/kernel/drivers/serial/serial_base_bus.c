@@ -100,7 +100,7 @@ INTERNAL status_t serial_base_device_init(uart_port_t *port, device_t *dev, devi
         return device_set_name(dev, "%s:%d.%d", dev_name(port->dev), ctrl_id, port_id);
     }
 
-    KERRNO_RETURN(EINVAL, "\n");
+    KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
 }
 
 status_t serial_base_ctrl_release(device_t *dev)

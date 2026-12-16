@@ -16,10 +16,10 @@
 
 #define ADD_THIS_TO_LIST(list, n) list_push_tail(&(list), &(n)->LIST_ENTRY_NAME);
 
-void list_initialize(list_t *list);
+status_t list_initialize(list_t *list);
 status_t list_push_head(list_t *list, list_node_t *node);
 status_t list_push_tail(list_t *list, list_node_t *node);
-list_node_t *list_pop_head(list_t *list);
-list_node_t *list_pop_tail(list_t *list);
+status_t list_pop_head(list_t *list, list_node_t **out);
+status_t list_pop_tail(list_t *list, list_node_t **out);
 status_t list_remove(list_t *list, list_node_t *node);
 bool list_is_empty(list_t *list);

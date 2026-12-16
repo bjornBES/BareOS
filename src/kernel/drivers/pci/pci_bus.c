@@ -121,7 +121,7 @@ INTERNAL status_t __pci_device_probe(pci_driver_t *pci_drv, pci_device_t *pci_de
         {
             return pci_call_probe(pci_drv, pci_dev, pci_id);
         }
-        KERRNO_RETURN(ENODEV, "devices id is not in driver's %s id table\n", pci_drv->name);
+        KERRNO_RETURN(KERRNO_DEVICE_NOT_EXIST, "devices id is not in driver's %s id table\n", pci_drv->name);
     }
     KERRNO_RETURN(KERRNO_NOT_ALLOWED, "driver %s doesn't have the probe function defined\n", pci_drv->name);
 }

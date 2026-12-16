@@ -44,8 +44,9 @@ thread_t *mlfq_steal_one(void *runq_data)
     // steal from the lowest-priority non-empty bucket first — least disruptive to give away
     for (int b = 0; b < MLFQ_NUM_BUCKETS; b++)
     {
-        list_node_t *n = list_pop_tail(&q->queues[b]);
-        if (n)
+        list_node_t *n;
+        status_t ret = list_pop_tail(&q->queues[b], &n);
+        if (!ret)
         {
             q->count--;
             thread_t *t = to_thread(n);
@@ -124,8 +125,9 @@ thread_t *mlfq_pick_next(void *runq_data)
         // trace_debug(MODULE, "&q->queues[%u] = %p", b, &q->queues[b]);
         if (q->queues[b].count > 0)
         {
-            list_node_t *n = list_pop_head(&q->queues[b]);
-            if (n)
+            list_node_t *n;
+            status_t ret = list_pop_head(&q->queues[b], &n);
+            if (!ret)
             {
                 q->count--;
                 thread_t *t = to_thread(n);

@@ -809,7 +809,7 @@ INTERNAL bool copy_from_read_buf(const tty_struct_t *tty, n_tty_data_t *ldata, u
         KERRNO_CHECK_RETURN(ret);
         if (ret)
         {
-            if (ret == ENOBUFS)
+            if (ret == KERRNO_BUFFER_IS_EMPTY)
             {
                 break;
             }
@@ -892,7 +892,7 @@ INTERNAL bool canon_copy_from_read_buf(const tty_struct_t *tty, n_tty_data_t *ld
         // trace_debug(MODULE, "from = 0x%x", from);
         if (ret)
         {
-            if (ret == ENOBUFS)
+            if (ret == KERRNO_BUFFER_IS_EMPTY)
             {
                 break;
             }
@@ -947,7 +947,7 @@ INTERNAL status_t n_tty_wait_for_input(tty_struct_t *tty, n_tty_data_t *ldata, v
     ENTER_FUNC("%p, %p, %p, %p, %p", tty, ldata, file, wait, timeout);
     // if (TEST_BIT(TTY_OTHER_CLOSED, &tty->flags))
     // {
-    //     return -EIO;
+    //     return -KERRNO_IO_ERROR;
     // }
     // if (tty_hung_up_p(file))
     // {
@@ -963,7 +963,7 @@ INTERNAL status_t n_tty_wait_for_input(tty_struct_t *tty, n_tty_data_t *ldata, v
     // }
     // if (tty_io_nonblock(tty, file))
     // {
-    //     return -EAGAIN;
+    //     return -KERRNO_WOULD_BLOCK;
     // }
     // if (signal_pending(current))
     // {
@@ -988,7 +988,7 @@ status_t n_tty_open(tty_struct_t *tty)
     ldata = kzmalloc(sizeof(n_tty_data_t));
     if (!ldata)
     {
-        KERRNO_RETURN(ENOMEM, "\n");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     mutex_init(&ldata->atomic_read_lock);
@@ -1136,7 +1136,7 @@ status_t n_tty_write(tty_struct_t *tty, vfs_node_t *file, const uint8_t *buf, si
                 // trace_debug(MODULE, "num = %u", num);
                 if (num < 0)
                 {
-                    if (num == EAGAIN)
+                    if (num == KERRNO_WOULD_BLOCK)
                     {
                         break;
                     }

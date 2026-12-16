@@ -67,7 +67,8 @@ status_t mount_create(volume_t *vol, const char *path, uint32_t flags, mountpoin
     mountpoint_t *mnt = kzmalloc(sizeof(mountpoint_t));
     if (mnt == NULL)
     {
-        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "Out of memory\n");
+        // TODO: cleanup
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     strncpy(mnt->path, mount_path, sizeof(mnt->path) - 1);

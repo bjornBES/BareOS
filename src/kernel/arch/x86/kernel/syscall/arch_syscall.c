@@ -60,11 +60,11 @@ typedef struct syscall_frame
 status_t syscall_arch_handler(intr_frame_t *regs)
 {
     syscall_function_info_t *func_info;
-    if (syscall_get_handler(regs->ax, &func_info))
+    status_t ret = syscall_get_handler(regs->ax, &func_info);
+    if (ret)
     {
-        trace_crit(MODULE, "Unhandled System call %d\n", regs->ax);
-        regs->ax = (reg_t)KERRNO_TO_POSIX_ERROR(ENOSYS);
-        KERRNO_RETURN(ENOSYS, "Unhandled System call %d\n", regs->ax);
+        regs->r12 = syscall_get_errno(KERRNO_SYSCALL_WAS_INVALID);
+        KERRNO_RETURN(KERRNO_SYSCALL_WAS_INVALID, "Unhandled System call %d\n", regs->ax);
     }
     syscall_info_t info;
     if (func_info->abi == ABI_SYSV64)
@@ -87,21 +87,20 @@ status_t syscall_arch_handler(intr_frame_t *regs)
 
     info.regs = regs;
     intptr_t ret_val;
-    status_t ret;
     ret = syscall_handler_func(&info, func_info, &ret_val);
-    if (ret == ENOSYS)
+    if (ret == KERRNO_SYSCALL_WAS_INVALID)
     {
         trace_crit(MODULE, "Unhandled System call %d\n", info.sys_number);
         trace_crit(MODULE, "arg1=%x  arg2=%x  arg3=%x  arg4=%x  arg5=%x  arg6=%x\n", info.args[0], info.args[1], info.args[2], info.args[3], info.args[4], info.args[5]);
-        regs->ax = KERRNO_TO_POSIX_ERROR(ENOSYS);
-        KERRNO_RETURN(ENOSYS, "Unhandled System call\n", 0);
+        regs->r12 = syscall_get_errno(KERRNO_SYSCALL_WAS_INVALID);
+        KERRNO_RETURN(KERRNO_SYSCALL_WAS_INVALID, "Unhandled System call\n");
     }
     if (func_info->call_dose_return)
     {
         regs->ax = ret_val;
         if (ret)
         {
-            regs->ax = KERRNO_TO_POSIX_ERROR(ret);
+            regs->r12 = syscall_get_errno(ret);
         }
     }
     else

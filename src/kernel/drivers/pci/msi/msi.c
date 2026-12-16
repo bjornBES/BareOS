@@ -116,7 +116,7 @@ int pci_msi_vec_count(pci_device_t *pci_dev)
 
     if (!pci_dev->msi_cap)
     {
-        return -EINVAL;
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     msi_pci_read16(pci_dev, PCI_MSI_FLAGS, &msgctl);

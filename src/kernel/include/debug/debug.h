@@ -77,7 +77,7 @@ static status_t debug_write_func_enter()
 #define ENTER_FUNC(args, ...)         debug_write_func_enter(__FILE__, __FUNCTION__, __LINE__, MODULE ": %s(" args ")\n", __FUNCTION__, ##__VA_ARGS__);
 
 #define FUNC_NOT_IMPLEMENTED()                                       \
-    KERRNO_NO_RETURN(ENOSYS, "%s is not implemented\n", __FUNCTION__); \
+    KERRNO_NO_RETURN(KERRNO_DONT_DO_THAT, "%s is not implemented\n", __FUNCTION__); \
     KERNEL_PANIC(MODULE, "%s is not implemented\n", __FUNCTION__);
 
 /// @brief this is called if the fix is quick and dirty or if a fix isn't there yet.

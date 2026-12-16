@@ -65,7 +65,7 @@ status_t ringbuf_read(ringbuf_t *ring_buffer, void *buf, size_t *size_out)
         {
             *size_out = 0;
         }
-        KERRNO_RETURN(ENOBUFS, "buffer is, empty\n"); // TODO
+        KERRNO_RETURN(KERRNO_BUFFER_IS_EMPTY, "buffer is, empty\n");
     }
 
     ringbuf_read_one(ring_buffer, buf, size_out);
@@ -88,7 +88,7 @@ status_t ringbuf_write(ringbuf_t *ring_buffer, void *buf)
 
     if (ring_buffer->read_ptr == (ring_buffer->write_ptr + 1))
     {
-        KERRNO_RETURN(ENOBUFS, "buffer full, drop\n"); // TODO
+        KERRNO_RETURN(KERRNO_BUFFER_OVERFLOW, "buffer full, drop\n");
     }
 
     off_t write_offset = ring_buffer->write_ptr * ring_buffer->object_size;
@@ -107,7 +107,7 @@ status_t ringbuf_erase(ringbuf_t *ring_buffer)
 
     if (ring_buffer->read_ptr == ring_buffer->write_ptr)
     {
-        KERRNO_RETURN(ENOBUFS, "buffer full, drop\n"); // TODO
+        KERRNO_RETURN(KERRNO_BUFFER_OVERFLOW, "buffer full, drop\n");
     }
     ring_buffer->write_ptr--;
 

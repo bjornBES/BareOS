@@ -163,7 +163,7 @@ __init INTERNAL status_t register_earlycon(char *buf, const earlycon_id_t *match
     }
     if (!early_console_dev.con->con_write)
     {
-        KERRNO_RETURN_NO_PRINT(ENODEV, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_VALUE, "");
     }
     console_register(early_console_dev.con);
 

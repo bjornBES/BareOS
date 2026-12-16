@@ -69,7 +69,7 @@ status_t double_fault(intr_frame_t *regs)
     trace_err("double", "double fault\n");
 
     FUNC_NOT_IMPLEMENTED();
-    return ENOSYS;
+    return KERRNO_DONT_DO_THAT;
 }
 
 status_t general_protection_fault(intr_frame_t *frame)
@@ -96,7 +96,7 @@ status_t general_protection_fault(intr_frame_t *frame)
     KERNEL_PANIC("GPF", "KERNEL GOT a GPF from %u ss\n", frame->error);
 
     FUNC_NOT_IMPLEMENTED();
-    return ENOSYS;
+    return KERRNO_DONT_DO_THAT;
 }
 
 status_t segment_not_present(intr_frame_t *frame)
@@ -123,7 +123,7 @@ status_t segment_not_present(intr_frame_t *frame)
     KERNEL_PANIC("SNP", "KERNEL GOT a SNP from %u ss\n", frame->error);
 
     FUNC_NOT_IMPLEMENTED();
-    return ENOSYS;
+    return KERRNO_DONT_DO_THAT;
 }
 
 uint8_t PF_times = 0;
@@ -140,7 +140,7 @@ status_t page_fault(intr_frame_t *regs)
 
     KERNEL_PANIC("PF", "KERNEL GOT a PF at %p\n", cr2);
     FUNC_NOT_IMPLEMENTED();
-    return ENOSYS;
+    return KERRNO_DONT_DO_THAT;
 }
 
 static resource_t x86_exceptions = {

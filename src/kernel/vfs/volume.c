@@ -36,7 +36,7 @@ status_t vfs_volume_init()
     volume_registry = kmalloc(sizeof(list_t));
     if (volume_registry == NULL)
     {
-        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "kmalloc returned null\n");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
     list_initialize(volume_registry);
     status_t ret = hash_map_create(&volume_hash, CONFIG_INITIAL_FS_SIZE);

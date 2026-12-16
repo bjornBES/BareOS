@@ -32,7 +32,7 @@ vaddr_t heap_begin = 0;
 uint64_t memory_used = 0;
 size_t heap_size;
 
-status_t alloc_new_page()
+INTERNAL status_t alloc_new_page()
 {
 	// ENTER_FUNC("", 0);
     paddr_t phys;
@@ -41,19 +41,17 @@ status_t alloc_new_page()
 	{
 		LOG_RETURN(ret);
 	}
+
 	vaddr_t virt = heap_end;  // next virtual page after current end
-	// mmu_arch_enable_prints();
     size_t size_mapped;
 	ret = mmu_arch_map_page(&kernel_page, virt, phys, kernel_data_flags, &size_mapped);
-	// mmu_arch_disable_prints();
 	if (ret)
 	{
+		pmm_free_frame(phys);
 		LOG_RETURN(ret);
 	}
-	// trace_debug(MODULE, "mapped %p..%p for %u page(s)", virt, phys, PAGE_COUNT(size_mapped));
 	
     heap_size++;
-	// trace_info(MODULE, "%p + (%u * %x) = %p", heap_begin, heap_size, size_mapped, heap_begin + (heap_size * size_mapped));
     heap_end = heap_begin + (heap_size * size_mapped);
 	memset((void*)virt, 0, size_mapped);
 	return KERRNO_SUCCESS;
@@ -174,7 +172,7 @@ INTERNAL_INLINE status_t allocator_malloc(size_t size, void **ret)
 		{
 			if (alloc_new_page())
 			{
-				KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "Out of memory\n");
+				KERRNO_RETURN(KERRNO_ALLOC_FAILED, "Allocation failed\n");
 			}
 		}
 	}
@@ -185,7 +183,7 @@ INTERNAL_INLINE status_t allocator_malloc(size_t size, void **ret)
 		{
 			if (alloc_new_page())
 			{
-				KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "Out of memory\n");
+				KERRNO_RETURN(KERRNO_ALLOC_FAILED, "Allocation failed\n");
 			}
 		}
 		// KERNEL_PANIC(MODULE, "Cannot allocate %d bytes! Out of memory.", size);

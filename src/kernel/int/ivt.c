@@ -53,7 +53,7 @@ status_t ivt_handler(interrupt_vector_t vector, intr_frame_t *frame)
         }
         else
         {
-            KERRNO_RETURN(ENOSYS, "Handler returned a non 0 value\n");
+            LOG_RETURN(result);
         }
     }
     else

@@ -54,7 +54,7 @@ status_t dentry_alloc(const char *name, inode_t *inode, dentry_t *parent, dentry
     dentry_t *d = kzmalloc(sizeof(dentry_t));
     if (d == NULL)
     {
-        return KERRNO_OUT_OF_MEMORY;
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     strncpy(d->name, name, CONFIG_MAX_PATH_LENGTH - 1);

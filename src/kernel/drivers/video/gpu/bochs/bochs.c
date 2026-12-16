@@ -284,7 +284,7 @@ status_t bochs_set_mode(display_device_t *display_dev, const display_mode_t *mod
 
     if (mode->mode_x_res * mode->mode_y_res * framebuffer->bpp == 0)
     {
-        KERRNO_RETURN_NO_PRINT(EINVAL, "\n");
+        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_ARGUMENT, "\n");
     }
 
     if ((uint32_64_t)mode->mode_x_res * (uint32_64_t)mode->mode_y_res * (uint32_64_t)framebuffer->bpp / 8 > b->fb_size)
@@ -293,7 +293,7 @@ status_t bochs_set_mode(display_device_t *display_dev, const display_mode_t *mod
         log_debug(MODULE, "mode->mode_y_res = 0x%x", mode->mode_y_res);
         log_debug(MODULE, "framebuffer->bpp = 0x%x", framebuffer->bpp);
         log_debug(MODULE, "b->fb_size = 0x%x", b->fb_size);
-        KERRNO_RETURN(EINVAL, "\n");
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
     }
 
     bochs_dispi_write(b, VBE_DISPI_INDEX_ENABLE, 0);
@@ -346,7 +346,7 @@ status_t bochs_check_mode(display_device_t *display_dev, const display_mode_t *m
     bochs_device_t *b = display_dev->priv;
     if (mode->mode_x_res * mode->mode_y_res * display_dev->frame_buffer.bpp / 8 > b->fb_size)
     {
-        KERRNO_RETURN(EINVAL, "\n");
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
     }
     return KERRNO_SUCCESS;
 }
@@ -421,7 +421,7 @@ status_t bochs_pci_probe(pci_device_t *pci_dev, pci_device_id_t *ent)
     size_t mem = bochs_dispi_read(bochs_dev, VBE_DISPI_INDEX_VIDEO_MEMORY_64K) * 64 * 1024;
     if ((id & 0xFFF0) != VBE_DISPI_ID0)
     {
-        KERRNO_RETURN(ENODEV, "\n");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     if (mem != memory_bar.size)
