@@ -9,6 +9,7 @@
  */
 
 #include "sched/sched.h"
+#include "sched/sched_console.h"
 #include "sched/sched_algorithm.h"
 
 #include "thread/thread.h"
@@ -120,8 +121,8 @@ void scheduler_tick(void *_)
     // uint64_t next = SCHEDULER_TICK_NS;
     // timer_set_oneshot(next, scheduler_tick);
 
-    // trace_debug(MODULE, "scheduler_tick THISCPU @ %p, time = %u current_thread->state = %u", THISCPU(), current_thread->timeslice, current_thread->state);
-    // trace_debug(MODULE, "total_threads = %u", total_threads);
+    // sched_log_debug(MODULE, "scheduler_tick THISCPU @ %p, time = %u current_thread->state = %u", THISCPU(), current_thread->timeslice, current_thread->state);
+    // sched_log_debug(MODULE, "total_threads = %u", total_threads);
     if (current_thread->state == THREAD_RUNNING)
     {
         if (current_thread->timeslice == 0 || current_thread->priority != level_before)
@@ -170,13 +171,13 @@ INTERNAL_INLINE thread_t *sched_next()
     if (thread != NULL)
     {
         total_threads--;
-        // trace_debug(MODULE, "thread from cpu %u", entry_me->logical_id);
+        // sched_log_debug(MODULE, "thread from cpu %u", entry_me->logical_id);
         // sched_print_thread_info(thread);
         spinlock_release(&entry_me->local_runq_lock);
         return thread;
     }
     spinlock_release(&entry_me->local_runq_lock);
-    // trace_debug(MODULE, "next");
+    // sched_log_debug(MODULE, "next");
 
     // 2. global queue
     spinlock_acquire(&sched_runq.lock);
@@ -189,7 +190,7 @@ INTERNAL_INLINE thread_t *sched_next()
         return thread;
     }
     spinlock_release(&sched_runq.lock);
-    // trace_debug(MODULE, "next");
+    // sched_log_debug(MODULE, "next");
 
     cpu_entry_t *other = pick_steal_victim(entry_me);
     if (other != NULL)
@@ -211,15 +212,14 @@ INTERNAL_INLINE thread_t *sched_next()
         }
     }
 
-    // trace_debug(MODULE, "NULL");
+    // sched_log_debug(MODULE, "NULL");
     // sched_thread_info();
     return entry_me->idle; // caller goes idle (hlt)
 }
 
 INTERNAL NORETURN void schedule_switch(thread_t *next, intr_frame_t *frame)
 {
-    ENTER_FUNC("%p", next);
-    // trace_debug(MODULE, "current_thread = %p", current_thread);
+    // sched_log_debug(MODULE, "current_thread = %p", current_thread);
     current_thread = next;
     current_thread->state = THREAD_RUNNING;
     current_thread->timeslice = current_thread->timeslice_reset;
@@ -229,25 +229,25 @@ INTERNAL NORETURN void schedule_switch(thread_t *next, intr_frame_t *frame)
         THIS_CPU_ENTRY()->current_proc = current_thread->proc;
     }
 
-    // trace_debug(MODULE, "here4");
+    // sched_log_debug(MODULE, "here4");
     // spinlock_release(&schedule_lock);
     // vaddr_t stack_pointer = ctx_arch_get_sp(&current_thread->ctx);
     // page_table_t table;
     // mmu_arch_current_table(&table);
-    // trace_debug(MODULE, "here5");
+    // sched_log_debug(MODULE, "here5");
 
     cpu_arch_set_kernel_stack(cpu_arch_get_current(), (vaddr_t)current_thread->kstack);
     if (!current_thread->is_idle_thread)
     {
-        trace_debug(MODULE, "switching to tid %u %p", current_thread->tid, current_thread->kstack);
-        frame_arch_dump_frame(current_thread->ctx.regs);
+        sched_log_debug(MODULE, "switching to tid %u %p\n", current_thread->tid, current_thread->kstack);
+        // frame_arch_dump_frame(current_thread->ctx.regs);
         // frame_arch_dump_frame((intr_frame_t *)current_thread->ctx.sp);
     }
     
     context_arch_switch(current_thread->ctx.sp);
 
-    trace_debug(MODULE, "something is wrong");
-    KERNEL_PANIC(MODULE, "something is wrong");
+    sched_log_debug(MODULE, "something is wrong\n");
+    KERNEL_PANIC(MODULE, "something is wrong\n");
 
     // loop
     for (;;);
@@ -292,7 +292,7 @@ status_t schedule(intr_frame_t *regs)
 
     if (entry->current)
     {
-        // trace_debug(MODULE, "current_thread->state = %u", current_thread->state);
+        // sched_log_debug(MODULE, "current_thread->state = %u", current_thread->state);
         current_thread->last_cpu = entry;
         if (current_thread->is_idle_thread)
         {
@@ -320,11 +320,11 @@ status_t schedule(intr_frame_t *regs)
         }
         else
         {
-            trace_crit(MODULE, "don't know what to do with %u", current_thread->tid);
+            sched_log_critical(MODULE, "don't know what to do with %u\n", current_thread->tid);
             // sched_print_thread_info(current_thread);
         }
     }
-    // trace_debug(MODULE, "finding next now");
+    // sched_log_debug(MODULE, "finding next now");
     // if (cpu->current == NULL)
     // {
     //     irq_eoi(0);
@@ -335,13 +335,13 @@ try_again:
     thread_t *next = sched_next();
     if (!next->is_idle_thread)
     {
-        // trace_debug(MODULE, "next = %p tid = %u", next, next->tid);
+        // sched_log_debug(MODULE, "next = %p tid = %u", next, next->tid);
         // irq_arch_disable();
     }
     // sched_print_thread_info(next);
     if (next == NULL)
     {
-        KERNEL_PANIC(MODULE, "sched next gave a NULL thread");
+        KERNEL_PANIC(MODULE, "sched next gave a NULL thread\n");
     }
     if (next->state == THREAD_REMAINS)
     {
@@ -359,7 +359,7 @@ try_again:
     }
     if (next->state != THREAD_READY)
     {
-        trace_debug(MODULE, "thread not ready");
+        sched_log_debug(MODULE, "thread not ready\n");
         // goto try_again;
     }
 
@@ -374,7 +374,7 @@ try_again:
         } */
     if (current_thread && current_thread->state == THREAD_REMAINS)
     {
-        // trace_debug(MODULE, "thread (%u) is gonna die soon", current_thread->tid);
+        // sched_log_debug(MODULE, "thread (%u) is gonna die soon", current_thread->tid);
         sched_add(current_thread);
     }
 
@@ -388,9 +388,9 @@ try_again:
 
     if (current_thread != NULL)
     {
-        // trace_debug(MODULE, "current_thread = %p", current_thread);
-        // trace_debug(MODULE, "current_thread->proc = %p", current_thread->proc);
-        // trace_debug(MODULE, "next->proc = %p", next->proc);
+        // sched_log_debug(MODULE, "current_thread = %p", current_thread);
+        // sched_log_debug(MODULE, "current_thread->proc = %p", current_thread->proc);
+        // sched_log_debug(MODULE, "next->proc = %p", next->proc);
         if (next->proc != current_thread->proc)
         {
             if (next->tid == 0 || next->proc == NULL)
@@ -400,13 +400,13 @@ try_again:
             }
             else
             {
-                // trace_debug(MODULE, "next->proc->pid = %u", next->proc->pid);
-                // trace_debug(MODULE, "next->proc->vma = %p", next->proc->vma);
+                // sched_log_debug(MODULE, "next->proc->pid = %u", next->proc->pid);
+                // sched_log_debug(MODULE, "next->proc->vma = %p", next->proc->vma);
                 // fprintf(VFS_FD_STDOUT, "switch to process %u", next->proc->pid);
                 mmu_arch_copy_from_kernel(next->proc->vma->page_directory);
                 mmu_arch_load_table(next->proc->vma->page_directory);
             }
-            // trace_debug(MODULE, "here3");
+            // sched_log_debug(MODULE, "here3");
         }
         current_thread->last_cpu = entry;
     }
@@ -421,7 +421,7 @@ INTERNAL ALWAYS_INLINE void sched_algorithm_enqueue(sched_class_t *class, void *
     if (t->in_queue)
     {
         total_threads--;
-        trace_warn(MODULE, "thread %u is already in queue", t->tid);
+        sched_log_warning(MODULE, "thread %u is already in queue\n", t->tid);
         return;
     }
     class->ops.enqueue(runq_data, t);
@@ -430,12 +430,12 @@ INTERNAL ALWAYS_INLINE void sched_algorithm_enqueue(sched_class_t *class, void *
 status_t sched_add(thread_t *t)
 {
     // ENTER_FUNC("%p", t);
-    // trace_debug(MODULE, "adding thread %u/%p", t->tid, t);
-    // trace_debug(MODULE, "total_threads = %u", total_threads);
-    // trace_debug(MODULE, "in_queue = %u", t->in_queue);
+    // sched_log_debug(MODULE, "adding thread %u/%p", t->tid, t);
+    // sched_log_debug(MODULE, "total_threads = %u", total_threads);
+    // sched_log_debug(MODULE, "in_queue = %u", t->in_queue);
     if (t->is_idle_thread)
     {
-        // trace_debug(MODULE, "ignore %u", t->tid);
+        // sched_log_debug(MODULE, "ignore %u", t->tid);
         return 1;
     }
 
@@ -468,7 +468,7 @@ status_t sched_add(thread_t *t)
 
     if (entry_target)
     {
-        // trace_debug(MODULE, "in cpu %u", entry_target->arch_id);
+        // sched_log_debug(MODULE, "in cpu %u", entry_target->arch_id);
         spinlock_acquire(&entry_target->local_runq_lock);
         sched_algorithm_enqueue(entry_target->sched_class, entry_target->runq_data, t);
         // list_push_tail(&entry_target->local_runq, &t->node);
@@ -486,7 +486,7 @@ status_t sched_add(thread_t *t)
     }
     else
     {
-        // trace_debug(MODULE, "in global");
+        // sched_log_debug(MODULE, "in global");
         spinlock_acquire(&sched_runq.lock);
         sched_algorithm_enqueue(sched_runq.sched_class, sched_runq.threads, t);
         total_threads++;
@@ -494,7 +494,7 @@ status_t sched_add(thread_t *t)
         // sched_runq.count++;
         spinlock_release(&sched_runq.lock);
     }
-    // trace_debug(MODULE, "total_threads = %u", total_threads);
+    // sched_log_debug(MODULE, "total_threads = %u", total_threads);
     return KERRNO_SUCCESS;
 }
 
@@ -549,12 +549,12 @@ status_t sched_yield()
 
 NORETURN void sched_thread_exit(uintptr_t ret)
 {
-    trace_debug(MODULE, "marking t%u as dead", current_thread->tid);
+    sched_log_debug(MODULE, "marking t%u as dead\n", current_thread->tid);
     current_thread->return_value = ret;
     current_thread->state = THREAD_REMAINS;
     schedule(NULL); // never returns
 
-    KERNEL_PANIC(MODULE, "thread didn't get scheduled again");
+    KERNEL_PANIC(MODULE, "thread didn't get scheduled again\n");
     while (true)
     {
         ;
@@ -567,8 +567,8 @@ status_t sched_init(thread_t *main_thread)
     int active_sched_index = 0;
     if (sched_algorithm_get_algorithm(algorithms_table, &active_sched_index) != KERRNO_SUCCESS)
     {
-        KERRNO_NO_RETURN(KERRNO_NOT_ALLOWED, "Can't get an algorithm for the scheduler");
-        KERNEL_PANIC(MODULE, "Can't get an algorithm");
+        KERRNO_NO_RETURN(KERRNO_NOT_ALLOWED, "Can't get an algorithm for the scheduler\n");
+        KERNEL_PANIC(MODULE, "Can't get an algorithm\n");
     }
     active_sched_class = &algorithms_table[active_sched_index];
     sched_runq.sched_class = (sched_class_t *)active_sched_class;
@@ -577,7 +577,7 @@ status_t sched_init(thread_t *main_thread)
     list_initialize(&sleep_queue.threads);
 
     memcpy(main_thread->name, "MAIN\0", 4);
-    trace_info(MODULE, "setting T%u (%s) as the main thread", main_thread->tid, main_thread->name);
+    sched_log_info(MODULE, "setting T%u (%s) as the main thread\n", main_thread->tid, main_thread->name);
 
     thread_set_priority(main_thread, PRIORITY_LOW);
 
@@ -587,7 +587,7 @@ status_t sched_init(thread_t *main_thread)
     main_thread->is_main_thread = true;
 
     ivt_set_handler(SCHED_SCHEDULE, schedule);
-    // trace_debug(MODULE, "here 0");
+    // sched_log_debug(MODULE, "here 0");
     periodic_function_args_t *args = kmalloc(sizeof(periodic_function_args_t));
     for (size_t i = cpu_get_count(); i != -1; i--)
     {
@@ -598,16 +598,16 @@ status_t sched_init(thread_t *main_thread)
         }
         cpu_t *other_cpu = entry->cpu;
         entry->disable = 1;
-        trace_debug(MODULE, "here 1 cpu = %p", other_cpu);
-        trace_debug(MODULE, "here 2 args = %p", args);
+        sched_log_debug(MODULE, "here 1 cpu = %p\n", other_cpu);
+        sched_log_debug(MODULE, "here 2 args = %p\n", args);
         args->cb = scheduler_tick;
         args->source = other_cpu->cpu_timer_dev;
         args->ns = SCHEDULER_TICK_NS;
-        trace_debug(MODULE, "set periodic on cpu %u", entry->logical_id);
+        sched_log_debug(MODULE, "set periodic on cpu %u\n", entry->logical_id);
         if (other_cpu == cpu)
         {
-            // trace_info(MODULE, "cpu->cpu_timer_dev = %p", cpu->cpu_timer_dev);
-            // trace_info(MODULE, "cpu->cpu_timer_dev->arm_oneshot = %p", cpu->cpu_timer_dev->arm_oneshot);
+            // sched_log_info(MODULE, "cpu->cpu_timer_dev = %p", cpu->cpu_timer_dev);
+            // sched_log_info(MODULE, "cpu->cpu_timer_dev->arm_oneshot = %p", cpu->cpu_timer_dev->arm_oneshot);
             cpu->cpu_timer_dev->arm_periodic(cpu->cpu_timer_dev, SCHEDULER_TICK_NS, scheduler_tick);
         }
         else

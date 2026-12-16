@@ -57,7 +57,7 @@ INTERNAL status_t i8042_create_kbd_port(platform_device_t *platform_dev)
     serio_dev_t *serio_dev = kzmalloc(sizeof(serio_dev_t));
     if (!serio_dev)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED);
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     serio_dev->id.type = SERIO_8042;
@@ -102,7 +102,7 @@ INTERNAL void i8042_register_ports()
             continue;
         }
 
-        console_write(CON_WRITE_LEVEL_NORMAL, TRACE_LEVEL_INFO, "serio: %s at %#lx,%#lx irq %d", serio->name, (unsigned long)I8042_DATA_REG, (unsigned long)I8042_COMMAND_REG, i8042_ports[i].irq);
+        console_write(CONSOLE_WRITE_LEVEL_NORMAL, TRACE_LEVEL_INFO, "serio: %s at %#lx,%#lx irq %d\n", serio->name, (unsigned long)I8042_DATA_REG, (unsigned long)I8042_COMMAND_REG, i8042_ports[i].irq);
         serio_register_port(serio);
     }
 }

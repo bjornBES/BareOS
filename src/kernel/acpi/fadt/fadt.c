@@ -26,12 +26,12 @@ status_t fadt_parse()
         trace_crit(MODULE, "no fadt_t found");
         return KERRNO_UNSUCCESS;
     }
-    trace_info(MODULE, "fadt_t found revision=%u", fadt->h.revision);
+    trace_info(MODULE, "fadt_t found revision=%u\n", fadt->h.revision);
 
     table_verify_checksum(&fadt->h);
 
-    trace_debug(MODULE, "fadt->dsdt = %p", fadt->dsdt);
-    trace_debug(MODULE, "fadt->x_dsdt = %p", fadt->x_dsdt);
+    trace_debug(MODULE, "fadt->dsdt = %p\n", fadt->dsdt);
+    trace_debug(MODULE, "fadt->x_dsdt = %p\n", fadt->x_dsdt);
 
     // paddr_t dsdt_phys = fadt->dsdt;
     // dsdt_init(dsdt_phys);

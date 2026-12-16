@@ -47,12 +47,12 @@ status_t apic_probe()
 {
     if (local_apic_base == 0)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "madt has not been initialize and parsed");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "madt has not been initialize and parsed\n");
     }
 
     if (ioapic_count == 0)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "madt has not been initialize and parsed");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "madt has not been initialize and parsed\n");
     }
 
     return KERRNO_SUCCESS;
@@ -66,8 +66,8 @@ status_t apic_initialize()
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
         ioapic_entry_t *entry = ioapic_get_entry(i);
-        trace_debug(MODULE, "entry = %p", entry);
-        trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
+        trace_debug(MODULE, "entry = %p\n", entry);
+        trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}\n", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
 
         for (uint8_t irq_index = entry->gsi_base; irq_index < entry->ioapic_max_redir + 1; irq_index++)
         {
@@ -112,21 +112,21 @@ status_t apic_irq_get_override(irq_controller_t *c, arch_irq_pin_t pin, irq_line
 status_t apic_irq_route(irq_controller_t *c, irq_line_data_t *line)
 {
     ENTER_FUNC("%p, %p", c, line);
-    trace_info(MODULE, "line->gsi = 0x%x", line->gsi);
+    trace_info(MODULE, "line->gsi = 0x%x\n", line->gsi);
     ioapic_entry_t *ioapic_entry = ioapic_get_entry(line->gsi);
     iso_entry_t *entry = &ioapic_entry->redir_entries[line->gsi];
 
     if (entry->dont_use)
     {
-        KERRNO_RETURN(KERRNO_DONT_DO_THAT, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_DONT_DO_THAT);
     }
     if (entry->locked)
     {
         if (entry->vector != line->vector || entry->pin != line->vector - IRQ_BASE)
         {
-            trace_err(MODULE, "vector: 0x%x == 0x%x, gsi: %u == %u, pin: %u == %u",
+            trace_err(MODULE, "vector: 0x%x == 0x%x, gsi: %u == %u, pin: %u == %u\n",
                       entry->vector, line->vector, entry->gsi, line->gsi, entry->pin, line->vector - IRQ_BASE);
-            KERRNO_RETURN(KERRNO_BAD_INDEX, "");
+            KERRNO_RETURN_NO_PRINT(KERRNO_BAD_INDEX);
         }
     }
     entry->irq = line->irq;
@@ -167,8 +167,8 @@ status_t apic_irq_alloc_pin(irq_controller_t *c, gsi_t allowed_gsis, arch_irq_pi
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
         ioapic_entry_t *entry = ioapic_get_entry(i);
-        trace_debug(MODULE, "entry = %p", entry);
-        trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
+        trace_debug(MODULE, "entry = %p\n", entry);
+        trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}\n", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
 
         for (gsi_t gsi = 0; gsi < entry->ioapic_max_redir; gsi++)
         {
@@ -193,7 +193,7 @@ status_t apic_irq_alloc_pin(irq_controller_t *c, gsi_t allowed_gsis, arch_irq_pi
             return KERRNO_SUCCESS;
         }
     }
-    KERRNO_RETURN(KERRNO_IRQ_PIN_ALLOC_FAILED);
+    KERRNO_RETURN_NO_PRINT(KERRNO_IRQ_PIN_ALLOC_FAILED);
 }
 
 status_t apic_irq_free_pin(irq_controller_t *c, arch_irq_pin_t pin);
@@ -229,7 +229,7 @@ status_t apic_irq_to_gsi(irq_controller_t *c, kernel_irq_t irq, gsi_t *out_gsi)
             }
         }
     }
-    KERRNO_RETURN(KERRNO_UNSUCCESS, "");
+    KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS);
 }
 
 status_t apic_irq_eoi(irq_controller_t *c, arch_irq_pin_t pin, interrupt_vector_t vector)
@@ -246,7 +246,7 @@ status_t apic_debug_print()
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
         ioapic_entry_t *entry = ioapic_get_entry(i);
-        trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
+        trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}\n", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
 
         for (uint8_t irq_index = entry->gsi_base; irq_index < entry->ioapic_max_redir + 1; irq_index++)
         {

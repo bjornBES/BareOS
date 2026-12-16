@@ -17,3 +17,4 @@
 uint32_64_t ceil_log2(uint32_64_t x);
 size_t floor_log2(size_t x);
 size_t trailing_zero_count(size_t x);
+uint64_t absdiff(uint64_t a, uint64_t b);

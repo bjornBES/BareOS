@@ -20,7 +20,7 @@ typedef enum
     FB_PIXEL_BITMASK, // use shift fields
 } fb_pixel_fmt_t;
 
-typedef struct framebuffer
+typedef struct boot_framebuffer
 {
     uint32_t mode;
     uint64_t addr;
@@ -31,5 +31,9 @@ typedef struct framebuffer
     uint8_t red_shift;
     uint8_t green_shift;
     uint8_t blue_shift;
+    uint8_t red_size;
+    uint8_t green_size;
+    uint8_t blue_size;
     fb_pixel_fmt_t fmt;
-} PACKED framebuffer_t;
+
+} PACKED boot_framebuffer_t;

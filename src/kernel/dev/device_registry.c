@@ -18,6 +18,8 @@
 
 #include "lists/list.h"
 
+#include "irq/irq.h"
+
 #include "kerrno.h"
 
 #include "stdio.h"
@@ -52,20 +54,20 @@ CONSTRUCTOR_INITCALL(device_registry_init);
 INTERNAL status_t device_internal_add(device_t *dev)
 {
     ENTER_FUNC("%p", dev);
-    
+
     status_t ret = class_add_device(dev);
     if (ret)
     {
         LOG_RETURN(ret);
     }
-    
+
     LOCK();
     dev->id = dev_count;
     uint64_t major = dev->devt.major;
     uint64_t res = dev->devt.res;
     uint64_t device = dev->devt.device;
     uint64_t minor = dev->devt.minor;
-    trace_info(MODULE, "registered \"%s\" (type=%d id=%d dev_id=%u:%u:%u:%u/0x%016llx)", dev->name, dev->class, dev->id, major, res, device, minor, dev->devt.id);
+    trace_info(MODULE, "registered \"%s\" (type=%d id=%d dev_id=%u:%u:%u:%u/0x%016llx)\n", dev->name, dev->class, dev->id, major, res, device, minor, dev->devt.id);
     dev_count++;
 
     UNLOCK();
@@ -112,7 +114,7 @@ status_t device_register_id(device_t *dev, device_info_t *info)
     ENTER_FUNC("%p, %p", dev, info);
     if (!dev || !info)
     {
-        KERRNO_RETURN(KERRNO_BAD_ARGUMENT);
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
     }
 
     char *debug_name = info->init_name;
@@ -130,12 +132,12 @@ status_t device_register_id(device_t *dev, device_info_t *info)
 
     if (!dev->class)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "%s class is NULL", debug_name);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "%s class is NULL\n", debug_name);
     }
 
     if (info->dev_id.major != dev->class->type)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "class major(%u) and dev_id major(%u) doesn't match for %s", dev->class->type, info->dev_id.major, debug_name);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "class major(%u) and dev_id major(%u) doesn't match for %s\n", dev->class->type, info->dev_id.major, debug_name);
     }
 
     status_t ret = class_find_device_by_ref(dev->class, dev, NULL);
@@ -146,7 +148,7 @@ status_t device_register_id(device_t *dev, device_info_t *info)
                 break;
 
             case KERRNO_SUCCESS :
-                KERRNO_RETURN(KERRNO_DEV_ALREADY_EXISTS)
+                KERRNO_RETURN(KERRNO_DEV_ALREADY_EXISTS, "\n")
 
             default :
                 LOG_RETURN(ret);
@@ -155,7 +157,7 @@ status_t device_register_id(device_t *dev, device_info_t *info)
 
     if (info->parent)
     {
-        trace_debug(MODULE, "parent = %p", info->parent);
+        trace_debug(MODULE, "parent = %p\n", info->parent);
         ret = class_find_device_by_devt(info->parent->class, info->parent->devt.id, NULL);
         KERRNO_CHECK_AND_RETURN(ret);
     }
@@ -167,7 +169,6 @@ status_t device_register_id(device_t *dev, device_info_t *info)
         if (!dev_no_driver(dev))
         {
             dev_set_ready_to_probe(dev);
-            device_unlock(dev);
             // dont assign a name yet bc that is the drivers and buses job to do so
             // the drivers and or buses job to set dev->devt, dev->init_name,
             // and then call a register function.
@@ -177,7 +178,6 @@ status_t device_register_id(device_t *dev, device_info_t *info)
                 dev_clear_ready_to_probe(dev);
                 dev_clear_no_driver(dev);
             }
-            device_lock(dev);
             // LOG_RETURN(ret);
         }
     }
@@ -312,12 +312,12 @@ status_t device_register_child(device_t *dev, device_t *parent)
     if (dev->class == NULL)
     {
         device_unlock(dev);
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "device '%s' doesn't have a class", dev->init_name);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "device '%s' doesn't have a class\n", dev->init_name);
     }
 
     if (parent->id == (~0))
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "parent device '%s' has not been added", parent->init_name);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "parent device '%s' has not been added\n", parent->init_name);
     }
 
     uint32_t class_id = 0;
@@ -386,7 +386,7 @@ status_t device_register(device_t *dev)
     if (dev->class == NULL)
     {
         device_unlock(dev);
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "device '%s' doesn't have a class", dev->init_name);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "device '%s' doesn't have a class\n", dev->init_name);
     }
 
     device_unlock(dev);
@@ -400,11 +400,11 @@ status_t device_release(device_t *dev)
 
     if (dev->driver)
     {
-        KERRNO_RETURN(KERRNO_BAD_ARGUMENT);
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
     }
     if (dev->registered)
     {
-        KERRNO_RETURN(KERRNO_BAD_ARGUMENT);
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
     }
 
     if (dev->parent)
@@ -430,7 +430,7 @@ status_t device_release(device_t *dev)
     }
     else
     {
-        KERRNO_RETURN(KERRNO_DONT_DO_THAT);
+        KERRNO_RETURN(KERRNO_DONT_DO_THAT, "\n");
     }
     if (ret)
     {
@@ -459,13 +459,13 @@ status_t device_kill(device_t *dev)
 {
     if (dev_offline(dev) == true)
     {
-        KERRNO_RETURN(EINPROGRESS);
+        KERRNO_RETURN(EINPROGRESS, "\n");
     }
     dev_set_offline(dev);
     if (dev->dead)
     {
         UNLOCK();
-        KERRNO_RETURN(EINPROGRESS, "");
+        KERRNO_RETURN(EINPROGRESS, "\n");
     }
     dev->dead = 1;
     return KERRNO_SUCCESS;
@@ -475,12 +475,12 @@ status_t device_unregister(device_t *dev)
 {
     if (!dev)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "argument 'dev' is NULL");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "argument 'dev' is NULL\n");
     }
 
     if (!dev->class)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "Device class is NULL");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "Device class is NULL\n");
     }
 
     status_t ret = 0;
@@ -516,7 +516,7 @@ status_t device_unregister(device_t *dev)
         }
         if (!found_node)
         {
-            KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "Device is no longer in the registry");
+            KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "Device is no longer in the registry\n");
         }
     }
 
@@ -589,7 +589,7 @@ void device_debug_dev(device_t *parent_dev)
         {
             if (dev_node == NULL)
             {
-                trace_info(MODULE, "device: %u, NULL", i);
+                trace_info(MODULE, "device: %u, NULL\n", i);
                 continue;
             }
 
@@ -599,7 +599,7 @@ void device_debug_dev(device_t *parent_dev)
             uint64_t device = dev->devt.device;
             uint64_t minor = dev->devt.minor;
 
-            trace_info(MODULE, "\tdevice: %u.%u, id:0x%x, dev_id=%u:%u:%u, %s(%u), name:%s, driver:%p", parent_dev->devt.device, i, dev->id, major, device, minor, dev->class->name, dev->class->type, dev->name, dev->driver);
+            trace_info(MODULE, "\tdevice: %u.%u, id:0x%x, dev_id=%u:%u:%u, %s(%u), name:%s, driver:%p\n", parent_dev->devt.device, i, dev->id, major, device, minor, dev->class->name, dev->class->type, dev->name, dev->driver);
             dev_node = dev_node->prev;
             i++;
         }
@@ -612,13 +612,13 @@ void device_print_debug(device_t *dev)
     uint64_t device = dev->devt.device;
     uint64_t minor = dev->devt.minor;
 
-    trace_info(MODULE, "device: 0, id:0x%x, dev_id=%u:%u:%u, name:%s, driver:%p", dev->id, major, device, minor, dev->name, dev->driver);
-    trace_info(MODULE, "device: 0, id:0x%x, dev_id=%u:%u:%u, %s(%u), name:%s, driver:%p", dev->id, major, device, minor, dev->class->name, dev->class->type, dev->name, dev->driver);
+    trace_info(MODULE, "device: 0, id:0x%x, dev_id=%u:%u:%u, name:%s, driver:%p\n", dev->id, major, device, minor, dev->name, dev->driver);
+    trace_info(MODULE, "device: 0, id:0x%x, dev_id=%u:%u:%u, %s(%u), name:%s, driver:%p\n", dev->id, major, device, minor, dev->class->name, dev->class->type, dev->name, dev->driver);
 }
 
 void device_debug()
 {
-    trace_info(MODULE, "device count: %u", dev_count);
+    trace_info(MODULE, "device count: %u\n", dev_count);
     class_list_devices();
     /* for (size_t i = 0; i < DEVICE_TYPE_MAX; i++)
     {
@@ -670,7 +670,7 @@ status_t device_get_device(device_id_t *id, device_t **out_dev)
     }
     if (*out_dev == NULL)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "class '%s' did not have id %u:%u:%u", class->name, id->major, id->device, id->minor);
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "class '%s' did not have id %u:%u:%u\n", class->name, id->major, id->device, id->minor);
     }
     return KERRNO_SUCCESS;
 }

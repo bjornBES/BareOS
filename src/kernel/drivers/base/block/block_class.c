@@ -27,10 +27,10 @@ status_t block_device_added(device_t *dev)
 
     blkdev_t *blk_dev = to_blkdev(dev);
 
-    trace_debug(MODULE, "blk_dev = %p", blk_dev);
+    trace_debug(MODULE, "blk_dev = %p\n", blk_dev);
     if (blk_dev == NULL)
     {
-        KERRNO_RETURN(KERRNO_UNSUCCESS, "This is not a block device");
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "This is not a block device\n");
     }
 
     // trace_debug(MODULE, "block->flags = 0x%x | 0x%x", blk_dev->flags, FLAG_GET(blk_dev->flags, BLOCK_IS_PARTITION));

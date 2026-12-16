@@ -42,7 +42,7 @@ const old_serial_port_t old_serial_ports[] = {
     SERIAL_PORT_DFNS,
 };
 
-static void __serial8250_isa_init_ports()
+INTERNAL void __serial8250_isa_init_ports()
 {
     ENTER_FUNC("", 0);
     int i;
@@ -85,7 +85,7 @@ static void __serial8250_isa_init_ports()
         }
 
         serial8250_core_register_8250_port(up);
-        trace_info(MODULE, "port->type = %u", port->type);
+        trace_info(MODULE, "port->type = %u\n", port->type);
 
         // if (serial8250_isa_config != NULL)
         // {
@@ -104,7 +104,7 @@ void serial8250_platform_isa_init_ports()
     }
 }
 
-static int serial8250_probe_platform(platform_device_t *dev, plat_serial8250_port_t *p)
+INTERNAL int serial8250_probe_platform(platform_device_t *dev, plat_serial8250_port_t *p)
 {
     ENTER_FUNC("%p, %p", dev, p);
     status_t ret;
@@ -113,7 +113,7 @@ static int serial8250_probe_platform(platform_device_t *dev, plat_serial8250_por
     uart_8250_port_t *uart = kzmalloc(sizeof(uart_8250_port_t));
     if (!uart)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     for (i = 0; p && p->flags != 0; p++, i++)
@@ -197,12 +197,12 @@ __init status_t serial8250_platform_init()
 
     if (nr_uarts == 0)
     {
-        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "");
+        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "\n");
     }
 
     serial8250_platform_isa_init_ports();
 
-    pr_info("serial: 8250/16550 driver, %d ports, IRQ sharing %s",
+    pr_info("serial: 8250/16550 driver, %d ports, IRQ sharing %s\n",
             nr_uarts, share_irqs ? "enabled" : "disabled");
 
     serial8250_reg.nr = UART_NR;
@@ -222,7 +222,7 @@ __init status_t serial8250_platform_init()
     ret = platform_device_alloc("serial8250", PLAT8250_DEV_LEGACY, &serial8250_isa_devs);
     if (ret)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     ret = platform_device_add(serial8250_isa_devs);

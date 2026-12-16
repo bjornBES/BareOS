@@ -64,3 +64,5 @@ status_t irq_arch_get_action(cpu_entry_t *entry, kernel_irq_t irq, irq_action_t 
 /// @retval KERRNO_DEVICE_FULL: If the given CPU doesn't have any empty entries.
 status_t irq_arch_register(irq_controller_t *current, irq_source_t source, cpu_entry_t *entry, irq_descriptor_t *desc);
 irq_action_t *irq_arch_get_handler(interrupt_vector_t vector);
+
+void irq_arch_breakpoint();

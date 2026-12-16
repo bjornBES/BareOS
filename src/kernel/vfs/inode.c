@@ -28,7 +28,7 @@ void icache_init()
     memset(icache, 0, sizeof(icache));
 }
 
-static uint32_t icache_hash(volume_t *vol, uint32_t ino_num)
+INTERNAL uint32_t icache_hash(volume_t *vol, uint32_t ino_num)
 {
     // mix volume pointer + inode number
     uint32_t hash = (uint32_t)(uintptr_t)vol;

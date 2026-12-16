@@ -49,10 +49,13 @@ NORETURN void kernel_main()
 {
     ENTER_FUNC("", 0);
 
-    trace_info(MODULE, "timer_now_ticks() = %lld", timer_now_ticks());
-    trace_info(MODULE, "timer_now_ns()    = %lld", timer_now_ns());
+    trace_info(MODULE, "timer_now_ticks() = %lld\n", timer_now_ticks());
+    trace_info(MODULE, "timer_now_ns()    = %lld\n", timer_now_ns());
 
     pci_initialize();
+
+    trace_info(MODULE, "timer_now_ticks() = %lld\n", timer_now_ticks());
+    trace_info(MODULE, "timer_now_ns()    = %lld\n", timer_now_ns());
 
     platform_device_t *platform_dev = kzmalloc(sizeof(platform_device_t));
     platform_dev->name = "i8042";
@@ -92,11 +95,11 @@ __init void kernel_early_main(boot_params_t *boot_params)
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_ROOTFS);
 
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_DEVICE);
-    
+
     device_debug();
 
     irq_arch_enable();
-    
+
     // vfs_node_t *node;
     // vfs_open("/@DEVFS/ttyS0", O_RDWR, S_IRWXU, &node);
     // trace_debug(MODULE, "here1 node = %p", node);
@@ -109,22 +112,22 @@ __init void kernel_early_main(boot_params_t *boot_params)
     status_t ret = fadt_parse();
     if (ret)
     {
-        trace_info(MODULE, "%s:%u", __FILE__, __LINE__);
-        trace_info(MODULE, "func %s returning 0x%llx", __FUNCTION__, ret);
+        trace_info(MODULE, "%s:%u\n", __FILE__, __LINE__);
+        trace_info(MODULE, "func %s returning 0x%llx\n", __FUNCTION__, ret);
         goto _out;
     }
 
-    trace_info(MODULE, "timer_now_ticks() = %lld", timer_now_ticks());
-    trace_info(MODULE, "timer_now_ns()    = %lld", timer_now_ns());
+    trace_info(MODULE, "timer_now_ticks() = %lld\n", timer_now_ticks());
+    trace_info(MODULE, "timer_now_ns()    = %lld\n", timer_now_ns());
 
-    device_debug();
+    // device_debug();
 
     thread_t *main_thread;
     thread_create_kernel(THREAD_CALL_FUNC(kernel_main), 0, 0, &main_thread);
     // TODO: check kerrno
     sched_init(main_thread);
 
-    trace_info(MODULE, "jump to kernel_main");
+    trace_info(MODULE, "jump to kernel_main\n");
 
     schedule(NULL);
 

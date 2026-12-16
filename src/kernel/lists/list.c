@@ -32,17 +32,17 @@ status_t list_push_head(list_t *list, list_node_t *node)
 {
     if (!list)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null\n");
     }
     if (!node)
     {
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "node is null");
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "node is null\n");
     }
     spinlock_acquire_log(&list->list_lock);
     if (!list->has_initialize)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized\n");
     }
     node->next = list->head;
     node->prev = NULL;
@@ -76,17 +76,17 @@ status_t list_push_tail(list_t *list, list_node_t *node)
     // ENTER_FUNC("%p, %p", list, node);
     if (!list)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null\n");
     }
     if (!node)
     {
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "node is null");
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "node is null\n");
     }
     spinlock_acquire_log(&list->list_lock);
     if (!list->has_initialize)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized\n");
     }
 
     node->prev = list->tail;
@@ -113,11 +113,11 @@ INTERNAL status_t list_internal_reindex(list_t *list)
 {
     if (!list)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null\n");
     }
     if (!list->has_initialize)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized\n");
     }
     if (list->count == 0)
     {
@@ -128,7 +128,7 @@ INTERNAL status_t list_internal_reindex(list_t *list)
     list_node_t *priv = list->head;
     if (!priv || list->count == 0)
     {
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "empty list");
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "empty list\n");
     }
     list_node_t *cur = priv->next;
     while (cur)
@@ -144,13 +144,13 @@ status_t list_reindex(list_t *list)
 {
     if (!list)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null\n");
     }
     spinlock_acquire(&list->list_lock);
     if (!list->has_initialize)
     {
         spinlock_release(&list->list_lock);
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized\n");
     }
     status_t ret = list_internal_reindex(list);
     spinlock_release(&list->list_lock);
@@ -161,24 +161,24 @@ list_node_t *list_pop_head(list_t *list)
 {
     if (!list)
     {
-        KERRNO_RETURN_TYPE(KERRNO_BAD_VALUE, list_node_t *, "list is null");
+        KERRNO_RETURN_TYPE(KERRNO_BAD_VALUE, list_node_t *, "list is null\n");
     }
     spinlock_acquire_log(&list->list_lock);
     if (!list->has_initialize)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN_TYPE(KERRNO_NOT_INITIALIZED, list_node_t *, "list has not been initialized");
+        KERRNO_RETURN_TYPE(KERRNO_NOT_INITIALIZED, list_node_t *, "list has not been initialized\n");
     }
     if (list->count == 0)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN_TYPE(KERRNO_NOT_ALLOWED, list_node_t *, "empty list");
+        KERRNO_RETURN_TYPE(KERRNO_NOT_ALLOWED, list_node_t *, "empty list\n");
     }
     list_node_t *curr_node = list->head;
     if (!curr_node)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN_TYPE(KERRNO_NOT_ALLOWED, list_node_t *, "empty list");
+        KERRNO_RETURN_TYPE(KERRNO_NOT_ALLOWED, list_node_t *, "empty list\n");
     }
 
     list->head = curr_node->next;
@@ -204,18 +204,18 @@ list_node_t *list_pop_tail(list_t *list)
 {
     if (!list)
     {
-        KERRNO_RETURN_TYPE(KERRNO_BAD_VALUE, list_node_t *, "list is null");
+        KERRNO_RETURN_TYPE(KERRNO_BAD_VALUE, list_node_t *, "list is null\n");
     }
     spinlock_acquire_log(&list->list_lock);
     if (!list->has_initialize)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN_TYPE(KERRNO_NOT_INITIALIZED, list_node_t *, "list has not been initialized");
+        KERRNO_RETURN_TYPE(KERRNO_NOT_INITIALIZED, list_node_t *, "list has not been initialized\n");
     }
     if (list->count == 0)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN_TYPE(KERRNO_NOT_ALLOWED, list_node_t *, "empty list");
+        KERRNO_RETURN_TYPE(KERRNO_NOT_ALLOWED, list_node_t *, "empty list\n");
     }
     list_node_t *curr_node = list->tail;
     if (!curr_node)
@@ -245,23 +245,23 @@ status_t list_remove(list_t *list, list_node_t *node)
 {
     if (!node)
     {
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "node is null");
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "node is null\n");
     }
 
     if (!list)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "list is null\n");
     }
     spinlock_acquire_log(&list->list_lock);
     if (!list->has_initialize)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized\n");
     }
     if (list->count == 0)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "empty list");
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "empty list\n");
     }
 
     list_node_t *curr = list->head;
@@ -273,7 +273,7 @@ status_t list_remove(list_t *list, list_node_t *node)
     if (curr == NULL)
     {
         spinlock_release_log(&list->list_lock);
-        KERRNO_RETURN(KERRNO_BAD_DATA, "couldn't find the node");
+        KERRNO_RETURN(KERRNO_BAD_DATA, "couldn't find the node\n");
     }
 
     if (curr->prev)

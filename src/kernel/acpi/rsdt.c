@@ -49,7 +49,7 @@ typedef struct xsdp
 
 status_t rsdt_parse(boot_params_t *bp)
 {
-    // trace_debug(MODULE, "bp->acpi.rsdp_address = %p", bp->acpi.rsdp_address);
+    // trace_debug(MODULE, "bp->acpi.rsdp_address = %p\n", bp->acpi.rsdp_address);
     mmu_arch_enable_prints();
     vaddr_t addr;
     rsdp_t *rsdp;
@@ -57,14 +57,14 @@ status_t rsdt_parse(boot_params_t *bp)
     mmu_arch_disable_prints();
     KERRNO_CHECK_RETURN(ret);
     rsdp = (rsdp_t *)(addr + GET_PAGE_OFFSET(bp->acpi.rsdp_address));
-    trace_debug(MODULE, "rsdp = %p", rsdp);
+    trace_debug(MODULE, "rsdp = %p\n", rsdp);
     
     if (rsdp->revision != 0)
     {
         xsdp_t *xsdp = (xsdp_t *)rsdp;
         // hexdump(xsdp, sizeof(xsdp_t), 16);
         table_set_base_xsdt((vaddr_t)xsdp->xsdt_address, bp->acpi.rsdp_address);
-        trace_crit(MODULE, "rsdp is XSDT");
+        trace_crit(MODULE, "rsdp is XSDT\n");
         for (;;)
         {
             ;

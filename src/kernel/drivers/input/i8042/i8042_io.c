@@ -71,7 +71,7 @@ void i8042_flush_output_buffer(size_t timeout)
 
     if (BIT_GET(inb(I8042_STATUS_REG), I8042_STAT_OUTPUT_BUFF_STATE) == I8042_STAT_OUTPUT_FULL)
     {
-        trace_err(MODULE, "Couldn't flush Output buffer");
+        trace_err(MODULE, "Couldn't flush Output buffer\n");
         return;
     }
 }
@@ -107,7 +107,7 @@ void i8042_write_first_channel(uint8_t data)
 
     if (BIT_GET(inb(I8042_STATUS_REG), I8042_STAT_INPUT_BUFF_STATE) == I8042_STAT_INPUT_EMPTY)
     {
-        trace_err(MODULE, "writing to first channel failed due to time-out");
+        trace_err(MODULE, "writing to first channel failed due to time-out\n");
         return;
     }
 
@@ -128,7 +128,7 @@ status_t i8042_first_channel_wait_for_ack()
             return KERRNO_SUCCESS; // acknowledge sended
         }
     }
-    trace_err(MODULE, "Timer ran out in polling first channel");
+    trace_err(MODULE, "Timer ran out in polling first channel\n");
     return KERRNO_UNSUCCESS;
 }
 
@@ -141,13 +141,13 @@ status_t i8042_first_channel_wait_for_reset()
 {
     if (i8042_check_status(I8042_STAT_OUTPUT_BUFF_STATE, 1000, I8042_STAT_OUTPUT_FULL))
     {
-        trace_err(MODULE, "First channel reset response failed");
+        trace_err(MODULE, "First channel reset response failed\n");
         return KERRNO_UNSUCCESS;
     }
     uint8_t result = inb(I8042_DATA_REG);
     if (result != 0xAA)
     {
-        trace_err(MODULE, "First channel reset self-test failed: 0x%X", result);
+        trace_err(MODULE, "First channel reset self-test failed: 0x%X\n", result);
         return KERRNO_UNSUCCESS;
     }
     return KERRNO_SUCCESS;
@@ -179,7 +179,7 @@ status_t i8042_second_channel_wait_for_ack()
         }
         ticks++;
     }
-    trace_err(MODULE, "Timer ran out in polling second channel");
+    trace_err(MODULE, "Timer ran out in polling second channel\n");
     return KERRNO_UNSUCCESS;
 }
 

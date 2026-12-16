@@ -11,6 +11,7 @@
 #pragma once
 
 #include <types.h>
+#include <defs.h>
 
 // Regex + Find and Replace are one of the best combos
 // find: struct (leaf_0x[0-9a-fA-Fn_]+)\n(\{[\w\d\s\/:;\(\)\-\.,#\[\]=@\+\*'\\>!|]+\});

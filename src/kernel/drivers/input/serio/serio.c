@@ -62,7 +62,7 @@ INTERNAL void serio_add_port(serio_dev_t *serio)
     });
     if (ret)
     {
-        dev_err(&serio->dev, "device_add() failed for %s (%s), ret: %d", serio->phys, serio->name, ret);
+        dev_err(&serio->dev, "device_add() failed for %s (%s), ret: %d\n", serio->phys, serio->name, ret);
     }
 }
 
@@ -76,7 +76,7 @@ status_t serio_device_removed(device_t *dev)
     return KERRNO_SUCCESS;
 }
 
-static const dev_class_t i8042_class = {
+const dev_class_t i8042_class = {
     .name = "serio",
     .type = DEVICE_SERIAL_IO,
     .device_added = serio_device_added,

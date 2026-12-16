@@ -44,13 +44,13 @@ status_t vfs_fs_register(filesystem_t *fs)
     {
         return ret;
     }
-    trace_debug(MODULE, "hash add returned %u", ret);
+    trace_debug(MODULE, "hash add returned %u\n", ret);
     ret = ADD_THIS_TO_LIST(fs_list, fs);
     if (ret != KERRNO_SUCCESS)
     {
         return ret;
     }
-    trace_debug(MODULE, "list add returned %u", ret);
+    trace_debug(MODULE, "list add returned %u\n", ret);
     return KERRNO_SUCCESS;
 }
 
@@ -71,30 +71,30 @@ status_t vfs_fs_probe(device_t *dev, filesystem_t **out_fs)
     ENTER_FUNC("%p, %p", dev, out_fs);
     if (!fs_list.has_initialize)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "list has not been initialized\n");
     }
 
     list_node_t *node = fs_list.tail;
     while (node)
     {
         filesystem_t *fs = to_filesystem_t(node);
-        trace_debug(MODULE, "fs = %p", fs);
+        trace_debug(MODULE, "fs = %p\n", fs);
         if (fs->probe == NULL)
         {
-            trace_err(MODULE, "%s doesn't have probe set", fs->name);
+            trace_err(MODULE, "%s doesn't have probe set\n", fs->name);
             node = node->prev;
             continue;
         }
-        trace_debug(MODULE, "fs->probe = %p", fs->probe);
+        trace_debug(MODULE, "fs->probe = %p\n", fs->probe);
         if (fs->probe(dev) == KERRNO_SUCCESS)
         {
-            trace_debug(MODULE, "found fs = %p", fs);
+            trace_debug(MODULE, "found fs = %p\n", fs);
             *out_fs = fs;
             return KERRNO_SUCCESS;
         }
-        trace_debug(MODULE, "node = %p", node);
+        trace_debug(MODULE, "node = %p\n", node);
         node = node->prev;
     }
-    KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "Didn't find any file systems that could do that");
+    KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "Didn't find any file systems that could do that\n");
     // return KERRNO_ENTRY_NOT_FOUND;
 }

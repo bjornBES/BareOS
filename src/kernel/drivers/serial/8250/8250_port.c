@@ -97,7 +97,7 @@ INTERNAL void serial_port_out_sync(uart_port_t *p, int offset, int value)
     }
 }
 
-static status_t default_serial_dl_read(uart_8250_port_t *up, uint32_t *out)
+INTERNAL status_t default_serial_dl_read(uart_8250_port_t *up, uint32_t *out)
 {
     uint32_t dll = 0;
     serial_in(up, UART_DLL, &dll);
@@ -108,7 +108,7 @@ static status_t default_serial_dl_read(uart_8250_port_t *up, uint32_t *out)
     return KERRNO_SUCCESS;
 }
 
-static status_t default_serial_dl_write(uart_8250_port_t *up, uint32_t value)
+INTERNAL status_t default_serial_dl_write(uart_8250_port_t *up, uint32_t value)
 {
     serial_out(up, UART_DLL, value & 0xFF);
     return serial_out(up, UART_DLM, value >> 8 & 0xFF);
@@ -143,7 +143,7 @@ status_t no_serial_out(uart_port_t *p, off_t offset, uint32_t value)
 
 INTERNAL status_t serial8250_default_handle_irq(uart_port_t *port);
 
-static void serial8250_set_io_from_upio(uart_port_t *p)
+INTERNAL void serial8250_set_io_from_upio(uart_port_t *p)
 {
     uart_8250_port_t *up = to_uart_8250_port(p);
 
@@ -189,7 +189,7 @@ static void serial8250_set_io_from_upio(uart_port_t *p)
         default :
             if (p->iotype != SERIAL_IO_TYPE_IO_PORT || p->iobase)
             {
-                trace_warn(MODULE, "Unsupported UART type 0x%x", p->iotype);
+                trace_warn(MODULE, "Unsupported UART type 0x%x\n", p->iotype);
             }
             p->serial_in = no_serial_in;
             p->serial_out = no_serial_out;
@@ -409,7 +409,7 @@ void serial8250_do_set_mctrl(uart_port_t *port, uint32_t mctrl)
     serial8250_out_MCR(up, mcr);
 }
 
-static void serial8250_set_mctrl(uart_port_t *port, uint32_t mctrl)
+INTERNAL void serial8250_set_mctrl(uart_port_t *port, uint32_t mctrl)
 {
     // ENTER_FUNC("%p, %p, %u", port, up, mctrl);
     if (port->set_mctrl)
@@ -424,7 +424,7 @@ static void serial8250_set_mctrl(uart_port_t *port, uint32_t mctrl)
 
 INTERNAL bool wait_for_lsr(uart_8250_port_t *up, int bits)
 {
-    ENTER_FUNC("%p, 0x%x", up, bits);
+    // ENTER_FUNC("%p, 0x%x", up, bits);
     uint32_t status;
     uint32_t tmout;
 
@@ -484,7 +484,7 @@ void serial8250_wait_for_xmitr(uart_8250_port_t *up, int bits)
     }
 }
 
-static void serial8250_set_fcr(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
+INTERNAL void serial8250_set_fcr(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
 {
     // ENTER_FUNC("%p, %p, %p", port, up, termios);
     bool is_16750 = port->type == PORT_16750;
@@ -541,7 +541,7 @@ void serial8250_do_set_divisor(uart_port_t *port, uart_8250_port_t *up, speed_t 
     serial_dl_write(up, quot);
 }
 
-static void serial8250_set_divisor(uart_port_t *port, uart_8250_port_t *up, speed_t baud, uint32_t quot, uint32_t quot_frac)
+INTERNAL void serial8250_set_divisor(uart_port_t *port, uart_8250_port_t *up, speed_t baud, uint32_t quot, uint32_t quot_frac)
 {
     // ENTER_FUNC("%p, %p, %u, %u, %u", port, up, baud, quot, quot_frac);
     if (port->set_divisor)
@@ -554,7 +554,7 @@ static void serial8250_set_divisor(uart_port_t *port, uart_8250_port_t *up, spee
     }
 }
 
-static void serial8250_set_efr(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
+INTERNAL void serial8250_set_efr(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
 {
     uint8_t efr_reg = UART_EFR;
     uint8_t efr = 0;
@@ -578,7 +578,7 @@ static void serial8250_set_efr(uart_port_t *port, uart_8250_port_t *up, termios_
     serial_port_out(port, efr_reg, efr);
 }
 
-static void serial8250_set_ier(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
+INTERNAL void serial8250_set_ier(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
 {
     /* CTS flow control flag and modem status interrupts */
     up->ier &= ~UART_IER_MSI;
@@ -598,7 +598,7 @@ static void serial8250_set_ier(uart_port_t *port, uart_8250_port_t *up, termios_
     serial_port_out(port, UART_IER, up->ier);
 }
 
-static void serial8250_set_errors_and_ignores(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
+INTERNAL void serial8250_set_errors_and_ignores(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
 {
 
     port->read_status_mask = UART_LSR_OE | UART_LSR_DR;
@@ -633,7 +633,7 @@ static void serial8250_set_errors_and_ignores(uart_port_t *port, uart_8250_port_
     }
 }
 
-static void serial8250_set_afe(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
+INTERNAL void serial8250_set_afe(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
 {
     if (!(up->capabilities & UART_CAP_AFE))
     {
@@ -647,7 +647,7 @@ static void serial8250_set_afe(uart_port_t *port, uart_8250_port_t *up, termios_
     }
 }
 
-static void serial8250_set_trigger_for_slow_speed(uart_port_t *port, uart_8250_port_t *up, termios_t *termios, unsigned int baud)
+INTERNAL void serial8250_set_trigger_for_slow_speed(uart_port_t *port, uart_8250_port_t *up, termios_t *termios, unsigned int baud)
 {
     // ENTER_FUNC("%p, %p, %p, %u", port, up, termios, baud);
     if (!(up->capabilities & UART_CAP_FIFO))
@@ -713,7 +713,7 @@ INTERNAL void serial8250_startup_special(uart_port_t *port)
     }
 }
 
-static void serial8250_set_TRG_levels(uart_port_t *port, uart_8250_port_t *up)
+INTERNAL void serial8250_set_TRG_levels(uart_port_t *port, uart_8250_port_t *up)
 {
     switch (port->type)
     {
@@ -774,7 +774,7 @@ INTERNAL void serial8250_THRE_test(uart_port_t *port, uart_8250_port_t *up)
 
     uart_port_lock_irqsave(port);
     {
-        trace_debug(MODULE, "here1");
+        // trace_debug(MODULE, "here1");
         serial8250_wait_for_xmitr(up, UART_LSR_THRE);
         serial_port_out_sync(port, UART_IER, UART_IER_THRI);
         // udelay(1); /* allow THRE to set */
@@ -797,7 +797,7 @@ INTERNAL void serial8250_THRE_test(uart_port_t *port, uart_8250_port_t *up)
     }
 }
 
-static void serial8250_init_mctrl(uart_port_t *port, uart_8250_port_t *up)
+INTERNAL void serial8250_init_mctrl(uart_port_t *port, uart_8250_port_t *up)
 {
     if (port->flags & UPF_FOURPORT)
     {
@@ -817,7 +817,7 @@ static void serial8250_init_mctrl(uart_port_t *port, uart_8250_port_t *up)
     serial8250_set_mctrl(port, port->mctrl);
 }
 
-static void serial8250_iir_txen_test(uart_port_t *port, uart_8250_port_t *up)
+INTERNAL void serial8250_iir_txen_test(uart_port_t *port, uart_8250_port_t *up)
 {
     uint32_t lsr_temt;
     uint32_t iir_noint;
@@ -840,7 +840,7 @@ static void serial8250_iir_txen_test(uart_port_t *port, uart_8250_port_t *up)
     }
 }
 
-static void serial8250_initialize(uart_port_t *port)
+INTERNAL void serial8250_initialize(uart_port_t *port)
 {
     ENTER_FUNC("%p", port);
     uart_8250_port_t *up = to_uart_8250_port(port);
@@ -889,8 +889,8 @@ status_t serial8250_do_startup(uart_port_t *port)
     ret = serial_port_in(port, UART_LSR, &value);
     if (!(port->flags & UPF_BUGGY_UART) && (ret && value == 0xFF))
     {
-        dev_info(port->dev, "LSR safety check engaged!");
-        KERRNO_RETURN(KERRNO_DEVICE_NOT_EXIST, "");
+        dev_info(port->dev, "LSR safety check engaged!\n");
+        KERRNO_RETURN(KERRNO_DEVICE_NOT_EXIST, "\n");
     }
 
     serial8250_set_TRG_levels(port, up);
@@ -927,7 +927,7 @@ status_t serial8250_do_startup(uart_port_t *port)
     return 0;
 }
 
-static void serial8250_do_get_divisor(uart_port_t *port, uart_8250_port_t *up, unsigned int baud, uint32_t *out)
+INTERNAL void serial8250_do_get_divisor(uart_port_t *port, uart_8250_port_t *up, unsigned int baud, uint32_t *out)
 {
     // ENTER_FUNC("%p, %p, %u, %p", port, up, baud, out);
     upf_t magic_multiplier = port->flags & UPF_MAGIC_MULTIPLIER;
@@ -954,7 +954,7 @@ static void serial8250_do_get_divisor(uart_port_t *port, uart_8250_port_t *up, u
     *out = quot;
 }
 
-static status_t serial8250_get_divisor(uart_port_t *port, uart_8250_port_t *up, speed_t baud, uint32_t *frac, uint32_t *out)
+INTERNAL status_t serial8250_get_divisor(uart_port_t *port, uart_8250_port_t *up, speed_t baud, uint32_t *frac, uint32_t *out)
 {
     // ENTER_FUNC("%p, %p, %u, %p, %p", port, up, baud, frac, out);
     if (port->get_divisor)
@@ -966,7 +966,7 @@ static status_t serial8250_get_divisor(uart_port_t *port, uart_8250_port_t *up, 
     return KERRNO_SUCCESS;
 }
 
-static void serial8250_get_baud_rate(uart_port_t *port, uart_8250_port_t *up, termios_t *termios, const termios_t *old, speed_t *out)
+INTERNAL void serial8250_get_baud_rate(uart_port_t *port, uart_8250_port_t *up, termios_t *termios, const termios_t *old, speed_t *out)
 {
     unsigned int tolerance = port->uartclk / 100;
     unsigned int min;
@@ -986,7 +986,7 @@ static void serial8250_get_baud_rate(uart_port_t *port, uart_8250_port_t *up, te
     uart_core_get_baud_rate(port, termios, old, min, max, out);
 }
 
-static void serial8250_compute_lcr(uart_8250_port_t *up, tcflag_t c_cflag, uint8_t *out)
+INTERNAL void serial8250_compute_lcr(uart_8250_port_t *up, tcflag_t c_cflag, uint8_t *out)
 {
     uint8_t lcr = UART_LCR_WLEN(tty_get_char_size(c_cflag));
 
@@ -1010,7 +1010,7 @@ static void serial8250_compute_lcr(uart_8250_port_t *up, tcflag_t c_cflag, uint8
     *out = lcr;
 }
 
-static void serial8250_set_mini(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
+INTERNAL void serial8250_set_mini(uart_port_t *port, uart_8250_port_t *up, termios_t *termios)
 {
     if (!(up->capabilities & UART_CAP_MINI))
     {
@@ -1251,6 +1251,7 @@ INTERNAL void serial8250_autoconfig(uart_8250_port_t *up)
 
         if (scratch2 != 0 || scratch3 != UART_IER_ALL_INTR)
         {
+            irq_arch_enable();
             spinlock_release(&port->lock);
             LOG_RETURN_NO();
         }
@@ -1269,6 +1270,7 @@ INTERNAL void serial8250_autoconfig(uart_8250_port_t *up)
         serial8250_out_MCR(up, save_mcr);
         if (status1 != (UART_MSR_DCD | UART_MSR_CTS))
         {
+            irq_arch_enable();
             spinlock_release(&port->lock);
             LOG_RETURN_NO();
         }
@@ -1320,14 +1322,15 @@ INTERNAL void serial8250_autoconfig(uart_8250_port_t *up)
         serial8250_clear_IER(up);
     }
 
+    irq_arch_enable();
     spinlock_release(&port->lock);
 
     if (up->capabilities != old_capabilities)
     {
-        dev_warn(port->dev, "detected caps %08x should be %08x",
+        dev_warn(port->dev, "detected caps %08x should be %08x\n",
                  old_capabilities, up->capabilities);
     }
-    trace_info(MODULE, "port->type = %u", port->type);
+    trace_info(MODULE, "port->type = %u\n", port->type);
 }
 
 INTERNAL ALWAYS_INLINE void serial8250_do_stop_tx(uart_8250_port_t *up)
@@ -1392,13 +1395,13 @@ INTERNAL status_t serial8250_request_std_resource(uart_8250_port_t *up)
     {
         if (!port->mapbase)
         {
-            KERRNO_RETURN(KERRNO_BAD_VALUE);
+            KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
         }
 
         resource_t *mem_res = resource_create();
         if (resource_request(&mem_space.root, mem_res, port->mapbase, port->mapbase + size, "serial", RES_TYPE_PLATFORM_FIXED, RES_FLAG_NONE))
         {
-            KERRNO_RETURN(KERRNO_BUSY);
+            KERRNO_RETURN(KERRNO_BUSY, "\n");
         }
 
         if (port->flags & UPF_IOREMAP)
@@ -1407,7 +1410,7 @@ INTERNAL status_t serial8250_request_std_resource(uart_8250_port_t *up)
             if (ret)
             {
                 resource_release(mem_res);
-                KERRNO_RETURN(KERRNO_ALLOC_FAILED);
+                KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
             }
         }
     }
@@ -1415,7 +1418,7 @@ INTERNAL status_t serial8250_request_std_resource(uart_8250_port_t *up)
     {
         if (resource_request(&io_space.root, NULL, port->iobase, port->iobase + size, "serial", RES_TYPE_PLATFORM_FIXED, 0))
         {
-            KERRNO_RETURN(KERRNO_BUSY);
+            KERRNO_RETURN(KERRNO_BUSY, "\n");
         }
     }
 
@@ -1437,7 +1440,7 @@ status_t serial8250_do_get_mctrl(uart_port_t *port, uint32_t *out)
     return KERRNO_SUCCESS;
 }
 
-static status_t serial8250_get_mctrl(uart_port_t *port, uint32_t *out)
+INTERNAL status_t serial8250_get_mctrl(uart_port_t *port, uint32_t *out)
 {
     if (port->get_mctrl)
     {
@@ -1468,7 +1471,7 @@ status_t serial8250_start_tx(uart_port_t *port)
     if (!port->x_char && ringbuf_is_empty(port->buffer))
     {
         spinlock_release(&port->lock);
-        KERRNO_RETURN(KERRNO_DIRECTORY_NOT_EMPTY);
+        KERRNO_RETURN(KERRNO_DIRECTORY_NOT_EMPTY, "\n");
     }
 
     serial8250_do_start_tx(port);
@@ -1668,71 +1671,6 @@ status_t serial8250_modem_status(uart_8250_port_t *up, uint32_t *out_status)
     return KERRNO_SUCCESS;
 }
 
-INTERNAL uint32_t probe_baud(struct uart_port *port)
-{
-
-    uint32_t lcr;
-    serial_port_in(port, UART_LCR, &lcr);
-
-    serial_port_out(port, UART_LCR, lcr | UART_LCR_DLAB);
-
-    uint32_t dll;
-    serial_port_in(port, UART_DLL, &dll);
-
-    uint32_t dlm;
-    serial_port_in(port, UART_DLM, &dlm);
-
-    serial_port_out(port, UART_LCR, lcr);
-
-    uint32_t quot = (dlm << 8) | dll;
-    return (port->uartclk / 16) / quot;
-}
-
-status_t serial8250_port_console_setup(uart_port_t *port, char *options, bool probe)
-{
-    ENTER_FUNC("%p, %p, %s", port, options, probe BOOL_TO_STRING);
-    uart_8250_port_t *up = to_uart_8250_port(port);
-    uint32_t baud = 9600;
-    int bits = 8;
-    int parity = 'n';
-    int flow = 'n';
-    status_t ret;
-
-    if (!port->iobase && !port->membase)
-    {
-        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "");
-    }
-
-    // up->console_line_ended = true;
-    // up->console_msr_work_allow = true;
-    // init_irq_work(&up->console_msr_work, console_msr_handler);
-
-    if (options)
-    {
-        uart_core_parse_options(options, &baud, &parity, &bits, &flow);
-    }
-    else if (probe)
-    {
-        baud = probe_baud(port);
-    }
-
-    ret = uart_core_set_options(port, port->cons, baud, parity, bits, flow);
-    if (ret)
-    {
-        return ret;
-    }
-
-    /* Track user-specified console flow control. */
-    uart_port_set_cons_flow_enabled(port, flow == 'r');
-
-    if (port->dev)
-    {
-        // pm_runtime_get_sync(port->dev);
-    }
-
-    return 0;
-}
-
 void serial8250_port_init_port(uart_8250_port_t *up)
 {
     uart_port_t *port = &up->port;
@@ -1783,3 +1721,200 @@ void serial8250_port_set_defaults(uart_8250_port_t *up)
     //     }
     // }
 }
+
+INTERNAL void serial8250_fifo_wait_for_lsr_thre(uart_8250_port_t *up, size_t count)
+{
+    for (int i = 0; i < count; i++)
+    {
+        bool tx_ready;
+
+        tx_ready = wait_for_lsr(up, UART_LSR_THRE);
+
+        if (tx_ready)
+        {
+            break;
+        }
+    }
+}
+
+#ifdef CONFIG_SERIAL_8250_CONSOLE
+
+INTERNAL void serial8250_console_putchar(uart_8250_port_t *up, uart_port_t *port, unsigned char ch)
+{
+    serial_port_out(port, UART_TX, ch);
+
+    up->console_line_ended = (ch == '\n');
+}
+
+status_t serial8250_console_wait_putchar(uart_port_t *port, unsigned char ch)
+{
+    uart_8250_port_t *up = to_uart_8250_port(port);
+
+    serial8250_wait_for_xmitr(up, UART_LSR_THRE);
+    serial8250_console_putchar(up, port, ch);
+
+    return KERRNO_SUCCESS;
+}
+
+INTERNAL void serial8250_console_fifo_write(uart_8250_port_t *up, uart_port_t *port, console_message_t *console_msg, const char *s, size_t count)
+{
+    const char *end = s + count;
+    uint32_t fifosize = up->tx_loadsz;
+    uint32_t tx_count = 0;
+    bool cr_sent = false;
+
+    while (s != end)
+    {
+        serial8250_fifo_wait_for_lsr_thre(up, fifosize);
+
+        int i;
+        for (i = 0; i < fifosize && s != end; ++i)
+        {
+            if (*s == '\n' && !cr_sent)
+            {
+                serial8250_console_putchar(up, port, '\r');
+                cr_sent = true;
+            }
+            else
+            {
+                serial8250_console_putchar(up, port, *s++);
+                cr_sent = false;
+            }
+        }
+        tx_count = i;
+    }
+
+    serial8250_fifo_wait_for_lsr_thre(up, tx_count);
+}
+
+INTERNAL void serial8250_console_byte_write(uart_8250_port_t *up, uart_port_t *port, console_message_t *console_msg, const char *s, size_t count)
+{
+    const char *end = s + count;
+
+    while (s != end)
+    {
+
+        uart_core_console_write(port, s++, 1, serial8250_console_wait_putchar);
+    }
+}
+
+INTERNAL bool serial8250_fifo_capable(uart_8250_port_t *up, uart_port_t *port)
+{
+    return (up->capabilities & UART_CAP_FIFO) &&
+        up->tx_loadsz > 1 &&
+        (up->fcr & UART_FCR_ENABLE_FIFO) &&
+        port->state;
+}
+
+INTERNAL void __serial8250_console_write(uart_8250_port_t *up, uart_port_t *port, console_message_t *console_msg, const char *s, size_t count)
+{
+    bool use_fifo = serial8250_fifo_capable(up, port);
+
+    if (use_fifo)
+    {
+        serial8250_console_fifo_write(up, port, console_msg, s, count);
+    }
+    else
+    {
+        serial8250_console_byte_write(up, port, console_msg, s, count);
+    }
+}
+
+status_t serial8250_console_write(uart_8250_port_t *up, console_message_t *console_msg, const char *s, size_t count)
+{
+    uart_port_t *port = &up->port;
+
+    bool port_was_locked = true;
+    for (size_t i = 0; i < 100000; i++)
+    {
+        if (!uart_port_is_locked(port))
+        {
+            port_was_locked = false;
+            __uart_port_lock_irqsave(port);
+        }
+    }
+
+    irq_arch_disable();
+
+    uint32_t ier;
+    serial_port_in(port, UART_IER, &ier);
+
+    __serial8250_clear_IER(up);
+
+    __serial8250_console_write(up, port, console_msg, s, count);
+
+    serial_port_out(port, UART_IER, ier);
+
+    if (!port_was_locked)
+    {
+        __uart_port_unlock_irqrestore(port);
+    }
+
+    return KERRNO_SUCCESS;
+}
+
+INTERNAL uint32_t probe_baud(struct uart_port *port)
+{
+
+    uint32_t lcr;
+    serial_port_in(port, UART_LCR, &lcr);
+
+    serial_port_out(port, UART_LCR, lcr | UART_LCR_DLAB);
+
+    uint32_t dll;
+    serial_port_in(port, UART_DLL, &dll);
+
+    uint32_t dlm;
+    serial_port_in(port, UART_DLM, &dlm);
+
+    serial_port_out(port, UART_LCR, lcr);
+
+    uint32_t quot = (dlm << 8) | dll;
+    return (port->uartclk / 16) / quot;
+}
+
+status_t serial8250_port_console_setup(uart_port_t *port, char *options, bool probe)
+{
+    ENTER_FUNC("%p, %p, %s", port, options, probe BOOL_TO_STRING);
+    uart_8250_port_t *up = to_uart_8250_port(port);
+    uint32_t baud = 9600;
+    int bits = 8;
+    int parity = 'n';
+    int flow = 'n';
+    status_t ret;
+
+    if (!port->iobase && !port->membase)
+    {
+        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "\n");
+    }
+
+    // up->console_line_ended = true;
+    // up->console_msr_work_allow = true;
+    // init_irq_work(&up->console_msr_work, console_msr_handler);
+
+    if (options)
+    {
+        uart_core_parse_options(options, &baud, &parity, &bits, &flow);
+    }
+    else if (probe)
+    {
+        baud = probe_baud(port);
+    }
+
+    ret = uart_core_set_options(port, port->cons, baud, parity, bits, flow);
+    if (ret)
+    {
+        return ret;
+    }
+
+    /* Track user-specified console flow control. */
+    uart_port_set_cons_flow_enabled(port, flow == 'r');
+
+    if (port->dev)
+    {
+        // pm_runtime_get_sync(port->dev);
+    }
+
+    return 0;
+}
+#endif

@@ -52,7 +52,7 @@ INTERNAL message_info_t *to_info(cons_ringbuf_desc_ring_t *desc_ring, uint64_t n
     return &desc_ring->infos[DESC_INDEX(desc_ring, n)];
 }
 
-static cons_ringbuf_data_block_t *to_block(cons_ringbuf_data_ring_t *data_ring, uint32_64_t begin_lpos)
+INTERNAL cons_ringbuf_data_block_t *to_block(cons_ringbuf_data_ring_t *data_ring, uint32_64_t begin_lpos)
 {
     return (void *)&data_ring->data[DATA_INDEX(data_ring, begin_lpos)];
 }
@@ -255,7 +255,7 @@ INTERNAL status_t desc_reserve(cons_ringbuf_t *ringbuf, uint32_64_t *out_id)
     uint32_64_t prev_state_val = desc->state_var;
     if (prev_state_val && get_desc_state(id_prev_wrap, prev_state_val) != descriptor_reusable)
     {
-        KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS, "\n");
     }
 
     if (desc->state_var == prev_state_val)
@@ -264,7 +264,7 @@ INTERNAL status_t desc_reserve(cons_ringbuf_t *ringbuf, uint32_64_t *out_id)
     }
     else
     {
-        KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS, "\n");
     }
 
     *out_id = id;
@@ -307,7 +307,7 @@ INTERNAL status_t data_alloc(cons_ringbuf_t *ringbuf, size_t size, cons_ringbuf_
         blk_pos->begin = EMPTY_LINE_POS;
         blk_pos->next = EMPTY_LINE_POS;
         out = NULL;
-        KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS, "\n");
     }
 
     size = to_blk_size(size);
@@ -323,7 +323,7 @@ INTERNAL status_t data_alloc(cons_ringbuf_t *ringbuf, size_t size, cons_ringbuf_
             blk_pos->begin = FAILED_POS;
             blk_pos->next = FAILED_POS;
             out = NULL;
-            KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS, "");
+            KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS, "\n");
         }
 
         if (data_ring->head_pos == begin_pos)
@@ -489,7 +489,7 @@ status_t cons_ringbuf_reserve(cons_ringbuf_t *ringbuf, cons_ringbuf_resv_entry_t
 {
     if (!data_ring_size(&ringbuf->text_data_ring, record->text_buf_size))
     {
-        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_VALUE, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_VALUE, "\n");
     }
 
     LOCK();
@@ -662,12 +662,12 @@ INTERNAL status_t desc_read_finalized_seq(cons_ringbuf_desc_ring_t *desc_ring, u
     if (d_state == descriptor_miss || d_state == descriptor_reserved || d_state == descriptor_committed || s != seq)
     {
         return KERRNO_BAD_VALUE;
-        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_VALUE, "")
+        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_VALUE, "\n")
     }
 
     if (d_state == descriptor_reusable || (blk_lpos->begin == FAILED_POS && blk_lpos->next == FAILED_POS))
     {
-        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "")
+        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "\n")
     }
 
     return KERRNO_SUCCESS;
@@ -697,7 +697,7 @@ INTERNAL status_t cons_ringbuf_read(cons_ringbuf_t *ringbuf, cons_ringbuf_desc_r
 
     if (!copy_data(&ringbuf->text_data_ring, &desc.text_blk_pos, info->text_len, r->text_buf, r->text_buf_size, line_count))
     {
-        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "\n");
     }
 
     return desc_read_finalized_seq(desc_ring, id, seq, &desc);

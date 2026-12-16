@@ -62,9 +62,9 @@ status_t syscall_arch_handler(intr_frame_t *regs)
     syscall_function_info_t *func_info;
     if (syscall_get_handler(regs->ax, &func_info))
     {
-        trace_crit(MODULE, "Unhandled System call %d", regs->ax);
+        trace_crit(MODULE, "Unhandled System call %d\n", regs->ax);
         regs->ax = (reg_t)KERRNO_TO_POSIX_ERROR(ENOSYS);
-        KERRNO_RETURN(ENOSYS, "Unhandled System call %d", regs->ax);
+        KERRNO_RETURN(ENOSYS, "Unhandled System call %d\n", regs->ax);
     }
     syscall_info_t info;
     if (func_info->abi == ABI_SYSV64)
@@ -91,10 +91,10 @@ status_t syscall_arch_handler(intr_frame_t *regs)
     ret = syscall_handler_func(&info, func_info, &ret_val);
     if (ret == ENOSYS)
     {
-        trace_crit(MODULE, "Unhandled System call %d", info.sys_number);
-        trace_crit(MODULE, "arg1=%x  arg2=%x  arg3=%x  arg4=%x  arg5=%x  arg6=%x", info.args[0], info.args[1], info.args[2], info.args[3], info.args[4], info.args[5]);
+        trace_crit(MODULE, "Unhandled System call %d\n", info.sys_number);
+        trace_crit(MODULE, "arg1=%x  arg2=%x  arg3=%x  arg4=%x  arg5=%x  arg6=%x\n", info.args[0], info.args[1], info.args[2], info.args[3], info.args[4], info.args[5]);
         regs->ax = KERRNO_TO_POSIX_ERROR(ENOSYS);
-        KERRNO_RETURN(ENOSYS, "Unhandled System call", 0);
+        KERRNO_RETURN(ENOSYS, "Unhandled System call\n", 0);
     }
     if (func_info->call_dose_return)
     {
@@ -176,7 +176,7 @@ void syscall_per_cpu_init(boot_params_t *bp)
 {
     x86_arch_data_t *data = bp->arch_runtime_data;
 #ifdef CONFIG_64BIT
-trace_debug(MODULE, "data->syscall.has_syscall = %u, data->has_msr = %u", data->syscall.has_syscall, data->has_msr);
+trace_debug(MODULE, "data->syscall.has_syscall = %u, data->has_msr = %u\n", data->syscall.has_syscall, data->has_msr);
     if (data->syscall.has_syscall && data->has_msr)
     {
         uint64_t efer = msr_get_64(MSR_EFER);
@@ -186,7 +186,7 @@ trace_debug(MODULE, "data->syscall.has_syscall = %u, data->has_msr = %u", data->
         uint64_t star = 0;
         star |= (uint64_t)KERNEL_CODE_SELECTOR << 32;
         star |= (uint64_t)(UNUSED_SELECTOR | 3) << 48;
-        trace_debug(MODULE, "star = %p", star);
+        trace_debug(MODULE, "star = %p\n", star);
         msr_set_64(MSR_STAR, star);
         msr_set_64(MSR_LSTAR, entry_syscall);
         msr_set_64(MSR_SYSCALL_MASK, X86_EFLAGS_AC | X86_EFLAGS_DF | X86_EFLAGS_IF | X86_EFLAGS_TF);

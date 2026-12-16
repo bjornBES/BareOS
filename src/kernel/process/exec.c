@@ -63,7 +63,7 @@ process_args_t *process_args_save(process_t *proc, char *argv[], char *envp[])
             {
                 break;
             }
-            trace_debug(MODULE, "count of %s", argv[i]);
+            // trace_debug(MODULE, "count of %s", argv[i]);
             uint32_t length = strlen(argv[i]) + 1;
             str_size += length;
             info->saved_argv[i + 1] = kzmalloc(length);
@@ -80,7 +80,7 @@ process_args_t *process_args_save(process_t *proc, char *argv[], char *envp[])
             {
                 break;
             }
-            trace_debug(MODULE, "count of %s", envp[i]);
+            // trace_debug(MODULE, "count of %s", envp[i]);
             uint32_t length = strlen(envp[i]) + 1;
             str_size += length;
             info->saved_envp[i] = kzmalloc(length);
@@ -108,7 +108,7 @@ status_t process_args_parse(process_args_t *info, process_t *proc)
     reg_t user_stack = (reg_t)proc->vma->start_stack;
     user_stack &= ~0xFull;
     user_stack -= str_size;
-    trace_debug(MODULE, "user_stack = %p", user_stack);
+    // trace_debug(MODULE, "user_stack = %p", user_stack);
 
     reg_t stack_base = user_stack;
 
@@ -121,39 +121,39 @@ status_t process_args_parse(process_args_t *info, process_t *proc)
 
     reg_t table_cursor = user_stack;
     *((uint64_t *)table_cursor) = (uint64_t)argc;
-    trace_debug(MODULE, "argc (%d) @ %p", argc, table_cursor);
+    // trace_debug(MODULE, "argc (%d) @ %p", argc, table_cursor);
     table_cursor += sizeof(uint64_t);
 
-    trace_debug(MODULE, "argc = %u", argc);
+    // trace_debug(MODULE, "argc = %u", argc);
     for (int i = 0; i < argc; i++)
     {
         size_t length = strlen(temp_argv[i]) + 1;
         memcpy((void *)stack_base, temp_argv[i], length);
         *((uint32_64_t *)table_cursor) = (uint32_64_t)stack_base;
-        trace_debug(MODULE, "argv[%d] = %s @ %p", i, temp_argv[i], table_cursor);
+        // trace_debug(MODULE, "argv[%d] = %s @ %p", i, temp_argv[i], table_cursor);
         stack_base += length;
         table_cursor += sizeof(uint64_t);
         kfree(temp_argv[i]);
     }
 
     *((uint64_t *)table_cursor) = 0;
-    trace_debug(MODULE, "0 @ %p", table_cursor);
+    // trace_debug(MODULE, "0 @ %p", table_cursor);
     table_cursor += sizeof(uint64_t);
 
     if (info->envc != 0)
     {
-        trace_debug(MODULE, "envc = %u", envc);
+        // trace_debug(MODULE, "envc = %u", envc);
         for (int i = 0; i < envc; i++)
         {
             if (temp_envp[i] == NULL)
             {
-                trace_warn(MODULE, "envp[%u] is null", i);
+                trace_warn(MODULE, "envp[%u] is null\n", i);
                 continue;
             }
             size_t length = strlen(temp_envp[i]) + 1;
             memcpy((void *)stack_base, temp_envp[i], length);
             *((uint64_t *)table_cursor) = (uint64_t)stack_base;
-            trace_debug(MODULE, "envp[%d] = %s @ %p", i, temp_envp[i], table_cursor);
+            // trace_debug(MODULE, "envp[%d] = %s @ %p", i, temp_envp[i], table_cursor);
             stack_base += length;
             table_cursor += sizeof(uint64_t);
             kfree(temp_envp[i]);
@@ -161,7 +161,7 @@ status_t process_args_parse(process_args_t *info, process_t *proc)
     }
 
     *((uint64_t *)table_cursor) = 0;
-    trace_debug(MODULE, "0 @ %p", table_cursor);
+    // trace_debug(MODULE, "0 @ %p", table_cursor);
 
     proc->vma->start_stack = (vaddr_t)user_stack;
     kfree(info);
@@ -181,14 +181,14 @@ status_t process_load(const char *path, process_t *proc)
     status_t ret = vfs_open(path, O_RDONLY, 0666, &fd_node);
     if (ret)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "file %s was not found", path);
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "file %s was not found\n", path);
     }
     ret = mmu_arch_load_table(proc->vma->page_directory);
     if (ret)
     {
         return ret;
     }
-    trace_info(MODULE, "loading proc->vma = %p", proc->vma);
+    trace_info(MODULE, "loading proc->vma = %p\n", proc->vma);
     ret = loader_load(fd_node, proc);
 
     return KERRNO_SUCCESS;
@@ -219,11 +219,11 @@ status_t proc_exec(process_t *proc, const char *path, char *argv[], char *envp[]
     }
     vma_allocate(&proc->vma);
 
-    trace_info(MODULE, "loading program %s", path);
+    trace_info(MODULE, "loading program %s\n", path);
     mmu_arch_load_table(proc->vma->page_directory);
     process_load(path, proc);
 
-    trace_info(MODULE, "loading args");
+    trace_info(MODULE, "loading args\n");
     process_args_parse(info, proc); // shit with args
 
     mmu_arch_load_table(&current_page); // load cr3
@@ -236,16 +236,16 @@ status_t proc_kernel_execve(process_t *proc, const char *path, char *argv[], cha
 {
     ENTER_FUNC(MODULE, "%p, %s, %p, %p, %p", proc, path, argv, envp, out_thread);
     proc_exec(proc, path, argv, envp);
-    trace_info(MODULE, "new thread");
+    trace_info(MODULE, "new thread\n");
     thread_t *user;
     thread_create_user(proc, (uint64_t)proc->vma->start_stack, 0, &user);
     // TODO: check kerrno
     user->cpu_affinity = THIS_CPU_ENTRY();
     user->cpu_affinity->current_proc = proc;
     user->is_main_thread = 1;
-
+    
     context_arch_set_stack(&user->ctx, proc->vma->start_stack);
-
+    
     context_dump(&user->ctx);
 
     *out_thread = user;

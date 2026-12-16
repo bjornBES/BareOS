@@ -101,7 +101,7 @@ status_t cmdline_early_init(boot_params_t *boot_params)
 status_t cmdline_parse()
 {
     const char *cmdline = saved_cmdline;
-    trace_debug(MODULE, "kernel command line = \"%s\"", cmdline);
+    trace_debug(MODULE, "kernel command line = \"%s\"\n", cmdline);
     bool last_entry = false;
     while (*cmdline)
     {
@@ -140,7 +140,7 @@ status_t cmdline_parse()
 
         char *key = (char *)cmdline;
 
-        trace_debug(MODULE, "key: \"%s\" = value: \"%s\"", key, value);
+        trace_debug(MODULE, "key: \"%s\" = value: \"%s\"\n", key, value);
 
         cmdline_entry_t *entry = kzmalloc(sizeof(cmdline_entry_t));
         entry->key = key;

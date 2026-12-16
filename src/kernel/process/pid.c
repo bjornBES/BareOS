@@ -101,7 +101,7 @@ status_t pid_allocate(process_t *proc)
         proc->pid_blk = &init_pid_block;
     }
     pid_block_t *current_block = proc->pid_blk;
-    trace_debug(MODULE, "current_block = %p", current_block);
+    // trace_debug(MODULE, "current_block = %p", current_block);
     pid_block_lock(current_block);
     
     if (current_block->allocated >= PID_MAX)
@@ -119,8 +119,8 @@ status_t pid_allocate(process_t *proc)
     {
         if (i == current_block->hint && pid != -2)
         {
-            trace_crit(MODULE, "current block is full");
-            KERNEL_PANIC(MODULE, "");
+            trace_crit(MODULE, "current block is full\n");
+            KERNEL_PANIC(MODULE, "\n");
             // TODO when this hits then do something about it.
         }
         if (i >= PID_MAX)
@@ -135,7 +135,7 @@ status_t pid_allocate(process_t *proc)
             current_block->hint = i;
             current_block->allocated++;
             pid = current_block->base + i;
-            trace_debug(MODULE, "pid = %u", pid);
+            // trace_debug(MODULE, "pid = %u", pid);
             // trace_debug(MODULE, "bit[%u] = %u", i, TEST_BIT(i, current_block->bitmap));
             break;
         }
@@ -143,7 +143,7 @@ status_t pid_allocate(process_t *proc)
     if (pid < 0)
     {
         pid_block_unlock(current_block);
-        KERRNO_RETURN(EAGAIN, "PID block is exhausted");
+        KERRNO_RETURN(EAGAIN, "PID block is exhausted\n");
     }
     
     pid_block_unlock(current_block);
@@ -154,7 +154,7 @@ status_t pid_allocate(process_t *proc)
 
 status_t pid_init()
 {
-    ASSERT(MAX_BLOCKS * PID_MAX >= sizeof(pid_t), "MAX_BLOCKS * PID_MAX is not within pid_t");
+    ASSERT(MAX_BLOCKS * PID_MAX >= sizeof(pid_t), "MAX_BLOCKS * PID_MAX is not within pid_t\n");
     LOCK();
     blocks[0] = &init_pid_block;
     pid_block_init(&init_pid_block, 0);

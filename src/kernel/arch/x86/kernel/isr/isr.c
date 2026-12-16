@@ -85,7 +85,7 @@ void stack_trace(uint32_t max_frames)
 
     stack_frame_t *frame = (stack_frame_t *)bp;
 
-    trace_debug(MODULE, "Stack trace:");
+    trace_debug(MODULE, "Stack trace:\n");
     cpu_t *cpu = cpu_arch_get_current();
     for (uint32_t i = 0; i < max_frames; i++)
     {
@@ -110,7 +110,7 @@ void stack_trace(uint32_t max_frames)
             break;
         }
 
-        trace_debug(MODULE, "  [%u] ip = %p, bp = %p", i, frame->ip, frame->bp);
+        trace_debug(MODULE, "  [%u] ip = %p, bp = %p\n", i, frame->ip, frame->bp);
         frame = (stack_frame_t *)frame->bp;
     }
 }
@@ -127,7 +127,6 @@ void isr_handler(intr_frame_t *frame)
             stack_trace(10);
         }
     }
-    inline_asm("cli");
 
     interrupt_vector_t vector = frame->interrupt;
 
@@ -135,9 +134,7 @@ void isr_handler(intr_frame_t *frame)
     {
         frame_arch_dump_frame(frame);
 
-        trace_crit(MODULE, "Unhandled exception %d %s 0x%x", vector, exception_names[vector], frame->error);
-        KERNEL_PANIC(MODULE, "Unhandled exception %d", vector);
+        trace_crit(MODULE, "Unhandled exception %d %s 0x%x\n", vector, exception_names[vector], frame->error);
+        KERNEL_PANIC(MODULE, "Unhandled exception %d\n", vector);
     }
-
-    inline_asm("sti");
 }

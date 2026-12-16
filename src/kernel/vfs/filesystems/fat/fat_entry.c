@@ -34,7 +34,7 @@ int fat_entries_match(fat_entry_t *entry, fat_directory_t *directory, int entry_
     char entry_name[13] = {0};
     if (fat_83_to_name(entry->entry.name, entry_name) != KERRNO_SUCCESS)
     {
-        trace_err(MODULE, "entry name %s is not the right format", entry->entry.name);
+        trace_err(MODULE, "entry name %s is not the right format\n", entry->entry.name);
         return KERRNO_UNSUCCESS;
     }
 
@@ -57,8 +57,8 @@ int fat_read_directory(fat_inode_t *directory, fat_directory_t *out, int entry_c
         // it is not the root dir
         if (byte_count > directory->base.size)
         {
-            trace_warn(MODULE, "reading more then directory size");
-            trace_debug(MODULE, "reading %u bytes instead of %u", byte_count, directory->base.size);
+            trace_warn(MODULE, "reading more then directory size\n");
+            trace_debug(MODULE, "reading %u bytes instead of %u\n", byte_count, directory->base.size);
         }
     }
     cluster_t cluster_count = byte_count / sb->bytes_per_cluster;
@@ -69,7 +69,7 @@ int fat_read_directory(fat_inode_t *directory, fat_directory_t *out, int entry_c
         return ret;
     }
     // hexdump(out->entries, bytes_read);
-    trace_debug(MODULE, "read %i bytes", bytes_read);
+    // trace_debug(MODULE, "read %i bytes", bytes_read);
     int entry_count_read = bytes_read / sizeof(fat_directory_entry_t);
     return entry_count_read;
 }
@@ -79,7 +79,7 @@ status_t fat_entry_find(fat_inode_t *parent, const char *entry_name, inode_t *en
     ENTER_FUNC("%p, %s, %p, %p, %p, %p", parent, entry_name, entry_out, dev, mnt, sb);
     if (parent->base.type != DT_DIR)
     {
-        trace_warn(MODULE, "parent is not a directory");
+        trace_warn(MODULE, "parent is not a directory\n");
         return KERRNO_UNSUCCESS;
     }
     fat_inode_t *fat_ino = (fat_inode_t *)entry_out;
@@ -87,7 +87,7 @@ status_t fat_entry_find(fat_inode_t *parent, const char *entry_name, inode_t *en
     size_t entries_in_cluster = (size_t)sb->bytes_per_cluster;
 
     fat_entry_t *entries = kcalloc(entries_in_cluster / sizeof(fat_directory_entry_t), sizeof(fat_directory_entry_t));
-    trace_debug(MODULE, "entries_in_cluster = %u", entries_in_cluster);
+    // trace_debug(MODULE, "entries_in_cluster = %u", entries_in_cluster);
     fat_directory_t directory;
     directory.entries = entries;
     int entries_read = fat_read_directory(parent, &directory, entries_in_cluster / sizeof(fat_directory_entry_t), dev, mnt, sb);
@@ -97,15 +97,15 @@ status_t fat_entry_find(fat_inode_t *parent, const char *entry_name, inode_t *en
         return KERRNO_UNSUCCESS;
     }
     // hexdump(entries, entries_in_cluster);
-    trace_debug(MODULE, "printing %u entries", entries_read);
+    // trace_debug(MODULE, "printing %u entries", entries_read);
     // size_t entry_name_length = strlen(entry_name);
     for (int i = 0; i < entries_read; i++)
     {
         fat_directory_entry_t *entry = &(entries[i].entry);
-        trace_info(MODULE, "entry %u @ %p {%s, %x, %u, %u}", i, entry, entry->name, entry->attributes, COMBINE_CLUSTERS(*entry), entry->size);
+        trace_debug(MODULE, "entry %u @ %p {%s, %x, %u, %u}\n", i, entry, entry->name, entry->attributes, COMBINE_CLUSTERS(*entry), entry->size);
         if (fat_entries_match(&entries[i], &directory, i, entry_name) == KERRNO_SUCCESS)
         {
-            trace_info(MODULE, "> entry %u @ %p {%s, %x, %u, %u}", i, entry, entry->name, entry->attributes, COMBINE_CLUSTERS(*entry), entry->size);
+            trace_info(MODULE, "> entry %u @ %p {%s, %x, %u, %u}\n", i, entry, entry->name, entry->attributes, COMBINE_CLUSTERS(*entry), entry->size);
             fat_ino->first_cluster = COMBINE_CLUSTERS(*entry);
             fat_ino->base.size = entry->size;
             fat_ino->created_time_tenths = entry->created_time_tenths;

@@ -177,7 +177,7 @@ status_t i8042_kbd_handler(input_dev_t *input_dev)
     i8042_port_t *port = input_dev->dev.drv_data;
     if (!port->driver_bound)
     {
-        KERRNO_RETURN(KERRNO_DEV_NOT_READY, "");
+        KERRNO_RETURN(KERRNO_DEV_NOT_READY, "\n");
     }
 
     uint8_t status = i8042_read(I8042_STATUS_REG);
@@ -232,7 +232,7 @@ status_t i8042_kbd_probe(i8042_port_t *port)
     i8042_write_cmd(0xAA);
     if (i8042_read(I8042_DATA_REG) != 0x55)
     {
-        trace_err(MODULE, "self test failed");
+        trace_err(MODULE, "self test failed\n");
         return KERRNO_UNSUCCESS;
     }
 
@@ -244,7 +244,7 @@ status_t i8042_kbd_probe(i8042_port_t *port)
         i8042_write_cmd(0xAB);
         if (i8042_read(I8042_DATA_REG) != 0)
         {
-            KERRNO_RETURN(KERRNO_BAD_VALUE, "failed interface test for first channel");
+            KERRNO_RETURN(KERRNO_BAD_VALUE, "failed interface test for first channel\n");
         }
     }
 
@@ -262,11 +262,11 @@ status_t i8042_kbd_probe(i8042_port_t *port)
         i8042_write_first_channel(0xFF); // reset
         if (i8042_first_channel_wait_for_ack() != KERRNO_SUCCESS)
         {
-            KERRNO_RETURN(KERRNO_DEV_TIMEOUT, "First channel no ACK after reset");
+            KERRNO_RETURN(KERRNO_DEV_TIMEOUT, "First channel no ACK after reset\n");
         }
         if (i8042_first_channel_wait_for_reset() != KERRNO_SUCCESS)
         {
-            KERRNO_RETURN(KERRNO_DEV_TIMEOUT, "First channel no response after reset");
+            KERRNO_RETURN(KERRNO_DEV_TIMEOUT, "First channel no response after reset\n");
         }
     }
 
@@ -274,7 +274,7 @@ status_t i8042_kbd_probe(i8042_port_t *port)
 
     if (BIT_GET(i8042_read(I8042_STATUS_REG), I8042_STAT_OUTPUT_BUFF_STATE))
     {
-        KERRNO_RETURN(KERRNO_TIMED_OUT, "Couldn't flush Output buffer");
+        KERRNO_RETURN(KERRNO_TIMED_OUT, "Couldn't flush Output buffer\n");
     }
     // check what type of device is connected on first channel
     {
@@ -282,7 +282,7 @@ status_t i8042_kbd_probe(i8042_port_t *port)
         i8042_write_first_channel(0xF5);
         if (i8042_first_channel_wait_for_ack() != KERRNO_SUCCESS)
         {
-            KERRNO_RETURN(KERRNO_DEV_TIMEOUT, "First channel no ACK after 0xF5");
+            KERRNO_RETURN(KERRNO_DEV_TIMEOUT, "First channel no ACK after 0xF5\n");
         }
 
         // read device ID
@@ -316,7 +316,7 @@ status_t i8042_kbd_probe(i8042_port_t *port)
                 }
                 else
                 {
-                    KERRNO_RETURN(KERRNO_DEV_TIMEOUT, "First channel keyboard not ACKed");
+                    KERRNO_RETURN(KERRNO_DEV_TIMEOUT, "First channel keyboard not ACKed\n");
                 }
 
                 // enable interrupts
@@ -325,16 +325,16 @@ status_t i8042_kbd_probe(i8042_port_t *port)
                     conf |= (1 << 0); // enable interrupts
                 }
 
-                trace_debug(MODULE, "First channel device ID: %x %x", data, data2);
+                trace_debug(MODULE, "First channel device ID: %x %x\n", data, data2);
             }
             else
             {
-                KERRNO_RETURN(KERRNO_DEV_ID_ERROR, "First channel device did not send ID data");
+                KERRNO_RETURN(KERRNO_DEV_ID_ERROR, "First channel device did not send ID data\n");
             }
         }
         else
         {
-            KERRNO_RETURN(KERRNO_DEV_ID_ERROR, "First channel device did not send ID ack");
+            KERRNO_RETURN(KERRNO_DEV_ID_ERROR, "First channel device did not send ID ack\n");
         }
     }
 

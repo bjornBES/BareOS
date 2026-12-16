@@ -105,10 +105,10 @@ status_t path_split_prefix(const char *path, char *volume_id_out, const char **r
         cpath++;
 #endif
         size_t volume_length = (size_t)(colon - cpath);
-        trace_debug(MODULE, "colon = %p (%s), cpath = %p (%s), colon - cpath = 0x%x", colon, colon, cpath, cpath, volume_length);
+        // trace_debug(MODULE, "colon = %p (%s), cpath = %p (%s), colon - cpath = 0x%x", colon, colon, cpath, cpath, volume_length);
         if (volume_length > CONFIG_MAX_VOLUME_LENGTH)
         {
-            KERRNO_RETURN(ENAMETOOLONG, "Path volume (%s) is too long.", path);
+            KERRNO_RETURN(ENAMETOOLONG, "Path volume (%s) is too long.\n", path);
         }
         volume_id_out = memcpy(volume_id_out, cpath, volume_length);
         volume_id_out[volume_length] = '\0';
@@ -156,7 +156,7 @@ status_t path_next_segment(const char *path, char *seg_out, const char **rest_ou
         size_t len = strlen(curr_seg);
         if (len > CONFIG_MAX_PATH_LENGTH)
         {
-            KERRNO_RETURN(ENAMETOOLONG, "Path segment name (%s) is too long.", curr_seg);
+            KERRNO_RETURN(ENAMETOOLONG, "Path segment name (%s) is too long.\n", curr_seg);
         }
         // last segment — no more '/' ahead
         if (seg_out != NULL)
@@ -235,7 +235,7 @@ status_t path_resolve_segment(dentry_t *parent, const char *name, inode_t **inod
             }
         }
         inode_free(ino);
-        KERRNO_RETURN(ENOENT, "A component of pathname (%s) does not exist.", name);
+        KERRNO_RETURN(ENOENT, "A component of pathname (%s) does not exist.\n", name);
     }
 
     // 3. found — cache it
@@ -243,9 +243,9 @@ status_t path_resolve_segment(dentry_t *parent, const char *name, inode_t **inod
     ret = dentry_alloc(name, ino, parent, &new_dentry);
     if (ret != KERRNO_SUCCESS)
     {
-        trace_err(MODULE, "dentry_alloc(%s, %p, %p) returned NULL", name, ino, parent);
+        trace_err(MODULE, "dentry_alloc(%s, %p, %p) returned NULL\n", name, ino, parent);
         inode_free(ino);
-        KERRNO_RETURN(ENOENT, "A component of pathname (%s) does not exist.", name);
+        KERRNO_RETURN(ENOENT, "A component of pathname (%s) does not exist.\n", name);
     }
 
     ret = icache_insert(ino);
@@ -266,7 +266,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
 {
     if (path == NULL || node_out == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments\n");
     }
 
     // 1. split prefix → vol_id + relative path
@@ -276,7 +276,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
     status_t ret = path_split_prefix(path, vol_id, &rel);
     if (ret != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "path_split_prefix returned %i", ret);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "path_split_prefix returned %i\n", ret);
         return ret;
     }
 
@@ -285,7 +285,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
     ret = volume_find(vol_id, &vol);
     if (ret != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "volume not found at \"%s\"", vol_id);
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "volume not found at \"%s\"\n", vol_id);
         return ret;
     }
 
@@ -299,7 +299,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
     ret = mount_find_for_volume(rel, vol, &mnt);
     if (ret != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "Couldn't find a mountpoint at %s in volume %s", rel, vol->volume_id);
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "Couldn't find a mountpoint at %s in volume %s\n", rel, vol->volume_id);
         return ret;
     }
 
@@ -307,7 +307,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
     dentry_t *parent = mnt->root_dentry;
     if (parent == NULL)
     {
-        KERRNO_RETURN(EBADF, "fd (%s) is not a valid open file descriptor.", path);
+        KERRNO_RETURN(EBADF, "fd (%s) is not a valid open file descriptor.\n", path);
     }
 
     // 5. walk each segment
@@ -318,7 +318,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
         ret = path_next_segment(rest, seg, &rest);
         if (ret != KERRNO_SUCCESS)
         {
-            trace_debug(MODULE, "path_next_segment returned %i", ret);
+            trace_debug(MODULE, "path_next_segment returned %i\n", ret);
             return ret;
         }
 
@@ -332,16 +332,16 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
         ret = path_resolve_segment(parent, seg, &next_ino);
         if (ret != KERRNO_SUCCESS)
         {
-            trace_debug(MODULE, "path_resolve_segment returned %i", ret);
+            trace_debug(MODULE, "path_resolve_segment returned %i\n", ret);
             return ret;
         }
-        trace_debug(MODULE, "next_ino = %p", next_ino);
+        // trace_debug(MODULE, "next_ino = %p", next_ino);
 
         // move down the tree
         ret = dcache_lookup(parent, seg, &parent);
         if (ret != KERRNO_SUCCESS)
         {
-            trace_debug(MODULE, "dcache_lookup returned %i", ret);
+            trace_debug(MODULE, "dcache_lookup returned %i\n", ret);
             return ret;
         }
         ino = next_ino;
@@ -351,7 +351,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
     vfs_node_t *node = kzmalloc(sizeof(vfs_node_t));
     if (node == NULL)
     {
-        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "");
+        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "\n");
     }
 
     node->inode = ino;

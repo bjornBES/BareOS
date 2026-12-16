@@ -6,16 +6,19 @@
  * Last Modified: 08 Dec 2026
  * Modified By: BjornBEs
  * -----
- * 
+ *
  */
 
 #pragma once
 
-typedef enum con_write_level
+#include <binary.h>
+
+typedef enum console_write_level
 {
-    CON_WRITE_LEVEL_ENTER_FUNC = 0,
-    CON_WRITE_LEVEL_DEBUG,
-    CON_WRITE_LEVEL_NORMAL,
-    CON_WRITE_LEVEL_EMERGENCY,
-    CON_WRITE_LEVEL_PANIC,
-} con_write_level_t;
+    CONSOLE_WRITE_LEVEL_ENTER_FUNC = BIT(0),
+    CONSOLE_WRITE_LEVEL_SCHED = BIT(1),
+    CONSOLE_WRITE_LEVEL_DEBUG = BIT(2),
+    CONSOLE_WRITE_LEVEL_NORMAL = BIT(3),
+    CONSOLE_WRITE_LEVEL_EMERGENCY = BIT(4),
+    CONSOLE_WRITE_LEVEL_PANIC = BIT(5),
+} console_write_level_t;

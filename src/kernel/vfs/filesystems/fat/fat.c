@@ -58,13 +58,13 @@ status_t fat_read_sectors(void *buffer, sector_t sector, size_t sector_count, de
 {
     ENTER_FUNC("%p, %u, %u, %p, %p", buffer, sector, sector_count, dev, sb);
     status_t ret = 0;
-    trace_debug(MODULE, "dev->class->type == %u", dev->class->type);
-    trace_debug(MODULE, "block_class.type == %u", block_class.type);
+    // trace_debug(MODULE, "dev->class->type == %u", dev->class->type);
+    // trace_debug(MODULE, "block_class.type == %u", block_class.type);
     if (dev->class->type == block_class.type)
     {
         blkdev_t *blk_dev = to_blkdev(dev);
-        trace_debug(MODULE, "dev->name == %s", dev->name);
-        trace_debug(MODULE, "blk_dev->ops.read_sectors == %p", blk_dev->ops.read_sectors);
+        // trace_debug(MODULE, "dev->name == %s", dev->name);
+        // trace_debug(MODULE, "blk_dev->ops.read_sectors == %p", blk_dev->ops.read_sectors);
         ssize_t sector_read = 0;
         ret = blk_dev->ops.read_sectors(blk_dev, buffer, sector_count, sector, &sector_read);
         *out = sector_read * sb->bytes_per_sector;
@@ -104,7 +104,7 @@ status_t fat_mount(device_t *dev, mountpoint_t *mnt)
     ssize_t sector_read = 0;
     dev->ops.read(dev, buffer, 1, 0, &sector_read);
 
-    // hexdump(buffer, 512, 16);
+    hexdump(buffer, 512, 16);
 
     fat_priv->bytes_per_sector = bpb->bytes_per_sector;
     fat_priv->sectors_per_cluster = bpb->sectors_per_cluster;
@@ -118,8 +118,8 @@ status_t fat_mount(device_t *dev, mountpoint_t *mnt)
         fat_priv->sectors_per_fat = bpb->ebr32.sectors_per_fat;
     }
 
-    trace_debug(MODULE, "root_entry_count = %u", root_entry_count);
-    trace_debug(MODULE, "fat_priv->bytes_per_sector = %u", fat_priv->bytes_per_sector);
+    // trace_debug(MODULE, "root_entry_count = %u", root_entry_count);
+    // trace_debug(MODULE, "fat_priv->bytes_per_sector = %u", fat_priv->bytes_per_sector);
     uint32_t root_sectors = (root_entry_count * 32 + fat_priv->bytes_per_sector - 1) / fat_priv->bytes_per_sector;
 
     uint32_t fat_start = fat_priv->reserved_sectors;
@@ -133,9 +133,9 @@ status_t fat_mount(device_t *dev, mountpoint_t *mnt)
         total_sectors = bpb->large_sector_count;
     }
 
-    trace_debug(MODULE, "total_sectors = %u", total_sectors);
-    trace_debug(MODULE, "data_start = %u", data_start);
-    trace_debug(MODULE, "fat_priv->sectors_per_cluster = %u", fat_priv->sectors_per_cluster);
+    // trace_debug(MODULE, "total_sectors = %u", total_sectors);
+    // trace_debug(MODULE, "data_start = %u", data_start);
+    // trace_debug(MODULE, "fat_priv->sectors_per_cluster = %u", fat_priv->sectors_per_cluster);
     uint32_t cluster_count = (total_sectors - data_start) / fat_priv->sectors_per_cluster;
 
     if (cluster_count < 4085)
@@ -180,11 +180,12 @@ status_t fat_probe(device_t *dev)
     }
 
     uint8_t buffer[512];
+    memset(buffer, 0, sizeof(buffer));
     fat_boot_sector_t *bpb = (fat_boot_sector_t *)buffer;
     ssize_t sectors_read = 0;
     dev->ops.read(dev, buffer, 1, 0, &sectors_read);
 
-    // hexdump(bpb, sizeof(fat_boot_sector_t), 16);
+    hexdump(bpb, sizeof(fat_boot_sector_t), 16);
 
     uint16_t sig = *(uint16_t *)(buffer + 510);
     if (sig != 0xAA55)
@@ -334,7 +335,7 @@ status_t fat_read_file(vfs_node_t *node, void *buffer, off_t offset, size_t size
 
     // hexdump(fat_ino, sizeof(fat_inode_t), 16);
 
-    trace_debug(MODULE, "fat_ino = %p, sb = %p, vol = %p", fat_ino, sb, vol);
+    // trace_debug(MODULE, "fat_ino = %p, sb = %p, vol = %p", fat_ino, sb, vol);
 
     cluster_t cluster_start = fat_ino->first_cluster;
     cluster_t offset_cluster = offset / sb->bytes_per_cluster;
@@ -357,7 +358,7 @@ status_t fat_read_file(vfs_node_t *node, void *buffer, off_t offset, size_t size
 
     ssize_t bytes_read = 0;
     uint32_t intra = offset % sb->bytes_per_cluster;
-    trace_debug(MODULE, "cluster_start = %u", cluster_start);
+    // trace_debug(MODULE, "cluster_start = %u", cluster_start);
     while (size > 0 && cluster_start < FAT_CACHE_INVALID)
     {
         uint8_t tmp[sb->bytes_per_cluster];
@@ -368,9 +369,9 @@ status_t fat_read_file(vfs_node_t *node, void *buffer, off_t offset, size_t size
         uint32_t to_copy = size < available ? size : available;
         if (buffer)
         {
-            trace_debug(MODULE, "memcpy(%p, %p, %u)", buffer + bytes_read, tmp + intra, to_copy);
+            // trace_debug(MODULE, "memcpy(%p, %p, %u)", buffer + bytes_read, tmp + intra, to_copy);
             memcpy(buffer + bytes_read, tmp + intra, to_copy);
-            trace_debug(MODULE, "memcpy(%p, %p, %u)", buffer + bytes_read, tmp + intra, to_copy);
+            // trace_debug(MODULE, "memcpy(%p, %p, %u)", buffer + bytes_read, tmp + intra, to_copy);
         }
 
         bytes_read += to_copy;
@@ -433,7 +434,7 @@ status_t fat_free_inode(inode_t *ino)
     return kfree(fat_ino);
 }
 
-static filesystem_t fat_fs = {
+filesystem_t fat_fs = {
     .name = "FAT",
     .probe = fat_probe,
 

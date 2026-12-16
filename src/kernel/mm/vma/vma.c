@@ -30,7 +30,7 @@ INTERNAL status_t vma_shrink_down(vma_memory_t *mm, vma_t *vma)
     // ENTER_FUNC(MODULE, "%p, %p", mm, vma);
     if (vma->start >= vma->end)
     {
-        trace_warn(MODULE, "start (%p) >= end (%p)", vma->start, vma->end);
+        trace_warn(MODULE, "start (%p) >= end (%p)\n", vma->start, vma->end);
         return KERRNO_UNSUCCESS;
     }
     vaddr_t old_page = vma->start;
@@ -61,7 +61,7 @@ INTERNAL status_t vma_shrink_up(vma_memory_t *mm, vma_t *vma)
     // ENTER_FUNC(MODULE, "%p, %p", mm, vma);
     if (vma->end >= vma->start)
     {
-        trace_warn(MODULE, "start (%p) >= end (%p)", vma->end, vma->start);
+        trace_warn(MODULE, "start (%p) >= end (%p)\n", vma->end, vma->start);
         return KERRNO_UNSUCCESS;
     }
     status_t ret = 0;
@@ -100,25 +100,25 @@ status_t vma_shrink(vma_memory_t *mm, vma_t *vma)
     }
 }
 
-static bool vma_assert_no_overlap(vma_memory_t *mm, vma_t *new)
+INTERNAL bool vma_assert_no_overlap(vma_memory_t *mm, vma_t *new)
 {
 #ifdef DEBUG
-    trace_debug(MODULE, "vma_assert_no_overlap");
-    trace_debug(MODULE, "%p, next:%p", mm, mm->mmap);
+    // trace_debug(MODULE, "vma_assert_no_overlap");
+    // trace_debug(MODULE, "%p, next:%p", mm, mm->mmap);
 
     vma_t *cur = mm->mmap;
     while (cur)
     {
         if (cur != new)
         {
-            trace_debug(MODULE, "cur: %p, next:%p", cur, cur->next);
-            trace_debug(MODULE, "new: %p, next:%p", new, new->next);
-            trace_debug(MODULE, "new->end = %p", new->end);
-            trace_debug(MODULE, "new->start = %p", new->start);
-            trace_debug(MODULE, "cur->end = %p", cur->end);
-            trace_debug(MODULE, "cur->start = %p", cur->start);
+            // trace_debug(MODULE, "cur: %p, next:%p", cur, cur->next);
+            // trace_debug(MODULE, "new: %p, next:%p", new, new->next);
+            // trace_debug(MODULE, "new->end = %p", new->end);
+            // trace_debug(MODULE, "new->start = %p", new->start);
+            // trace_debug(MODULE, "cur->end = %p", cur->end);
+            // trace_debug(MODULE, "cur->start = %p", cur->start);
             ASSERT_RETURN((new->end <= cur->start) || (new->start >= cur->end), false,
-                          "VMA overlap: [%p-%p) vs [%p-%p)",
+                          "VMA overlap: [%p-%p) vs [%p-%p)\n",
                           new->start, new->end,
                           cur->start, cur->end);
         }
@@ -131,7 +131,7 @@ static bool vma_assert_no_overlap(vma_memory_t *mm, vma_t *new)
 // insert sorted by start
 void vma_insert(vma_memory_t *mm, vma_t *new)
 {
-    trace_debug(MODULE, "vma_insert");
+    // trace_debug(MODULE, "vma_insert");
     if (vma_assert_no_overlap(mm, new) == false)
     {
         return;
@@ -175,7 +175,7 @@ void vma_insert(vma_memory_t *mm, vma_t *new)
     }
 
     mm->map_count++;
-    trace_debug(MODULE, "vma_insert DONE");
+    // trace_debug(MODULE, "vma_insert DONE");
 }
 
 status_t do_mmap(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t type, mmu_flags_t flags, vma_t **out_vma)
@@ -183,8 +183,8 @@ status_t do_mmap(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t type, m
     ENTER_FUNC("%p, %p, 0x%x, %u, 0x%x, %p", mm, addr, size, type, flags, out_vma);
     // page-align
     vaddr_t base = (vaddr_t)(addr & ~(PAGE_SIZE - 1));
-    trace_debug(MODULE, "base = %p, addr = %p", base, addr);
-    trace_debug(MODULE, "flags = %x", flags);
+    // trace_debug(MODULE, "base = %p, addr = %p", base, addr);
+    // trace_debug(MODULE, "flags = %x", flags);
     size_t len = ALIGN_UP(size, PAGE_SIZE);
 
     // allocate and fill the vma
@@ -212,8 +212,8 @@ status_t do_mmap_eager(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t t
     mmu_arch_load_table(mm->page_directory);
     // page-align
     vaddr_t base = PAGE_ALIGN_DOWN(addr);
-    trace_debug(MODULE, "base = %p, addr = %p", base, addr);
-    trace_debug(MODULE, "flags = 0x%x", flags);
+    // trace_debug(MODULE, "base = %p, addr = %p", base, addr);
+    // trace_debug(MODULE, "flags = 0x%x", flags);
     size_t len = PAGE_ALIGN_UP(size);
 
     // allocate and fill the vma
@@ -249,9 +249,9 @@ status_t do_mmap_eager(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t t
             }
             // virt_addr virt_frame = phys_to_virt_auto(frame);
             // trace_debug(MODULE, "phys = %p | virt = %p", frame, virt_frame);
-            trace_debug(MODULE, "mapping virt %p .. phys %p", va, frame);
-            trace_debug(MODULE, "mm = %p, mm->page_directory = %p", mm, mm->page_directory);
-            trace_debug(MODULE, "mm->page_directory->page_dir_phys = %p", mm->page_directory->page_dir_phys);
+            // trace_debug(MODULE, "mapping virt %p .. phys %p", va, frame);
+            // trace_debug(MODULE, "mm = %p, mm->page_directory = %p", mm, mm->page_directory);
+            // trace_debug(MODULE, "mm->page_directory->page_dir_phys = %p", mm->page_directory->page_dir_phys);
             mmu_arch_map_page(mm->page_directory, va, frame, flags, NULL);
             memset((void *)va, 0, PAGE_SIZE);
         }
@@ -268,9 +268,9 @@ status_t do_mmap_eager(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t t
             }
             // virt_addr virt_frame = phys_to_virt_auto(frame);
             // trace_debug(MODULE, "phys = %p | virt = %p", frame, virt_frame);
-            trace_debug(MODULE, "mapping virt %p .. phys %p", va, frame);
-            trace_debug(MODULE, "mm = %p, mm->page_directory = %p", mm, mm->page_directory);
-            trace_debug(MODULE, "mm->page_directory->page_dir_phys = %p", mm->page_directory->page_dir_phys);
+            // trace_debug(MODULE, "mapping virt %p .. phys %p", va, frame);
+            // trace_debug(MODULE, "mm = %p, mm->page_directory = %p", mm, mm->page_directory);
+            // trace_debug(MODULE, "mm->page_directory->page_dir_phys = %p", mm->page_directory->page_dir_phys);
             mmu_arch_map_page(mm->page_directory, va, frame, flags, NULL);
             memset((void *)va, 0, PAGE_SIZE);
         }
@@ -292,11 +292,11 @@ status_t vma_free(vma_memory_t *mm)
     {
         vma_t *current_map = cur;
         cur = cur->next;
-        trace_debug(MODULE, "starting %p", current_map);
+        // trace_debug(MODULE, "starting %p", current_map);
         while (!vma_shrink(mm, current_map))
         {
         }
-        trace_debug(MODULE, "done here");
+        // trace_debug(MODULE, "done here");
         kfree(current_map);
     }
     return KERRNO_SUCCESS;
@@ -308,12 +308,12 @@ status_t vma_allocate(vma_memory_t **out_vma)
     *out_vma = vma_mm;
     mmu_arch_create_table(&vma_mm->page_directory);
 
-    trace_info(MODULE, "mmap stack vma_mm = %p", vma_mm);
+    trace_info(MODULE, "mmap stack vma_mm = %p\n", vma_mm);
     vma_t *stack;
     do_mmap_eager(vma_mm, USER_STACK_TOP, PAGE_SIZE * 2, VMA_ANONYMOUS, stack_flags, &stack);
     vma_t *heap;
-    trace_info(MODULE, "stack @ %p = {%p, %p}", stack, stack->start, stack->end);
-    trace_info(MODULE, "mmap heap vma_mm = %p", vma_mm);
+    trace_info(MODULE, "stack @ %p = {%p, %p}\n", stack, stack->start, stack->end);
+    trace_info(MODULE, "mmap heap vma_mm = %p\n", vma_mm);
     do_mmap_eager(vma_mm, USER_HEAP_BASE, PAGE_SIZE * 2, VMA_ANONYMOUS, data_flags, &heap);
 
     // TODO: check kerrno
@@ -342,7 +342,7 @@ status_t vma_clone(vma_memory_t *dest, vma_memory_t *src)
     {
         vma_t *new_vma = kmalloc(sizeof(vma_t));
         memcpy(new_vma, current, sizeof(vma_t));
-        trace_info(MODULE, "new_vma = %p, dest = %p", new_vma, dest);
+        trace_info(MODULE, "new_vma = %p, dest = %p\n", new_vma, dest);
         size_t region_size = PAGE_ALIGN_UP(current->end - current->start);
         for (size_t offset = 0; offset < region_size; offset += PAGE_SIZE)
         {
@@ -384,12 +384,12 @@ status_t vma_clone(vma_memory_t *dest, vma_memory_t *src)
                 if (current->end == USER_STACK_TOP && dest->stack_vma == NULL)
                 {
                     dest->stack_vma = new_vma;
-                    trace_debug(MODULE, "===== STACK HERE");
+                    trace_debug(MODULE, "===== STACK HERE\n");
                 }
                 if (current->top == USER_HEAP_BASE && dest->heap_vma == NULL)
                 {
                     dest->heap_vma = new_vma;
-                    trace_debug(MODULE, "===== HEAP HERE");
+                    trace_debug(MODULE, "===== HEAP HERE\n");
                 }
             }
             mmu_arch_map_page(dest->page_directory, va, src_phys, new_flags, NULL);
@@ -399,12 +399,12 @@ status_t vma_clone(vma_memory_t *dest, vma_memory_t *src)
             pmm_ref_frame(src_phys);
 #endif
         }
-        trace_info(MODULE, "new_vma = %p [%p..%p] of type %u flags %x", new_vma, new_vma->start, new_vma->end, new_vma->type, new_vma->flags);
-        trace_info(MODULE, "current = %p [%p..%p] of type %u flags %x", current, current->start, current->end, current->type, current->flags);
+        trace_info(MODULE, "new_vma = %p [%p..%p] of type %u flags %x\n", new_vma, new_vma->start, new_vma->end, new_vma->type, new_vma->flags);
+        trace_info(MODULE, "current = %p [%p..%p] of type %u flags %x\n", current, current->start, current->end, current->type, current->flags);
         vma_insert(dest, new_vma);
         current = current->next;
     }
 
-    trace_debug(MODULE, "done cloning");
+    // trace_debug(MODULE, "done cloning");
     return mmu_arch_load_table(&curr);
 }

@@ -20,8 +20,8 @@
 typedef status_t (*initcall_t)();
 typedef void (*exitcall_t)();
 
-#define DEFINE_INITCALL_WITH_ID(fn, id, __sec)                                                                   \
-    static USED SECTION(STRINGIFY(__sec) ".init") initcall_t CONCAT(initcall_##fn, CONCAT(_, __COUNTER__)) = fn;
+#define DEFINE_INITCALL_WITH_ID(fn, id, __sec)                                                                     \
+    INTERNAL USED SECTION(STRINGIFY(__sec) ".init") initcall_t CONCAT(initcall_##fn, CONCAT(_, __COUNTER__)) = fn;
 
 #define DEFINE_INITCALL(fn, id)  DEFINE_INITCALL_WITH_ID(fn, (id), CONCAT(.initcall, id))
 
@@ -43,20 +43,20 @@ typedef void (*exitcall_t)();
 #define INITCALL_LVL_CONSOLE     console
 #define INITCALL_LVL_LOADER      loader
 
-#define _CALL_INITCALL_FUNCTIONS(_name_)                                                   \
-    {                                                                                      \
-        extern char _name_;                                                                \
-        initcall_t *funcs = (initcall_t *)&_name_;                                         \
-        while (*funcs)                                                                     \
-        {                                                                                  \
-            trace_debug("initcall", "running function %p", *funcs);                        \
-            status_t ret = (*funcs)();                                                     \
-            if (ret != KERRNO_SUCCESS)                                                     \
-            {                                                                              \
-                KERNEL_PANIC("initcall", "init function at %p returned non zero", *funcs); \
-            }                                                                              \
-            funcs++;                                                                       \
-        }                                                                                  \
+#define _CALL_INITCALL_FUNCTIONS(_name_)                                                     \
+    {                                                                                        \
+        extern char _name_;                                                                  \
+        initcall_t *funcs = (initcall_t *)&_name_;                                           \
+        while (*funcs)                                                                       \
+        {                                                                                    \
+            trace_debug("initcall", "running function %p\n", *funcs);                        \
+            status_t ret = (*funcs)();                                                       \
+            if (ret != KERRNO_SUCCESS)                                                       \
+            {                                                                                \
+                KERNEL_PANIC("initcall", "init function at %p returned non zero\n", *funcs); \
+            }                                                                                \
+            funcs++;                                                                         \
+        }                                                                                    \
     }
 
 #define CALL_INITCALL_FUNCTIONS(lvl) _CALL_INITCALL_FUNCTIONS(CONCAT(initcall, CONCAT(lvl, _start)))

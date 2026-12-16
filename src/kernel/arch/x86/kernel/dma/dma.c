@@ -42,8 +42,8 @@ status_t dma_arch_map(dma_t *dma, size_t size)
         if (ret)
         {
             pmm_print_info_verbose();
-            trace_err(MODULE, "failed to map region [%p - %p]", vaddr, vaddr + dma->size);
-            KERNEL_PANIC(MODULE, "TODO"); // TODO: handle this
+            trace_err(MODULE, "failed to map region [%p - %p]\n", vaddr, vaddr + dma->size);
+            KERNEL_PANIC(MODULE, "TODO\n"); // TODO: handle this
         }
         vaddr += size;
         paddr += size;

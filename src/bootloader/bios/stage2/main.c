@@ -93,7 +93,7 @@ NORETURN CDECL void start(void *partition_data)
     outb(0x21, 0xFF);
     outb(0xA1, 0xFF);
     boot_params->arch.disabled_pic = true;
-#ifdef CONFIG_ENABLE_SMP
+#if CONFIG_ENABLE_SMP == 1
     {
         extern char __trampoline_start;
         extern char __trampoline_end;

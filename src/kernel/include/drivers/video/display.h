@@ -11,6 +11,7 @@
 #pragma once
 
 #include "displayt.h"
+#include "display_mode.h"
 
 #include "drivers/pci/pci.h"
 
@@ -21,7 +22,13 @@
 #define MODULE_VIDEO_DRIVER(__video_driver)                                           \
     MODULE_DRIVER(__video_driver, display_driver_register, display_driver_unregister)
 
-typedef status_t (*display_listener_t)(display_device_t *new_primary_display_dev, void *ctx);
+typedef enum display_notify_event
+{
+    DISPLAY_NOTIFY_EVENT_MODE_CHANGE,
+    DISPLAY_NOTIFY_EVENT_PRIMARY_CHANGE,
+} display_notify_event_t;
+
+typedef status_t (*display_listener_t)(display_device_t *new_primary_display_dev, display_notify_event_t event_type, void *ctx);
 
 display_device_t *display_create();
 
@@ -32,14 +39,12 @@ display_device_t *display_get_primary();
 status_t display_driver_register(display_driver_t *drv);
 status_t display_driver_unregister(display_driver_t *drv);
 
-status_t display_set_mode(display_device_t *display_dev, const display_mode_t *m);
-status_t display_set_default_mode(display_device_t *display_dev);
 status_t display_flush(display_device_t *display_dev, uint32_t x, uint32_t y, uint32_t w, uint32_t h);
 const video_framebuffer_t *display_get_fb(display_device_t *display_dev);
 
 status_t display_add_listener(display_listener_t cb, void *ctx);
 
-status_t display_notify_listeners(display_device_t *display_dev);
+status_t display_notify_listeners(display_device_t *display_dev, display_notify_event_t event);
 
 status_t display_draw_putpixel(const video_framebuffer_t *fb, uint32_t x, uint32_t y, color_t color);
 status_t display_draw_fillrect(const video_framebuffer_t *fb, uint32_t x, uint32_t y, uint32_t w, uint32_t h, color_t color);

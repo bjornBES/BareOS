@@ -19,7 +19,7 @@
 #define MAX_CONSOLE_DRIVER          8
 
 #define MIN_CONSOLES                1
-#define MAX_CONSOLES                2
+#define MAX_CONSOLES                8
 
 #define CUR_MAKE(size, change, set) ((size) | ((change) << 8) | ((set) << 16))
 #define CUR_SIZE(c)                 ((c) & 0x00000F)
@@ -94,7 +94,31 @@ typedef enum vc_mode
     VC_MODE_NEED_WRAP,
 } vc_mode_t;
 
-typedef struct virt_con_ops virt_con_ops_t;
+struct vc_data;
+typedef struct virt_con_ops
+{
+    const char *con_name;
+    uint32_t con_flags;
+
+    status_t (*con_init)(struct vc_data *vc, bool do_init);
+    status_t (*con_deinit)(struct vc_data *vc);
+
+    status_t (*con_resize)(struct vc_data *vc, uint32_t width, uint32_t height, bool from_user);
+
+    status_t (*con_putcs)(struct vc_data *vc, const vt_cell_t *s, size_t count, uint32_t xpos, uint32_t ypos);
+    status_t (*con_putc)(struct vc_data *vc, vt_cell_t cell, uint32_t x, uint32_t y);
+
+    status_t (*con_clear)(struct vc_data *vc, const vt_cell_t *blank, uint32_t x, uint32_t y, uint32_t w, uint32_t h);
+
+    status_t (*con_scroll)(struct vc_data *vc, uint32_t top, uint32_t bottom, int dir, uint32_t lines);
+
+    status_t (*con_cursor)(struct vc_data *vc, bool enable);
+
+    status_t (*con_switch)(struct vc_data *vc);
+
+    status_t (*con_set_origin)(struct vc_data *vc);
+    status_t (*con_save_screen)(struct vc_data *vc);
+} virt_con_ops_t;
 
 typedef struct vc_data
 {
@@ -118,7 +142,7 @@ typedef struct vc_data
     vt_cell_t *vc_origin;
     vt_cell_t *vc_scr_end;
     vt_cell_t *vc_visible_origin;
-    // uint32_t vc_size_row;
+    uint32_t vc_size_row;
 
     color_t vc_fg;
     color_t vc_bg;
@@ -141,7 +165,8 @@ typedef struct vc_data
     unsigned char vc_utf_count;
     code_point_t vc_utf_char;
 
-    const font_t *current_font;
+    font_t *current_font;
+    vt_cell_t vc_video_erase_char;
 
     vt_damage_t *vc_damage;
     bool vc_visible;
@@ -158,29 +183,4 @@ typedef struct virtual_console
 {
     vc_data_t *data;
 } virtual_console_t;
-
-typedef struct virt_con_ops
-{
-    const char *con_name;
-    uint32_t con_flags;
-
-    status_t (*con_init)(vc_data_t *vc, bool do_init);
-    status_t (*con_deinit)(vc_data_t *vc);
-
-    status_t (*con_resize)(vc_data_t *vc, uint32_t width, uint32_t height, bool from_user);
-
-    status_t (*con_putcs)(vc_data_t *vc, const vt_cell_t *s, size_t count, uint32_t xpos, uint32_t ypos);
-    status_t (*con_putc)(vc_data_t *vc, vt_cell_t cell, uint32_t x, uint32_t y);
-
-    status_t (*con_clear)(vc_data_t *vc, const vt_cell_t *blank, uint32_t x, uint32_t y, uint32_t w, uint32_t h);
-
-    status_t (*con_scroll)(vc_data_t *vc, uint32_t top, uint32_t bottom, int dir, uint16_t lines);
-
-    status_t (*con_cursor)(vc_data_t *vc, bool enable);
-
-    status_t (*con_switch)(vc_data_t *vc);
-
-    status_t (*con_set_origin)(vc_data_t *vc);
-    status_t (*con_save_screen)(vc_data_t *vc);
-} virt_con_ops_t;
 

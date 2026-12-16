@@ -60,13 +60,13 @@ size_t pmm_frame_count = 0;
 
 ALWAYS_INLINE void pmm_print_info_entry(pmm_zone_info_t *info)
 {
-    trace_info(MODULE, "info   %p ", info);
-    trace_info(MODULE, "info   %p phys_start=%016x, phys_end=%016x, zone=%u, virt_start=%016x, virt_end=%016x", info, info->phys_start, info->phys_end, info->zone, info->virt_start, info->virt_end);
+    // trace_info(MODULE, "info   %p\n", info);
+    trace_info(MODULE, "info   %p phys_start=%016x, phys_end=%016x, zone=%u, virt_start=%016x, virt_end=%016x\n", info, info->phys_start, info->phys_end, info->zone, info->virt_start, info->virt_end);
 }
 
 ALWAYS_INLINE void pmm_print_entry(memory_entry_t *entry)
 {
-    trace_info(MODULE, "region %p      start=%016x, size =   %016x, type=%u", entry, entry->addr, entry->size, entry->type);
+    trace_info(MODULE, "region %p      start=%016x, size =   %016x, type=%u\n", entry, entry->addr, entry->size, entry->type);
 }
 
 status_t pmm_early_init(boot_params_t *bp)
@@ -89,12 +89,12 @@ status_t pmm_early_init(boot_params_t *bp)
     kernel_virt_base = bp->kernel_virt_base;
     kernel_phys_base = bp->kernel_phys_base;
 
-    trace_debug(MODULE, "pmm_init(%p)", bp);
-    trace_debug(MODULE, "count = %u entries =%p", entry_count, memory);
+    trace_debug(MODULE, "pmm_early_init(%p)\n", bp);
+    trace_debug(MODULE, "count = %u entries =%p\n", entry_count, memory);
     for (size_t i = 0; i < entry_count; i++)
     {
         entry = &memory[i];
-        pmm_print_entry(entry);
+        // pmm_print_entry(entry);
     }
     paddr_t split;
     pmm_zone_info_t *info;
@@ -143,12 +143,12 @@ status_t pmm_early_init(boot_params_t *bp)
             }
         }
 
-        pmm_print_info_entry(info);
+        // pmm_print_info_entry(info);
 
         if (info->phys_start >= kernel_phys_end)
         {
             kernel_info = info;
-            trace_info(MODULE, "early_size = %p", early_size);
+            trace_info(MODULE, "early_size = %p\n", early_size);
             if (entry->size > early_size && entry->addr >= 0x100000)
             {
                 bump_base = info->phys_start;
@@ -157,7 +157,7 @@ status_t pmm_early_init(boot_params_t *bp)
                 bump_info = info;
                 info->phys_start = bump_end + PAGE_SIZE;
                 info->phys_start = ALIGN_2_UP(info->phys_start, 0x200000);
-                trace_debug(MODULE, "bump_current = %p bump_end = %p", bump_current, bump_end);
+                // trace_debug(MODULE, "bump_current = %p bump_end = %p", bump_current, bump_end);
             }
         }
         if (main_info)
@@ -172,8 +172,8 @@ status_t pmm_early_init(boot_params_t *bp)
         {
             main_info = info;
         }
-        pmm_print_entry(entry);
-        pmm_print_info_entry(info);
+        // pmm_print_entry(entry);
+        // pmm_print_info_entry(info);
         infos_count++;
     }
     for (size_t i = 0; i < entry_count; i++)
@@ -185,11 +185,11 @@ status_t pmm_early_init(boot_params_t *bp)
     for (size_t i = 0; i < infos_count; i++)
     {
         info = &infos[i];
-        pmm_print_info_entry(info);
+        // pmm_print_info_entry(info);
     }
     mem_size = mem_size;
 
-    trace_debug(MODULE, "bump_current = %p bump_end = %p", bump_current, bump_end);
+    // trace_debug(MODULE, "bump_current = %p bump_end = %p", bump_current, bump_end);
 
     vaddr_t start_vaddr = MEMORY_DIRECT_MAP_VIRT_BASE;
     for (size_t i = 0; i < infos_count; i++)
@@ -198,7 +198,7 @@ status_t pmm_early_init(boot_params_t *bp)
         size_t size = info->phys_end - info->phys_start;
         info->virt_start = MEMORY_DIRECT_MAP_VIRT_BASE;
         info->virt_end = start_vaddr + size;
-        trace_debug(MODULE, "info.virt_start=%p", info->virt_start);
+        // trace_debug(MODULE, "info.virt_start=%p", info->virt_start);
         start_vaddr += size + PAGE_SIZE;
         for (size_t j = 0; j < registry_index; j++)
         {
@@ -209,11 +209,11 @@ status_t pmm_early_init(boot_params_t *bp)
                 continue;
             }
             info->allocator = allocator;
-            trace_info(MODULE, "info->allocator = %p", info->allocator);
-            trace_info(MODULE, "info->allocator @ %p", &info->allocator);
+            // trace_info(MODULE, "info->allocator = %p", info->allocator);
+            // trace_info(MODULE, "info->allocator @ %p", &info->allocator);
         }
-        pmm_print_info_entry(info);
-        pmm_print_entry(info->memory);
+        // pmm_print_info_entry(info);
+        // pmm_print_entry(info->memory);
     }
 
     return KERRNO_SUCCESS;
@@ -259,12 +259,12 @@ status_t pmm_init()
     for (size_t i = 1; i < infos_count; i++)
     {
         pmm_zone_info_t *info = &infos[i];
-        trace_info(MODULE, "info @ %p", info);
+        trace_info(MODULE, "info @ %p\n", info);
         pmm_print_info_entry(info);
         pmm_print_entry(info->memory);
         // trace_info(MODULE, "start        = %p end      = %p", info->phys_start, info->phys_end);
-        trace_info(MODULE, "info->allocator = %p", info->allocator);
-        trace_info(MODULE, "info->allocator @ %p", &info->allocator);
+        trace_info(MODULE, "info->allocator = %p\n", info->allocator);
+        trace_info(MODULE, "info->allocator @ %p\n", &info->allocator);
         // trace_info(MODULE, "info->allocator->initialize = %p", info->allocator->initialize);
         // trace_info(MODULE, "info->allocator->initialize @ %p", &info->allocator->initialize);
         if ((void *)info->allocator->initialize < (void *)0x1000)
@@ -276,12 +276,12 @@ status_t pmm_init()
     }
 
     pmm_frame_count = mem_size / PAGE_SIZE;
-    trace_debug(MODULE, "pmm_frame_count = %u", pmm_frame_count);
+    trace_debug(MODULE, "pmm_frame_count = %u\n", pmm_frame_count);
     paddr_t pmm_refcounts_addr = 0;
     status_t ret = pmm_alloc_frames_contiguous(PAGE_ALIGN_UP(pmm_frame_count * sizeof(uint16_t)) / PAGE_SIZE, &pmm_refcounts_addr);
     if (ret)
     {
-        KERNEL_PANIC(MODULE, "early heap is exhausted");
+        KERNEL_PANIC(MODULE, "early heap is exhausted\n");
     }
     pmm_refcounts = (uint16_t *)phys_to_virt_auto(pmm_refcounts_addr);
     memset(pmm_refcounts, 0, pmm_frame_count * sizeof(uint16_t));
@@ -330,7 +330,7 @@ status_t pmm_insert_resource(boot_params_t *params)
         }
         if (resource_request(&mem_space.root, node, entry->addr, entry->addr + entry->size, name, type, RES_FLAG_NONE) != KERRNO_SUCCESS)
         {
-            KERNEL_PANIC(MODULE, "something is wrong");
+            KERNEL_PANIC(MODULE, "something is wrong\n");
         }
     }
 
@@ -341,7 +341,7 @@ INTERNAL_INLINE status_t bump_alloc(paddr_t *out_addr)
 {
     if (bump_current >= bump_end)
     {
-        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "early heap exhausted");
+        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "early heap exhausted\n");
     }
     *out_addr = bump_current;
     bump_current += PAGE_SIZE;
@@ -378,7 +378,7 @@ status_t pmm_alloc_frame(paddr_t *out_addr)
             pmm_refcounts[pmm_frame_idx(phys)] = 1;
         }
     }
-    trace_debug(MODULE, "got addr=%p", phys);
+    // trace_debug(MODULE, "got addr=%p", phys);
     if (out_addr)
     {
         *out_addr = phys;
@@ -430,9 +430,9 @@ status_t pmm_alloc_frame_at_size(size_t nframes, paddr_t *out_addr)
 
 status_t pmm_ref_frame(paddr_t phys)
 {
-    trace_debug(MODULE, "phys = %p", phys);
+    trace_debug(MODULE, "phys = %p\n", phys);
     size_t idx = pmm_frame_idx(phys);
-    ASSERT(idx < pmm_frame_count, "idx = %u, pmm_frame_count = %u", idx, pmm_frame_count);
+    ASSERT(idx < pmm_frame_count, "idx = %u, pmm_frame_count = %u\n", idx, pmm_frame_count);
     pmm_refcounts[idx]++;
     return KERRNO_SUCCESS;
 }
@@ -441,8 +441,8 @@ status_t pmm_deref_frame(paddr_t phys)
 {
     paddr_t phys_addr = PAGE_ALIGN_DOWN(phys);
     size_t idx = pmm_frame_idx(phys_addr);
-    ASSERT(idx < pmm_frame_count, "");
-    ASSERT(pmm_refcounts[idx] > 0, "underflow"); // underflow = kernel bug
+    ASSERT(idx < pmm_frame_count, "\n");
+    ASSERT(pmm_refcounts[idx] > 0, "underflow\n"); // underflow = kernel bug
     pmm_refcounts[idx]--;
     if (pmm_refcounts[idx] == 0)
     {

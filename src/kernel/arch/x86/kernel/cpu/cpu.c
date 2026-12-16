@@ -39,7 +39,7 @@ cpu_t *bsp_cpu = NULL;
 void cpu_set_gsbase(cpu_t *cpu)
 {
     uint64_t addr = (uint64_t)cpu;
-    trace_debug(MODULE, "setting GS base to %p", addr);
+    trace_debug(MODULE, "setting GS base to %p\n", addr);
     msr_set_64(MSR_KERNEL_GS_BASE, addr);
     msr_set_64(MSR_GS_BASE, addr);
 }
@@ -60,9 +60,9 @@ void cpu_arch_init_bsp()
     cpu_set_gsbase(cpu);
 
     lapic_timer_init(cpu->arch_id, cpu->logical_id);
-    trace_info(MODULE, "local APIC enabled");
+    trace_info(MODULE, "local APIC enabled\n");
 
-    trace_info("CPU", "BSP cpu_t init, APIC ID %u", cpu->arch_id);
+    trace_info("CPU", "BSP cpu_t init, APIC ID %u\n", cpu->arch_id);
 }
 
 cpu_t *cpu_get_current_indexed(leaf_0x1_0_t *regs_leaf1)
@@ -73,12 +73,12 @@ cpu_t *cpu_get_current_indexed(leaf_0x1_0_t *regs_leaf1)
         cpuid_regs regs_leaf0b;
         cpuid(0x0B, 0, &regs_leaf0b);
         apic_id = regs_leaf0b.edx;
-        trace_info(MODULE, "x2apic = %u", apic_id);
+        trace_info(MODULE, "x2apic = %u\n", apic_id);
     }
     else
     {
         apic_id = regs_leaf1->local_apic_id;
-        trace_info(MODULE, "xapic = %u", apic_id);
+        trace_info(MODULE, "xapic = %u\n", apic_id);
     }
     return cpu_arch_get(apic_id);
 }
@@ -114,7 +114,7 @@ status_t cpu_init_cpu()
     cpuid(0x01, 0, &regs_leaf);
 
     cpu_t *cpu = cpu_get_current_indexed((leaf_0x1_0_t *)((void *)&regs_leaf));
-    trace_info(MODULE, "cpu = %p", cpu);
+    trace_info(MODULE, "cpu = %p\n", cpu);
 
     cpu_basic_setup(cpu);
 
@@ -208,7 +208,7 @@ status_t cpu_init_ap(uint32_t apic_id, cpu_t *cpu)
     cpu_set_gsbase(cpu);
 
     cpu->online = true;
-    trace_info(MODULE, "AP %u init done", apic_id);
+    trace_info(MODULE, "AP %u init done\n", apic_id);
     return KERRNO_SUCCESS;
 }
 

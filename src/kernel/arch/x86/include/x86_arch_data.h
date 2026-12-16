@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "kernel/cpuid/types.h"
+#include "kernel/cpuid/cpuid_types.h"
 #include <types.h>
 
 typedef struct x86_arch_data

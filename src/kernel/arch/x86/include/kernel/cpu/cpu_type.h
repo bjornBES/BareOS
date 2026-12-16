@@ -13,7 +13,7 @@
 #include "entry/desc/gdt/gdt.h"
 #include "entry/desc/tss/tss.h"
 #include "entry/desc/idt/idt.h"
-#include "kernel/cpuid/types.h"
+#include "kernel/cpuid/cpuid_types.h"
 
 #include "asm/vectors_arch.h"
 

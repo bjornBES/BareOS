@@ -20,6 +20,12 @@
 #define PRINTK_MESSAGE_MAX  2048
 #define PRINTKRB_RECORD_MAX 1024
 
+typedef enum console_info_flags {
+	LOG_NEWLINE	= 1,
+	// LOG_FORCE_CON	= 1,
+	// LOG_CONT	= 8,
+} console_info_flags_t;
+
 typedef struct console_buffers
 {
     char outbuf[PRINTK_MESSAGE_MAX];
@@ -35,7 +41,7 @@ typedef struct console_message
     cpu_logical_id_t cpu_id;
     pid_t pid;
     trace_level_t log_level;
-    con_write_level_t level;
+    console_write_level_t level;
 } console_message_t;
 
 typedef enum cons_flags
@@ -65,7 +71,7 @@ typedef struct console
     LIST_ENTRY_THIS();
     char name[16];
 
-    status_t (*write)(console_t *co, console_message_t *console_msg, const char *s, size_t count);
+    status_t (*con_write)(console_t *co, console_message_t *console_msg, const char *s, size_t count);
 
     // status_t (*read)(console_t *co, char *s, size_t count);
     // status_t (*read_poll)(console_t *co, char *s, size_t count);
@@ -78,7 +84,7 @@ typedef struct console
     status_t (*device_try_lock)(console_t *con);
     status_t (*device_lock)(console_t *con);
     status_t (*device_unlock)(console_t *con);
-    con_write_level_t console_loglevel;
+    console_write_level_t console_loglevel;
     cons_flags_t flags;
     short index;
     int cflag;
@@ -110,7 +116,7 @@ typedef struct console_write_ctx
     tid_t thread_id;
     pid_t process_id;
     trace_level_t log_level;
-    con_write_level_t level;
+    console_write_level_t level;
 } console_write_ctx_t;
 
 typedef struct console_cmdline

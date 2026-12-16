@@ -19,7 +19,7 @@
 
 #include "kerrno.h"
 
-static unsigned int serial8250_early_in(uart_port_t *port, int offset)
+INTERNAL unsigned int serial8250_early_in(uart_port_t *port, int offset)
 {
     offset <<= port->regshift;
 
@@ -42,7 +42,7 @@ static unsigned int serial8250_early_in(uart_port_t *port, int offset)
     }
 }
 
-static void serial8250_early_out(uart_port_t *port, int offset, int value)
+INTERNAL void serial8250_early_out(uart_port_t *port, int offset, int value)
 {
     offset <<= port->regshift;
 
@@ -70,7 +70,7 @@ static void serial8250_early_out(uart_port_t *port, int offset, int value)
     }
 }
 
-static status_t serial_putc(uart_port_t *port, unsigned char c)
+INTERNAL status_t serial_putc(uart_port_t *port, unsigned char c)
 {
     unsigned int status;
 
@@ -87,7 +87,7 @@ static status_t serial_putc(uart_port_t *port, unsigned char c)
     return KERRNO_SUCCESS;
 }
 
-static status_t early_serial8250_write(console_t *console, console_message_t *console_msg, const char *s, size_t count)
+status_t early_serial8250_write(console_t *console, console_message_t *console_msg, const char *s, size_t count)
 {
     earlycon_device_t *device = console->data;
     uart_port_t *port = &device->port;
@@ -96,7 +96,7 @@ static status_t early_serial8250_write(console_t *console, console_message_t *co
     return KERRNO_SUCCESS;
 }
 
-static void __init init_port(earlycon_device_t *device)
+__init INTERNAL void init_port(earlycon_device_t *device)
 {
     uart_port_t *port = &device->port;
     uint32_t divisor;
@@ -140,7 +140,7 @@ int __init early_serial8250_setup(earlycon_device_t *device, const char *options
         init_port(device);
     }
 
-    device->con->write = early_serial8250_write;
+    device->con->con_write = early_serial8250_write;
     // device->con->read = early_serial8250_read;
     return 0;
 }

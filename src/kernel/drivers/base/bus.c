@@ -48,16 +48,16 @@ status_t bus_for_each_driver(bus_type_t *bus, driver_t *curr, void *data, status
     do
     {
         state = driver_next(curr, bus, &next);
-        trace_debug(MODULE, "next = %p", next);
-        trace_debug(MODULE, "curr = %p", curr);
-        trace_debug(MODULE, "state = %u", state);
+        // trace_debug(MODULE, "next = %p", next);
+        // trace_debug(MODULE, "curr = %p", curr);
+        // trace_debug(MODULE, "state = %u", state);
         curr = next;
         if (state || curr == NULL)
         {
             break;
         }
         state = func(curr, data);
-        trace_debug(MODULE, "state = %i", state);
+        // trace_debug(MODULE, "state = %i", state);
     }  while (state == KERRNO_UNSUCCESS);
     return state;
 }
@@ -95,5 +95,5 @@ status_t bus_remove_device(device_t *dev)
     }
 
     IMPLEMENTED_QUICK_AND_DIRTY();
-    KERRNO_RETURN(KERRNO_DONT_DO_THAT, "");
+    KERRNO_RETURN(KERRNO_DONT_DO_THAT, "\n");
 }

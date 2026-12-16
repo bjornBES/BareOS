@@ -36,7 +36,7 @@ status_t vfs_volume_init()
     volume_registry = kmalloc(sizeof(list_t));
     if (volume_registry == NULL)
     {
-        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "kmalloc returned null");
+        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "kmalloc returned null\n");
     }
     list_initialize(volume_registry);
     status_t ret = hash_map_create(&volume_hash, CONFIG_INITIAL_FS_SIZE);
@@ -54,7 +54,7 @@ status_t volume_do_register(const char *volume_id, device_t *dev, filesystem_t *
     ENTER_FUNC("\"%s\", %p, %p, %p", volume_id, dev, fs, out);
     if (hash_search(volume_hash, (char *)volume_id, NULL) == KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_NAME_IN_USE, "volume id \"%s\" is already in use", volume_id);
+        KERRNO_RETURN(KERRNO_NAME_IN_USE, "volume id \"%s\" is already in use\n", volume_id);
     }
 
     volume_t *vol = kzmalloc(sizeof(volume_t));
@@ -83,7 +83,7 @@ status_t volume_do_register(const char *volume_id, device_t *dev, filesystem_t *
     }
 
     *out = vol;
-    trace_debug(MODULE, "*out = %p", *out);
+    trace_debug(MODULE, "*out = %p\n", *out);
     return KERRNO_SUCCESS;
 }
 
@@ -107,7 +107,7 @@ status_t volume_unregister(const char *volume_id)
     hash_node_t *node;
     if (hash_search(volume_hash, (char *)volume_id, &node) != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_NAME_NOT_FOUND, "volume id \"%s\" is already in use", volume_id);
+        KERRNO_RETURN(KERRNO_NAME_NOT_FOUND, "volume id \"%s\" is already in use\n", volume_id);
     }
 
     volume_t *vol = node->value;
@@ -139,7 +139,7 @@ status_t volume_find(const char *volume_id, volume_t **out)
     hash_node_t *node;
     if (hash_search(volume_hash, (char *)volume_id, &node) != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_NAME_NOT_FOUND, "volume id \"%s\" is not in use", volume_id);
+        KERRNO_RETURN(KERRNO_NAME_NOT_FOUND, "volume id \"%s\" is not in use\n", volume_id);
         return KERRNO_NAME_NOT_FOUND;
     }
     volume_t *vol = node->value;

@@ -42,7 +42,7 @@ NORETURN void ap_startup()
     for (uint32_t subleaf = 0;; subleaf++)
     {
         cpuid(0x0B, subleaf, &regs_leaf);
-        trace_info(MODULE, "0x0B.0x%02x = {eax = 0x%08x, ebx = 0x%08x, ecx = 0x%08x, edx = 0x%08x}", subleaf, regs_leaf.eax, regs_leaf.ebx, regs_leaf.ecx, regs_leaf.edx);
+        trace_info(MODULE, "0x0B.0x%02x = {eax = 0x%08x, ebx = 0x%08x, ecx = 0x%08x, edx = 0x%08x}\n", subleaf, regs_leaf.eax, regs_leaf.ebx, regs_leaf.ecx, regs_leaf.edx);
         uint32_t level_type = BIT_GET_RANGE(regs_leaf.ecx, 8, 15);
 
         if (level_type == 0)
@@ -64,10 +64,10 @@ NORETURN void ap_startup()
     uint32_t smt_id = apic_id & ((1u << smt_shift) - 1);
     uint32_t core_id = (apic_id >> smt_shift) & ((1u << (core_shift - smt_shift)) - 1);
     uint32_t package_id = apic_id >> core_shift;
-    trace_info(MODULE, "ap%u has = {smt = %u, core = %u, package id = %u}", apic_id, smt_id, core_id, package_id);
+    trace_info(MODULE, "ap%u has = {smt = %u, core = %u, package id = %u}\n", apic_id, smt_id, core_id, package_id);
 
     cpu_t *cpu = cpu_arch_get(apic_id);
-    trace_info("CPU", "AP %u started %p", apic_id, cpu);
+    trace_info("CPU", "AP %u started %p\n", apic_id, cpu);
 
     cpu_init_ap(apic_id, cpu);
 
@@ -78,7 +78,7 @@ NORETURN void ap_startup()
     lapic_enable();
     lapic_timer_init(apic_id, cpu->logical_id);
 
-    trace_info("CPU", "AP %u online", apic_id);
+    trace_info("CPU", "AP %u online\n", apic_id);
 
     total_cores_init++;
     while (true)
@@ -103,7 +103,7 @@ status_t smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline)
     orig[2] = (uint64_t)&entry->cpu->gdtr;
     orig[3] = (uint64_t)ap_startup;
 
-    pr_info("Setting up data for ap%u", entry->arch_id);
+    pr_info("Setting up data for ap%u\n", entry->arch_id);
 
     // send INIT IPI
     // delivery mode 101 (INIT), level assert, edge triggered
@@ -139,7 +139,7 @@ status_t smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline)
 void smp_arch_idle_thread()
 {
     cpu_t *cpu = cpu_arch_get_current();
-    trace_debug(MODULE, "cpu %u is going idle", cpu->arch_id);
+    trace_debug(MODULE, "cpu %u is going idle\n", cpu->arch_id);
     while (true)
     {
         // if (sched_has_work(cpu) == KERRNO_SUCCESSES)

@@ -11,10 +11,18 @@
 #pragma once
 #include <types.h>
 
+typedef union {
+	struct
+	{
+		size_t size;
+	};
+	uint8_t raw[16];
+} alloc_footer_t;
+
 typedef struct {
+	size_t size;
 	uint8_t status;
-	uint32_t size;
-} alloc_t;
+} alloc_header_t;
 
 void allocator_print_status();
 void allocator_print_blocks();

@@ -30,9 +30,9 @@ status_t vfs_clone_node(fd_table_t *table, fd_table_t *dest)
         }
         if (table->entries[i] != NULL)
         {
-            trace_debug(MODULE, "table->entries[%u](%p) = dest->entries[%u](%p)", i, table->entries[i], i, dest->entries[i]);
+            // trace_debug(MODULE, "table->entries[%u](%p) = dest->entries[%u](%p)", i, table->entries[i], i, dest->entries[i]);
             dest->entries[i] = table->entries[i];
-            trace_debug(MODULE, "still have node %p open", table->entries[i]->node);
+            // trace_debug(MODULE, "still have node %p open", table->entries[i]->node);
             table->entries[i]->refcount++;
         }
     }
@@ -49,7 +49,7 @@ status_t vfs_table_find_free(fd_table_t *table, fd_t *out_fd)
             return KERRNO_SUCCESS;
         }
     }
-    KERRNO_RETURN(KERRNO_NO_MORE_FDS, "");
+    KERRNO_RETURN(KERRNO_NO_MORE_FDS, "\n");
 }
 
 status_t vfs_open_file(fd_table_t *table, const char *path, fd_t *out_fd)

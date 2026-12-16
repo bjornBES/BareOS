@@ -25,17 +25,17 @@
     char name[(size)];         \
     memset(name, 0, (size));
 
-static const char *const LogLevelSymbol[] =
-    {
-        [TRACE_LEVEL_FUNC_ENTER] = "ENTER",
-        [TRACE_LEVEL_DEBUG] = "DEBUG",
-        [TRACE_LEVEL_INFO] = "INFO",
-        [TRACE_LEVEL_WARNING] = "WARNING",
-        [TRACE_LEVEL_FIX] = "FIX_FOUND",
-        [TRACE_LEVEL_ERROR] = "ERR",
-        [TRACE_LEVEL_CRITICAL] = "CRIT",
-        [TRACE_LEVEL_BUG] = "BUG",
-};
+// static const char *const LogLevelSymbol[] =
+//     {
+//         [TRACE_LEVEL_FUNC_ENTER] = "ENTER",
+//         [TRACE_LEVEL_DEBUG] = "DEBUG",
+//         [TRACE_LEVEL_INFO] = "INFO",
+//         [TRACE_LEVEL_WARNING] = "WARNING",
+//         [TRACE_LEVEL_FIX] = "FIX_FOUND",
+//         [TRACE_LEVEL_ERROR] = "ERR",
+//         [TRACE_LEVEL_CRITICAL] = "CRIT",
+//         [TRACE_LEVEL_BUG] = "BUG",
+// };
 // static debug_level_t LogLevelDebugLevel[] =
 //     {
 //         [TRACE_LEVEL_FUNC_ENTER] = TRACE_LEVEL_INFO,
@@ -187,8 +187,8 @@ spinlock_t trace_lock = {0};
 void __hexdump(void *ptr, size_t len, size_t size)
 {
     spinlock_acquire(&trace_lock);
-    pr_debug("========= HEXDUMP =========");
-    pr_debug("hexdump at %p length %u", ptr, len);
+    pr_debug("========= HEXDUMP =========\n");
+    pr_debug("hexdump at %p length %u\n", ptr, len);
 
     int count;
     NEW_BUFFER(fmt_log, 255);
@@ -201,7 +201,7 @@ void __hexdump(void *ptr, size_t len, size_t size)
             if (i != 0)
             {
                 fmt_log[count] = '\0';
-                pr_debug("%s", fmt_log);
+                pr_debug("%s\n", fmt_log);
                 memset(fmt_log, 0, sizeof(fmt_log));
             }
             count = sprintf(fmt_log, "%04x: %02x", i, p[i]);
@@ -212,6 +212,6 @@ void __hexdump(void *ptr, size_t len, size_t size)
         }
     }
     fmt_log[count] = '\0';
-    pr_debug("%s", fmt_log);
+    pr_debug("%s\n", fmt_log);
     spinlock_release(&trace_lock);
 }

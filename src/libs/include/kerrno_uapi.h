@@ -12,6 +12,8 @@
 
 #include <base_errno.h>
 
+// Design from https://github.com/haiku/haiku/blob/master/headers/os/support/Errors.h
+
 // most (if not all) of the comments in this file are made by an AI,
 // this will be changed in later versions of the kernel.
 

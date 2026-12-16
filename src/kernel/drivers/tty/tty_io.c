@@ -343,7 +343,7 @@ status_t tty_process_key_event(key_event_t *ev, wchar_t *char_out, tty_action_t 
 
     if (!char_out || !action_out)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     uint64_t action_id = ACTION_MAP_KEY(ev->mods, ev->key);
@@ -353,7 +353,7 @@ status_t tty_process_key_event(key_event_t *ev, wchar_t *char_out, tty_action_t 
         tty_action_raw_t raw = action_map[i];
         if (raw.id == action_id)
         {
-            trace_debug(MODULE, "raw.id 0x%llx == id 0x%llx", raw.id, action_id);
+            trace_debug(MODULE, "raw.id 0x%llx == id 0x%llx\n", raw.id, action_id);
             *action_out = &raw.action;
             return KERRNO_SUCCESS;
         }
@@ -415,8 +415,8 @@ status_t tty_read(tty_struct_t *tty, uint8_t *ch, size_t count, ssize_t *out_siz
 status_t tty_write(tty_struct_t *tty, const uint8_t *ch, size_t count, ssize_t *out_size)
 {
     ENTER_FUNC("%p, %p, %u, %p", tty, ch, count, out_size);
-    trace_debug(MODULE, "tty tty_dev = %p", tty->tty_dev);
-    trace_debug(MODULE, "tty dev = %p", &tty->tty_dev->dev);
+    // trace_debug(MODULE, "tty tty_dev = %p", tty->tty_dev);
+    // trace_debug(MODULE, "tty dev = %p", &tty->tty_dev->dev);
     ssize_t size;
     status_t ret = tty->ldisc->ops->write(tty, NULL, ch, count, &size);
     if (out_size)
@@ -430,8 +430,8 @@ status_t tty_dev_write(device_t *dev, const void *buf, size_t len, off_t off, ss
 {
     ENTER_FUNC("%p, %p, 0x%x, 0x%x, %p", dev, buf, len, off, size_out);
     tty_dev_t *tty_dev = to_tty_dev(dev);
-    trace_debug(MODULE, "tty_dev tty = %p", tty_dev->tty);
-    trace_debug(MODULE, "tty_dev dev = %p", &tty_dev->dev);
+    // trace_debug(MODULE, "tty_dev tty = %p", tty_dev->tty);
+    // trace_debug(MODULE, "tty_dev dev = %p", &tty_dev->dev);
     uint8_t *buffer = (void *)buf;
     return tty_write(tty_dev->tty, buffer, len, size_out);
 }
@@ -446,7 +446,7 @@ status_t tty_put_char(tty_struct_t *tty, uint8_t ch)
     status_t ret = tty->ops->tty_write(tty, &ch, 1, &count);
     if (count != 1)
     {
-        KERRNO_RETURN(KERRNO_UNSUCCESS, "");
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "\n");
     }
     return ret;
 }
@@ -457,7 +457,7 @@ status_t tty_write_room(tty_struct_t *tty, size_t *out_size)
     {
         if (!out_size)
         {
-            KERRNO_RETURN(KERRNO_BAD_VALUE, "out_size is null");
+            KERRNO_RETURN(KERRNO_BAD_VALUE, "out_size is null\n");
         }
         return tty->ops->write_room(tty, out_size);
     }
@@ -509,7 +509,7 @@ status_t alloc_tty_struct(tty_driver_t *driver, int idx, tty_struct_t **out_tty)
     tty = kzmalloc(sizeof(tty_struct_t));
     if (!tty)
     {
-        KERRNO_RETURN(ENOMEM, "");
+        KERRNO_RETURN(ENOMEM, "\n");
     }
 
     if (tty_ldisc_init(tty))
@@ -522,7 +522,7 @@ status_t alloc_tty_struct(tty_driver_t *driver, int idx, tty_struct_t **out_tty)
     tty->index = idx;
     tty_line_name(driver, idx, tty->name);
     device_t *dev = tty_get_device(tty);
-    trace_info(MODULE, "device: %u (%p), id:0x%x, dev_id=%u:%u:%u, %s(%u), name:\"%s\", driver:%p, parent: %p", 0, dev, dev->id, dev->devt.major, dev->devt.device, dev->devt.minor, dev->class->name, dev->class->type, dev->name, dev->driver, dev->parent);
+    trace_info(MODULE, "device: %u (%p), id:0x%x, dev_id=%u:%u:%u, %s(%u), name:\"%s\", driver:%p, parent: %p\n", 0, dev, dev->id, dev->devt.major, dev->devt.device, dev->devt.minor, dev->class->name, dev->class->type, dev->name, dev->driver, dev->parent);
     tty->tty_dev = to_tty_dev(dev);
     *out_tty = tty;
 
@@ -537,13 +537,13 @@ status_t tty_register_device_attr(tty_driver_t *driver, uint32_t index, device_t
 
     if (index >= driver->num)
     {
-        KERRNO_RETURN(EINVAL, "%s: Attempt to register invalid tty line number (%d)", driver->name, index);
+        KERRNO_RETURN(EINVAL, "%s: Attempt to register invalid tty line number (%d)\n", driver->name, index);
     }
 
     tty_dev_t *tty_dev = kzmalloc(sizeof(tty_dev_t));
     if (!tty_dev)
     {
-        KERRNO_RETURN(ENOMEM, "");
+        KERRNO_RETURN(ENOMEM, "\n"); // TODO
     }
     device_t *dev = &tty_dev->dev;
 
@@ -770,13 +770,13 @@ status_t tty_alloc_driver(unsigned int lines, unsigned long flags, tty_driver_t 
 
     if (!lines || (flags & TTY_DRIVER_UNNUMBERED_NODE && lines > 1))
     {
-        KERRNO_RETURN(EINVAL, "");
+        KERRNO_RETURN(EINVAL, "\n"); // TODO
     }
 
     driver = kzmalloc(sizeof(tty_driver_t));
     if (!driver)
     {
-        KERRNO_RETURN(ENOMEM, "no more memory");
+        KERRNO_RETURN(ENOMEM, "no more memory\n"); // TODO
     }
 
     driver->num = lines;
@@ -828,7 +828,7 @@ status_t tty_do_open(tty_struct_t *tty, vfs_node_t *out_file)
 
     status_t ret = 0;
     tty_driver_t *tty_driver = tty->driver;
-    trace_info(MODULE, "tty_driver->major = %u, tty_driver->device = %u, tty_driver->minor_start = %u, tty_driver->name_base = %u, tty_driver->num = %u", tty_driver->major, tty_driver->device, tty_driver->minor_start, tty_driver->name_base, tty_driver->num);
+    trace_info(MODULE, "tty_driver->major = %u, tty_driver->device = %u, tty_driver->minor_start = %u, tty_driver->name_base = %u, tty_driver->num = %u\n", tty_driver->major, tty_driver->device, tty_driver->minor_start, tty_driver->name_base, tty_driver->num);
 
     if (tty->ops->tty_open)
     {
@@ -837,7 +837,7 @@ status_t tty_do_open(tty_struct_t *tty, vfs_node_t *out_file)
     }
     else
     {
-        KERRNO_RETURN(ENODEV, "");
+        KERRNO_RETURN(ENODEV, "\n"); // TODO
     }
 
     return KERRNO_SUCCESS;
@@ -851,7 +851,7 @@ status_t tty_open(inode_t *inode, vfs_node_t *out_file)
     status_t ret = device_get_device(&dev_inode->dev_id, &dev);
     KERRNO_CHECK_RETURN(ret);
 
-    trace_info(MODULE, "device: %u (%p), id:0x%x, dev_id=%u:%u:%u, %s(%u), name:%s, driver:%p, parent: %p", 0, dev, dev->id, dev->devt.major, dev->devt.device, dev->devt.minor, dev->class->name, dev->class->type, dev->name, dev->driver, dev->parent);
+    trace_info(MODULE, "device: %u (%p), id:0x%x, dev_id=%u:%u:%u, %s(%u), name:%s, driver:%p, parent: %p\n", 0, dev, dev->id, dev->devt.major, dev->devt.device, dev->devt.minor, dev->class->name, dev->class->type, dev->name, dev->driver, dev->parent);
 
     tty_dev_t *tty_dev = to_tty_dev(dev);
     return tty_do_open(tty_dev->tty, out_file);

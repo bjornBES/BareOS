@@ -76,7 +76,7 @@ status_t tty_dev_open(device_t *dev, int flags, vfs_node_t *out_file)
 {
     ENTER_FUNC("%p, 0x%x, %p", dev, flags, out_file);
     tty_dev_t *tty_dev = to_tty_dev(dev);
-    trace_debug(MODULE, "tty_dev @ %p, tty_dev->driver = %p, tty_dev->driver_data = %p, tty_dev->tty = %p", tty_dev, tty_dev->driver, tty_dev->driver_data, tty_dev->tty);
+    // trace_debug(MODULE, "tty_dev @ %p, tty_dev->driver = %p, tty_dev->driver_data = %p, tty_dev->tty = %p", tty_dev, tty_dev->driver, tty_dev->driver_data, tty_dev->tty);
     return tty_do_open(tty_dev->tty, out_file);
 }
 

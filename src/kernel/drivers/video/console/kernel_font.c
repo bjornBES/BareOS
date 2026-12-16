@@ -31,7 +31,7 @@ status_t font_internal_map_lookup(const font_unicode_map_t *m, wchar_t ch, uint3
     // ENTER_FUNC("%p, 0x%x, %p", m, ch, cp_out);
     if (cp_out == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "cp_out is NULL");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "cp_out is NULL\n");
     }
     size_t lo = 0;
     size_t hi = m->count;
@@ -54,7 +54,7 @@ status_t font_internal_map_lookup(const font_unicode_map_t *m, wchar_t ch, uint3
     if (*cp_out == FONT_NO_GLYPH)
     {
         return KERRNO_ENTRY_NOT_FOUND;
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "");
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "\n");
     }
     return KERRNO_SUCCESS;
 }
@@ -64,7 +64,7 @@ status_t font_map_lookup(const font_t *font, wchar_t ch, uint32_t *cp_out)
     // ENTER_FUNC("%p, 0x%x, %p", m, ch, cp_out);
     if (cp_out == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "cp_out is NULL");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "cp_out is NULL\n");
     }
     return font_internal_map_lookup(font->map, ch, cp_out);
 }
@@ -74,14 +74,14 @@ status_t font_glyph_index(const font_t *font, wchar_t ch, uint32_t *out_cp)
     // ENTER_FUNC("%p, %x, %p", font, ch, out_cp);
     if (out_cp == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "out_cp is NULL");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "out_cp is NULL\n");
     }
     if (!font->map)
     {
         *out_cp = ch < font->glyph_count ? ch : FONT_NO_GLYPH;
         if (*out_cp == FONT_NO_GLYPH)
         {
-            KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "");
+            KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "\n");
         }
         return KERRNO_SUCCESS;
     }
@@ -91,7 +91,7 @@ status_t font_glyph_index(const font_t *font, wchar_t ch, uint32_t *out_cp)
     {
         *out_cp = font->fallback;
         return KERRNO_BAD_INDEX;
-        // KERRNO_RETURN(KERRNO_BAD_INDEX, "");
+        // KERRNO_RETURN(KERRNO_BAD_INDEX, "\n");
     }
     return ret;
 }
@@ -104,7 +104,7 @@ status_t font_has_glyph(const font_t *font, wchar_t ch)
         out_cp = ch < font->glyph_count ? ch : FONT_NO_GLYPH;
         if (out_cp == FONT_NO_GLYPH)
         {
-            KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "");
+            KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "\n");
         }
         return KERRNO_SUCCESS;
     }

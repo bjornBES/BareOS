@@ -34,13 +34,13 @@ status_t class_register(const dev_class_t *class)
     ENTER_FUNC("%p (%s)", class, class->name);
     if (!class->device_added || !class->device_removed)
     {
-        trace_debug(MODULE, "device_added = %p, device_removed = %p", class->device_added, class->device_removed);
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "'%s' class isn't set correctly", class->name);
+        trace_debug(MODULE, "device_added = %p, device_removed = %p\n", class->device_added, class->device_removed);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "'%s' class isn't set correctly\n", class->name);
     }
     status_t ret = hash_insert(classes, (char *)class->name, &class);
     if (ret != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_NAME_IN_USE, "'%s' class name is already in use", class->name);
+        KERRNO_RETURN(KERRNO_NAME_IN_USE, "'%s' class name is already in use\n", class->name);
     }
 
     if (TEST_BIT(class->type, class_ids))
@@ -64,7 +64,7 @@ status_t class_register(const dev_class_t *class)
     ret = ida_init(&((dev_class_t *)class)->ida_device);
     KERRNO_CHECK_AND_RETURN(ret);
 
-    pr_info("Registered class \"%s\" with id %u", class->name, class->type);
+    pr_info("Registered class \"%s\" with id %u\n", class->name, class->type);
     return KERRNO_SUCCESS;
 }
 
@@ -72,7 +72,7 @@ status_t class_get(dev_type_t type, dev_class_t **class_out)
 {
     if (!TEST_BIT(type, class_ids))
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "class type 0x%02x is not registered", type);
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "class type 0x%02x is not registered\n", type);
     }
 
     list_node_t *node = class_list.tail;
@@ -95,7 +95,7 @@ status_t class_add_device(device_t *dev)
     ENTER_FUNC("%p", dev);
 
     dev_class_t *class = (dev_class_t *)dev->class;
-    trace_debug(MODULE, "class = %p, class->devices = %p", class, &class->devices);
+    trace_debug(MODULE, "class = %p, class->devices = %p\n", class, &class->devices);
     status_t ret = ADD_THIS_TO_LIST(class->devices, dev);
     KERRNO_CHECK_RETURN(ret);
     if (ret)
@@ -128,7 +128,7 @@ status_t class_remove_device(device_t *dev)
 {
     ENTER_FUNC("%p", dev);
     dev_class_t *class = (dev_class_t *)dev->class;
-    trace_debug(MODULE, "class = %p, class->devices = %p", class, &class->devices);
+    trace_debug(MODULE, "class = %p, class->devices = %p\n", class, &class->devices);
     status_t ret = 0;
 
     ret = list_remove(&class->devices, &THIS_NODE(dev));
@@ -154,12 +154,12 @@ status_t class_release_device(device_t *dev)
 {
     ENTER_FUNC("%p", dev);
     dev_class_t *class = (dev_class_t *)dev->class;
-    trace_debug(MODULE, "class = %p, class->devices = %p", class, &class->devices);
+    trace_debug(MODULE, "class = %p, class->devices = %p\n", class, &class->devices);
     status_t ret = 0;
 
     if (!class->release_dev)
     {
-        KERRNO_RETURN(KERRNO_UNSUCCESS);
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "\n");
     }
     ret = class->release_dev(dev);
     KERRNO_CHECK_RETURN(ret);
@@ -223,7 +223,7 @@ status_t class_list_class(const dev_class_t *class)
         uint64_t major = dev->devt.major;
         uint64_t device = dev->devt.device;
         uint64_t minor = dev->devt.minor;
-        trace_info(MODULE, "device: %u (%p), id:0x%x, dev_id=%u:%u:%u, %s(%u), name:%s, driver:%p, parent: %p", i, dev, dev->id, major, device, minor, dev->class->name, dev->class->type, dev->name, dev->driver, dev->parent);
+        trace_info(MODULE, "device: %u (%p), id:0x%x, dev_id=%u:%u:%u, %s(%u), name:%s, driver:%p, parent: %p\n", i, dev, dev->id, major, device, minor, dev->class->name, dev->class->type, dev->name, dev->driver, dev->parent);
         // hexdump(dev->name, sizeof(dev->name), 16);
         node = node->next;
         i++;
@@ -259,7 +259,7 @@ status_t class_find_device(const dev_class_t *class, const device_t *start, cons
 {
     if (!TEST_BIT(class->type, class_ids))
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "class %s is not registered", class->name);
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "class %s is not registered\n", class->name);
     }
 
     device_t *dev = NULL;

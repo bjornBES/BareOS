@@ -73,7 +73,7 @@ status_t device_open(device_t *dev, int flags)
     ENTER_FUNC("%p, 0x%x", dev, flags);
     if (!dev->ops.open)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     vfs_node_t node;

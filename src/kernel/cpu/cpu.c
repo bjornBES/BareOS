@@ -29,7 +29,7 @@ status_t cpu_register(uint32_t processor_uid, uint32_t arch_id, bool is_bsp)
 {
     if (cpu_count == CONFIG_MAX_CPUS)
     {
-        KERRNO_RETURN(KERRNO_BAD_INDEX, "Can't support anymore cpus");
+        KERRNO_RETURN(KERRNO_BAD_INDEX, "Can't support anymore cpus\n");
     }
     ENTER_FUNC("%u, %u, %s", processor_uid, arch_id, is_bsp BOOL_TO_STRING)
     

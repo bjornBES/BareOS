@@ -57,16 +57,16 @@ status_t mbr_detect(blkdev_t *blk_dev_parent, void *mbr)
         {
             continue;
         }
-        trace_info(MODULE, "Got partition %u @ %p", i, entry);
-        trace_info(MODULE, "      attributes 0x%x", entry->attributes);
-        trace_info(MODULE, "       chs start 0x%x%x%x", entry->chs_start[2], entry->chs_start[1], entry->chs_start[0]);
-        trace_info(MODULE, "  partition type 0x%x", entry->partition_type);
-        trace_info(MODULE, "         chs end 0x%x%x%x", entry->chs_end[2], entry->chs_end[1], entry->chs_end[0]);
-        trace_info(MODULE, "       lba start 0x%x", entry->lba_start);
-        trace_info(MODULE, "            size 0x%x", entry->size);
+        trace_info(MODULE, "Got partition %u @ %p\n", i, entry);
+        trace_info(MODULE, "      attributes 0x%x\n", entry->attributes);
+        trace_info(MODULE, "       chs start 0x%x%x%x\n", entry->chs_start[2], entry->chs_start[1], entry->chs_start[0]);
+        trace_info(MODULE, "  partition type 0x%x\n", entry->partition_type);
+        trace_info(MODULE, "         chs end 0x%x%x%x\n", entry->chs_end[2], entry->chs_end[1], entry->chs_end[0]);
+        trace_info(MODULE, "       lba start 0x%x\n", entry->lba_start);
+        trace_info(MODULE, "            size 0x%x\n", entry->size);
         if (entry->partition_type == 0xEE)
         {
-            KERNEL_PANIC(MODULE, "disk has a GPT table that is not supportted yet");
+            KERNEL_PANIC(MODULE, "disk has a GPT table that is not supportted yet\n");
         }
 
         blkdev_t *part_blk_dev;

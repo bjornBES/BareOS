@@ -76,8 +76,8 @@ status_t devfs_lookup(inode_t *parent, const char *name, inode_t *out, device_t 
     inode_t *inode = node->value;
     dev_inode_t *dev_inode = (dev_inode_t *)inode;
     out->type = inode->type;
-    trace_debug(MODULE, "dev_inode->dev_id = ");
-    device_id_print(&dev_inode->dev_id);
+    // trace_debug(MODULE, "dev_inode->dev_id = ");
+    // device_id_print(&dev_inode->dev_id);
     memcpy(dev_ino, dev_inode, sizeof(dev_inode_t));
     return KERRNO_SUCCESS;
 }
@@ -102,11 +102,11 @@ status_t devfs_write(vfs_node_t *node, const void *buf, off_t offset, size_t len
     if (ret)
     {
         device_id_print(&dev_ino->dev_id);
-        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "device was not found");
+        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "device was not found\n");
     }
     if (!target_dev->ops.write)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "device \"%s\" doesn't have write", target_dev->name);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "device \"%s\" doesn't have write\n", target_dev->name);
     }
     return target_dev->ops.write(target_dev, buf, len, offset, len_out);
 }
@@ -127,7 +127,7 @@ status_t devfs_free_inode(inode_t *ino)
     return kfree(dev_ino);
 }
 
-static filesystem_t dev_fs = {
+filesystem_t dev_fs = {
     .name = "devfs",
     .probe = devfs_probe,
 

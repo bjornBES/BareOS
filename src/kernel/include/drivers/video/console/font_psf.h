@@ -17,4 +17,4 @@
 status_t font_psf_load(font_t *out, const void *data, size_t size);
 status_t font_psf_free(font_t *font);
 
-const font_t *psf_font_builtin();
+font_t *psf_font_builtin();

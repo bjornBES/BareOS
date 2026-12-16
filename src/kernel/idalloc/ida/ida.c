@@ -23,7 +23,7 @@ INTERNAL status_t ida_alloc_page(ida_page_t **out_page)
     ida_page_t *page = kzmalloc(sizeof(ida_page_t));
     if (!page)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED);
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
     page->next_index = 0;
     *out_page = page;
@@ -36,7 +36,7 @@ status_t ida_init(ida_t *ida)
     ida->pages = kzmalloc(INITIAL_CAPACITY * sizeof(ida_page_t *));
     if (!ida->pages)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED);
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     ida->page_count = INITIAL_CAPACITY;
@@ -75,7 +75,7 @@ status_t ida_alloc_range(ida_t *ida, int min, int max, id_t *out_index)
 {
     if (min < 0)
     {
-        KERRNO_RETURN(KERRNO_DEVICE_FULL);
+        KERRNO_RETURN(KERRNO_DEVICE_FULL, "\n");
     }
 
     int count = max - min + 1;
@@ -176,5 +176,5 @@ status_t ida_alloc(ida_t *ida, id_t *out_index)
         }
     }
     
-    KERRNO_RETURN(KERRNO_UNSUCCESS);
+    KERRNO_RETURN(KERRNO_UNSUCCESS, "\n");
 }

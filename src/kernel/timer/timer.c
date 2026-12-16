@@ -67,7 +67,7 @@ INTERNAL status_t timer_select(timer_role_t role, timer_source_t **out)
             priv_src = cached_tick_source;
             break;
         default :
-            KERRNO_RETURN(KERRNO_BAD_VALUE, "%u is not a valid role", role);
+            KERRNO_RETURN(KERRNO_BAD_VALUE, "%u is not a valid role\n", role);
     }
 
     uint32_t lowest_read_cost = UINT32_MAX;
@@ -100,7 +100,7 @@ INTERNAL status_t timer_select(timer_role_t role, timer_source_t **out)
     {
         if (lowest_min_interval_index == -1)
         {
-            KERRNO_RETURN(KERRNO_BAD_INDEX, "Couldn't find any entry with role TIMER_ROLE_DEADLINE");
+            KERRNO_RETURN(KERRNO_BAD_INDEX, "Couldn't find any entry with role TIMER_ROLE_DEADLINE\n");
         }
         if (lowest_min_interval != priv_src->caps.min_interval_ns)
         {
@@ -123,7 +123,7 @@ INTERNAL status_t timer_select(timer_role_t role, timer_source_t **out)
     {
         if (lowest_read_cost_index == -1)
         {
-            KERRNO_RETURN(KERRNO_BAD_INDEX, "Couldn't find any entry with role %u", role);
+            KERRNO_RETURN(KERRNO_BAD_INDEX, "Couldn't find any entry with role %u\n", role);
         }
 
         if (min(lowest_read_cost, priv_src->caps.read_cost_ns) == lowest_read_cost)
@@ -142,8 +142,8 @@ INTERNAL status_t timer_select(timer_role_t role, timer_source_t **out)
 
     if (new_best == NULL)
     {
-        KERRNO_NO_RETURN(KERRNO_PERMISSION_DENIED, "Everything is NULL how? idk... this should be panic");
-        KERNEL_PANIC(MODULE, "and yes it is");
+        KERRNO_NO_RETURN(KERRNO_PERMISSION_DENIED, "Everything is NULL how? idk... this should be panic\n");
+        KERNEL_PANIC(MODULE, "and yes it is\n");
     }
 
     *out = new_best;
@@ -154,7 +154,7 @@ status_t timer_register(timer_source_t *src)
 {
     if (!src->timer_disable || !src->timer_enable)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
     src->timer_disable(src);
     src->name = src->dev.name;
@@ -164,20 +164,20 @@ status_t timer_register(timer_source_t *src)
     timer_role_t role = timer_caps_to_role(&src->caps);
     src->role = role;
 
-    trace_info(MODULE, "registered %s (role=%d)", src->name, src->role);
+    trace_info(MODULE, "registered %s (role=%d)\n", src->name, src->role);
 
     timer_source_t *timer_src;
     status_t ret = timer_select(role, &timer_src);
     if (ret)
     {
-        KERRNO_RETURN(KERRNO_CANCELED, "timer_select returned a non-valid value");
+        KERRNO_RETURN(KERRNO_CANCELED, "timer_select returned a non-valid value\n");
     }
     switch (role)
     {
         case TIMER_ROLE_COUNTER :
             if (cached_counter_source != timer_src)
             {
-                trace_info(MODULE, "%s is now the new best counter source", timer_src->name);
+                trace_info(MODULE, "%s is now the new best counter source\n", timer_src->name);
                 if (cached_counter_source)
                 {
                     cached_counter_source->timer_disable(cached_counter_source);
@@ -189,7 +189,7 @@ status_t timer_register(timer_source_t *src)
         case TIMER_ROLE_DEADLINE :
             if (cached_deadline_source != timer_src)
             {
-                trace_info(MODULE, "%s is now the new best deadline source", timer_src->name);
+                trace_info(MODULE, "%s is now the new best deadline source\n", timer_src->name);
                 if (cached_deadline_source)
                 {
                     cached_deadline_source->timer_disable(cached_deadline_source);
@@ -201,7 +201,7 @@ status_t timer_register(timer_source_t *src)
         case TIMER_ROLE_TICK :
             if (cached_tick_source != timer_src)
             {
-                trace_info(MODULE, "%s is now the new best tick source", timer_src->name);
+                trace_info(MODULE, "%s is now the new best tick source\n", timer_src->name);
                 if (cached_tick_source)
                 {
                     cached_tick_source->timer_disable(cached_tick_source);
@@ -211,7 +211,7 @@ status_t timer_register(timer_source_t *src)
             cached_tick_source = timer_src;
             break;
         default :
-            KERRNO_RETURN(KERRNO_BAD_VALUE, "%u is not a valid role", role);
+            KERRNO_RETURN(KERRNO_BAD_VALUE, "%u is not a valid role\n", role);
     }
     return KERRNO_SUCCESS;
 }
@@ -231,7 +231,7 @@ status_t timer_class_removed(device_t *dev)
     return KERRNO_SUCCESS;
 }
 
-static const dev_class_t timer_class = {
+const dev_class_t timer_class = {
     .name = "timer",
     .type = DEVICE_TIMER,
     .device_added = timer_class_added,
@@ -300,8 +300,8 @@ void timer_set_device_periodic_wrapper(uintptr_t _args)
 {
     ENTER_FUNC("%p", _args);
     periodic_function_args_t *args = (periodic_function_args_t *)_args;
-    trace_debug(MODULE, "source = %p", args->source);
-    trace_debug(MODULE, "source->name = %s", args->source->name);
-    trace_debug(MODULE, "source->arm_periodic = %p", args->source->arm_periodic);
+    trace_debug(MODULE, "source = %p\n", args->source);
+    trace_debug(MODULE, "source->name = %s\n", args->source->name);
+    trace_debug(MODULE, "source->arm_periodic = %p\n", args->source->arm_periodic);
     args->source->arm_periodic(args->source, args->ns, args->cb);
 }

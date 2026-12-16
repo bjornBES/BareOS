@@ -75,11 +75,11 @@ status_t hash_insert_length(hash_map_t *mp, void *key, size_t key_size, void *va
     ENTER_FUNC("%p, 0x%lx, %p", mp, *(uint32_64_t*)key, value);
     if (mp == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized\n");
     }
     if (mp->arr == NULL)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized\n");
     }
     uint64_t bucket_index = hash_do_hash_key_length((const char *)key, key_size, mp->capacity);
     hash_node_t *new_node = (hash_node_t *)kzmalloc(sizeof(hash_node_t));
@@ -99,7 +99,7 @@ status_t hash_insert_length(hash_map_t *mp, void *key, size_t key_size, void *va
     }
     else
     {
-        // KERRNO_RETURN(KERRNO_NAME_IN_USE, "key '%s' is already in use", key);
+        // KERRNO_RETURN(KERRNO_NAME_IN_USE, "key '%s' is already in use\n", key);
         new_node->next = mp->arr[bucket_index];
         mp->arr[bucket_index] = new_node;
     }
@@ -111,11 +111,11 @@ status_t hash_insert(hash_map_t *mp, char *key, void *value)
     ENTER_FUNC("%p, %x, %p", mp, key, value);
     if (mp == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized\n");
     }
     if (mp->arr == NULL)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized\n");
     }
     uint64_t bucket_index = hash_key(mp, key);
     hash_node_t *new_node = (hash_node_t *)kzmalloc(sizeof(hash_node_t));
@@ -133,7 +133,7 @@ status_t hash_insert(hash_map_t *mp, char *key, void *value)
     }
     else
     {
-        // KERRNO_RETURN(KERRNO_NAME_IN_USE, "key '%s' is already in use", key);
+        // KERRNO_RETURN(KERRNO_NAME_IN_USE, "key '%s' is already in use\n", key);
         new_node->next = mp->arr[bucket_index];
         mp->arr[bucket_index] = new_node;
     }
@@ -145,11 +145,11 @@ status_t hash_delete_length(hash_map_t *mp, void *key, size_t key_size)
     ENTER_FUNC("%p, 0x%x", mp, key);
     if (mp == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized\n");
     }
     if (mp->arr == NULL)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized\n");
     }
     uint64_t bucket_index = hash_do_hash_key_length(key, key_size, mp->capacity);
 
@@ -184,11 +184,11 @@ status_t hash_search(hash_map_t *mp, char *key, hash_node_t **out)
     ENTER_FUNC("%p, 0x%x, %p", mp, key, out);
     if (mp == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized\n");
     }
     if (mp->arr == NULL)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized\n");
     }
     uint64_t bucket_index = hash_key(mp, key);
     // trace_info(MODULE, "bucket_index = 0x%x", bucket_index);
@@ -209,7 +209,7 @@ status_t hash_search(hash_map_t *mp, char *key, hash_node_t **out)
         bucket_head = bucket_head->next;
     }
 
-    KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "entry not found from key \"%s\"", key);
+    KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "entry not found from key \"%s\"\n", key);
 }
 
 status_t hash_search_length(hash_map_t *mp, void *key, size_t key_size, hash_node_t **out)
@@ -221,11 +221,11 @@ status_t hash_search_length(hash_map_t *mp, void *key, size_t key_size, hash_nod
     }
     if (mp == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized\n");
     }
     if (mp->arr == NULL)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized\n");
     }
     uint64_t bucket_index = hash_do_hash_key_length((const char *)key, key_size, mp->capacity);
     // trace_info(MODULE, "bucket_index = 0x%x", bucket_index);
@@ -246,7 +246,7 @@ status_t hash_search_length(hash_map_t *mp, void *key, size_t key_size, hash_nod
         bucket_head = bucket_head->next;
     }
 
-    KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "entry not found from key \"%s\"", key);
+    KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "entry not found from key \"%s\"\n", key);
 }
 
 status_t hash_has_key(hash_map_t *mp, char *key)
@@ -254,11 +254,11 @@ status_t hash_has_key(hash_map_t *mp, char *key)
     ENTER_FUNC("%p, 0x%x", mp, key);
     if (mp == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "hash map has not been initialized\n");
     }
     if (mp->arr == NULL)
     {
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized");
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "hash map has not been initialized\n");
     }
     uint64_t bucket_index = hash_key(mp, key);
     // trace_info(MODULE, "bucket_index = 0x%x", bucket_index);
@@ -275,5 +275,5 @@ status_t hash_has_key(hash_map_t *mp, char *key)
         bucket_head = bucket_head->next;
     }
 
-    KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "entry not found from key \"%s\"", key);
+    KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "entry not found from key \"%s\"\n", key);
 }

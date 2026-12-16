@@ -64,6 +64,8 @@ static vc_data_t *master_display_fg;
 
 static int fg_console;
 
+font_t *default_font;
+
 #define LOCK_NAME vt_lock
 DEF_LOCK(LOCK_NAME);
 
@@ -150,7 +152,7 @@ INTERNAL_INLINE vt_cell_t *vc_origin_cell(vc_data_t *vc, uint16_t x, uint16_t y)
 INTERNAL status_t vc_data_init(vc_data_t *vc, int num, bool init)
 {
     ENTER_FUNC("%p, %u, %s", vc, num, init BOOL_TO_STRING);
-    trace_debug(MODULE, "conswitchp = %p", conswitchp);
+    // trace_debug(MODULE, "conswitchp = %p\n", conswitchp);
     vc->vc_sw = conswitchp;
 
     if (con_driver_map[num])
@@ -160,12 +162,17 @@ INTERNAL status_t vc_data_init(vc_data_t *vc, int num, bool init)
 
     vc->vc_index = num;
     vc->vc_display_fg = &master_display_fg;
+
+    // log_debug(MODULE, "setting vc->current_font = %p", vc->current_font);
+    vc->current_font = default_font;
+    // log_debug(MODULE, "vc->current_font = %p", vc->current_font);
+
     // vc->can_do_color = 0;
     status_t ret = vc->vc_sw->con_init(vc, init);
     if (ret == KERRNO_SUCCESS)
     {
-        // vc->vc_size_row = vc->vc_cols << 1;
-        vc->vc_screenbuf_cells = vc->vc_rows * vc->vc_cols;
+        vc->vc_size_row = vc->vc_cols * 16;
+        vc->vc_screenbuf_cells = vc->vc_rows * vc->vc_size_row;
         return KERRNO_SUCCESS;
     }
     return ret;
@@ -256,14 +263,13 @@ INTERNAL void vc_do_update_region(vc_data_t *vc, vt_cell_t *start, size_t count)
     }
 }
 
-static void insert_char(vc_data_t *vc, unsigned int nr)
+INTERNAL void insert_char(vc_data_t *vc, unsigned int nr)
 {
     vt_cell_t *p = vc->vc_pos;
 
     // vc_uniscr_insert(vc, nr);
-    scr_memmovew(p + nr, p, vc->vc_cols - vc->vc_x - nr);
-    vt_cell_t blank_cell = {.bg = vc->vc_bg, .cp = ' '};
-    scr_memsetw(p, blank_cell, nr);
+    scr_memmovew(p + nr, p, (vc->vc_cols - vc->vc_x - nr) * sizeof(vt_cell_t));
+    scr_memsetw(p, vc->vc_video_erase_char, nr * sizeof(vt_cell_t));
     vc_clear_need_wrap(vc);
     if (con_should_update(vc))
     {
@@ -375,13 +381,10 @@ INTERNAL void vc_save_screen(vc_data_t *vc)
     }
 }
 
-static void con_scroll(vc_data_t *vc, uint32_t top, uint32_t bottom, con_scroll_t dir, uint32_t nr)
+INTERNAL void con_scroll(vc_data_t *vc, uint32_t top, uint32_t bottom, con_scroll_t dir, uint32_t nr)
 {
-    ENTER_FUNC("%p, 0x%x, 0x%x, %u, %u", vc, top, bottom, dir, nr);
+    // ENTER_FUNC("%p, 0x%x, 0x%x, %u, %u", vc, top, bottom, dir, nr);
     uint32_t rows = bottom - top;
-    vt_cell_t *clear;
-    vt_cell_t *dst;
-    vt_cell_t *src;
 
     if (top + nr >= bottom)
     {
@@ -393,28 +396,28 @@ static void con_scroll(vc_data_t *vc, uint32_t top, uint32_t bottom, con_scroll_
     }
 
     // vc_uniscr_scroll(vc, top, bottom, dir, nr);
-    if (con_is_visible(vc) && vc->vc_sw->con_scroll(vc, top, bottom, dir, nr))
+    if (con_is_visible(vc) && !vc->vc_sw->con_scroll(vc, top, bottom, dir, nr))
     {
         return;
     }
 
-    src = clear = &vc->vc_origin[top * vc->vc_cols];
-    dst = &vc->vc_origin[(top + nr) * vc->vc_cols];
+    vt_cell_t *clear;
+    vt_cell_t *src;
+    src = clear = (vt_cell_t *)(((vaddr_t)vc->vc_origin) + top * vc->vc_size_row);
+    vt_cell_t *dst = (vt_cell_t *)(((vaddr_t)vc->vc_origin) + (top + nr) * vc->vc_size_row);
 
     if (dir == SM_UP)
     {
         clear = &src[(rows - nr) * vc->vc_cols];
         swap(src, dst);
     }
-    scr_memmovew(dst, src, rows - nr);
-    vt_cell_t blank_cell = {.bg = vc->vc_bg, .cp = ' '};
-    scr_memsetw(clear, blank_cell, nr);
+    scr_memmovew(dst, src, (rows - nr) * vc->vc_size_row);
+    scr_memsetw(clear, vc->vc_video_erase_char, vc->vc_size_row * nr);
 }
 
-static void lf(struct vc_data *vc)
+INTERNAL_INLINE void lf(struct vc_data *vc)
 {
     // ENTER_FUNC("%p", vc);
-    // trace_debug(MODULE, "pos = %p, vc_y = %u", vc->vc_pos, vc->vc_y);
     if (vc->vc_y + 1 == vc->vc_bottom)
     {
         con_scroll(vc, vc->vc_top, vc->vc_bottom, SM_UP, 1);
@@ -422,14 +425,13 @@ static void lf(struct vc_data *vc)
     else if (vc->vc_y < vc->vc_rows - 1)
     {
         vc->vc_y++;
-        vc->vc_pos += 1;
+        vc->vc_pos += vc->vc_cols;
     }
-    // trace_debug(MODULE, "pos = %p, vc_y = %u", vc->vc_pos, vc->vc_y);
     vc_clear_need_wrap(vc);
     // notify_write(vc, '\n');
 }
 
-static void ri(struct vc_data *vc)
+INTERNAL_INLINE void ri(struct vc_data *vc)
 {
     if (vc->vc_y == vc->vc_top)
     {
@@ -438,12 +440,12 @@ static void ri(struct vc_data *vc)
     else if (vc->vc_y > 0)
     {
         vc->vc_y--;
-        vc->vc_pos -= 1;
+        vc->vc_pos -= vc->vc_cols;
     }
     vc_clear_need_wrap(vc);
 }
 
-static inline void cr(struct vc_data *vc)
+INTERNAL_INLINE void cr(struct vc_data *vc)
 {
     // ENTER_FUNC("%p", vc);
     // trace_debug(MODULE, "pos = %p, vc_x = %u", vc->vc_pos, vc->vc_x);
@@ -454,7 +456,7 @@ static inline void cr(struct vc_data *vc)
     // notify_write(vc, '\r');
 }
 
-static inline void bs(struct vc_data *vc)
+INTERNAL_INLINE void bs(struct vc_data *vc)
 {
     if (vc->vc_x)
     {
@@ -465,7 +467,7 @@ static inline void bs(struct vc_data *vc)
     }
 }
 
-static inline void del(struct vc_data *vc)
+INTERNAL_INLINE void del(struct vc_data *vc)
 {
     /* ignored */
 }
@@ -499,7 +501,7 @@ void vc_clear_buffer_attributes(vc_data_t *vc)
 
 void vc_redraw_screen(vc_data_t *vc, int is_switch)
 {
-    ENTER_FUNC("%p, %s", vc, is_switch BOOL_TO_STRING);
+    // ENTER_FUNC("%p, %s", vc, is_switch BOOL_TO_STRING);
     int redraw = 0;
 
     WARN_LOCK_UNLOCKED();
@@ -634,7 +636,7 @@ INTERNAL void vc_restore_cur(vc_data_t *vc)
     FLAG_UNSET(vc->vc_modes, VC_MODE_NEED_WRAP);
 }
 
-static void vc_reset_terminal(vc_data_t *vc, int do_clear)
+INTERNAL void vc_reset_terminal(vc_data_t *vc, int do_clear)
 {
     unsigned int i;
 
@@ -686,7 +688,7 @@ status_t vc_allocate(uint32_t currcons)
 
     if (currcons >= MAX_CONSOLES)
     {
-        KERRNO_RETURN(ENXIO, "");
+        KERRNO_RETURN(ENXIO, "\n");
     }
 
     if (consoles[currcons].data)
@@ -697,7 +699,7 @@ status_t vc_allocate(uint32_t currcons)
     vc = kzmalloc(sizeof(vc_data_t));
     if (!vc)
     {
-        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "");
+        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "\n");
     }
 
     consoles[currcons].data = vc;
@@ -708,19 +710,19 @@ status_t vc_allocate(uint32_t currcons)
         KERRNO_NO_RETURN(ret, "");
         goto err_free;
     }
-    trace_debug(MODULE, "vc->size = { %ux%u }, vc->vc_screenbuf_cells = %u", vc->vc_cols, vc->vc_rows, vc->vc_screenbuf_cells);
+    trace_debug(MODULE, "vc->size = { %ux%u }, vc->vc_screenbuf_cells = %u\n", vc->vc_cols, vc->vc_rows, vc->vc_screenbuf_cells);
 
     if (vc->vc_cols > VC_MAXCOL || vc->vc_rows > VC_MAXROW || !vc->vc_screenbuf_cells)
     {
         ret = KERRNO_BAD_VALUE;
-        KERRNO_NO_RETURN(KERRNO_BAD_VALUE, "Size is invalid");
+        KERRNO_NO_RETURN(KERRNO_BAD_VALUE, "Size is invalid\n");
         goto err_free;
     }
 
     vc->vc_screenbuf = kzmalloc(vc->vc_screenbuf_cells * sizeof(vt_cell_t));
     if (!vc->vc_screenbuf)
     {
-        KERRNO_NO_RETURN(KERRNO_OUT_OF_MEMORY, "");
+        KERRNO_NO_RETURN(KERRNO_OUT_OF_MEMORY, "\n");
         ret = KERRNO_OUT_OF_MEMORY;
         goto err_free;
     }
@@ -735,7 +737,7 @@ err_free:
     return ret;
 }
 
-INTERNAL ALWAYS_INLINE status_t vc_resize_screen(vc_data_t *vc, int width, int height, bool from_user)
+INTERNAL status_t vc_resize_screen(vc_data_t *vc, int width, int height, bool from_user)
 {
     ENTER_FUNC("%p, %u, %u, %s", vc, width, height, from_user BOOL_TO_STRING);
     /* Resizes the resolution of the display adapater */
@@ -758,13 +760,13 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
 
     if (cols > VC_MAXCOL || lines > VC_MAXROW)
     {
-        KERRNO_RETURN(EINVAL, "");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     uint32_t new_cols = (cols ? cols : vc->vc_cols);
     uint32_t new_rows = (lines ? lines : vc->vc_rows);
-    size_t new_row_size = new_cols << 4;
-    size_t new_screen_size = new_rows * new_cols;
+    size_t new_row_size = new_cols * 16;
+    size_t new_screen_size = new_row_size * new_rows;
 
     if (new_cols == vc->vc_cols && new_rows == vc->vc_rows)
     {
@@ -773,12 +775,12 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
 
     if (!new_screen_size)
     {
-        KERRNO_RETURN(EINVAL, "");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
-    vt_cell_t *newscreen = kzmalloc(new_screen_size * sizeof(vt_cell_t));
+    vt_cell_t *newscreen = kmalloc(new_screen_size);
     if (!newscreen)
     {
-        KERRNO_RETURN(ENOMEM, "");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     // if (vc->vc_uni_lines)
@@ -798,7 +800,7 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
 
     uint32_t old_rows = vc->vc_rows;
     uint32_t old_cols = vc->vc_cols;
-    size_t old_row_size = (old_cols << 4);
+    size_t old_row_size = vc->vc_size_row;
 
     err = vc_resize_screen(vc, new_cols, new_rows, from_user);
     if (err)
@@ -810,7 +812,7 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
 
     vc->vc_rows = new_rows;
     vc->vc_cols = new_cols;
-    // vc->vc_size_row = new_row_size;
+    vc->vc_size_row = new_row_size;
     vc->vc_screenbuf_cells = new_screen_size;
 
     uint32_64_t rlth = min(old_row_size, new_row_size);
@@ -828,7 +830,7 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
         }
         else
         {
-            first_copied_row = (vc->vc_y - new_rows);
+            first_copied_row = (vc->vc_y - new_rows/2);
         }
         old_origin += first_copied_row;
     }
@@ -836,40 +838,41 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
     {
         first_copied_row = 0;
     }
-    vt_cell_t *end = &old_origin[min(old_rows, new_rows)];
+    vt_cell_t *end = (vt_cell_t *)(((vaddr_t)old_origin) + old_row_size * min(old_rows, new_rows));
 
     // vc_uniscr_copy_area(new_uniscr, new_cols, new_rows, vc->vc_uni_lines, rlth / 2, first_copied_row, min(old_rows, new_rows));
     // vc_uniscr_set(vc, new_uniscr);
 
     // vc_update_attr(vc);
 
-    trace_debug(MODULE, "newscreen = %p", newscreen);
-    trace_debug(MODULE, "new_origin = %p, old_origin = %p", new_origin, old_origin);
-    trace_debug(MODULE, "end = %p", end);
-    trace_debug(MODULE, "new_row_size = %u, old_row_size = %u", new_row_size, old_row_size);
-    trace_debug(MODULE, "new_cols = %u, old_cols = %u", new_cols, old_cols);
-    trace_debug(MODULE, "new_rows = %u, old_rows = %u", new_rows, old_rows);
-    trace_debug(MODULE, "rlth = %u, rrem = %u", rlth, rrem);
+    trace_debug(MODULE, "newscreen = %p\n", newscreen);
+    trace_debug(MODULE, "new_origin = %p, old_origin = %p\n", new_origin, old_origin);
+    trace_debug(MODULE, "end = %p\n", end);
+    trace_debug(MODULE, "new_row_size = %u, old_row_size = %u\n", new_row_size, old_row_size);
+    trace_debug(MODULE, "new_cols = %u, old_cols = %u\n", new_cols, old_cols);
+    trace_debug(MODULE, "new_rows = %u, old_rows = %u\n", new_rows, old_rows);
+    trace_debug(MODULE, "rlth = %u, rrem = %u\n", rlth, rrem);
     while (old_origin < end)
     {
-        memcpy((vt_cell_t *)new_origin, (vt_cell_t *)old_origin, sizeof(vt_cell_t));
-        // if (rrem)
-        // {
-        //     memset((void *)(new_origin + rlth * sizeof(vt_cell_t)), 0, rrem * sizeof(vt_cell_t));
-        // }
+        memcpy((vt_cell_t *)new_origin, (vt_cell_t *)old_origin, rlth);
+        if (rrem)
+        {
+            vaddr_t src = ((vaddr_t)new_origin) + rlth;
+            scr_memsetw((void *)src, vc->vc_video_erase_char, rrem);
+        }
         old_origin += 1;
         new_origin += 1;
     }
-    trace_debug(MODULE, "new_origin = %p, new_scr_end = %p, old_origin = %p, new_scr_end - new_origin = %p", new_origin, new_scr_end, old_origin, new_scr_end - new_origin);
+    trace_debug(MODULE, "new_origin = %p, new_scr_end = %p, old_origin = %p, new_scr_end - new_origin = %p\n", new_origin, new_scr_end, old_origin, new_scr_end - new_origin);
     if (new_scr_end > new_origin)
     {
-        memset((void *)new_origin, 0, new_scr_end - new_origin);
+        scr_memsetw((void *)new_origin, vc->vc_video_erase_char, (vaddr_t)new_scr_end - (vaddr_t)new_origin);
     }
     vt_cell_t *oldscreen = vc->vc_screenbuf;
     vc->vc_screenbuf = newscreen;
     vc->vc_screenbuf_cells = new_screen_size;
     vc_set_origin(vc);
-    trace_debug(MODULE, "oldscreen = %p", oldscreen);
+    trace_debug(MODULE, "oldscreen = %p\n", oldscreen);
     kfree(oldscreen);
 
     /* do part of a vc_reset_terminal() */
@@ -880,8 +883,6 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
 
     if (tty)
     {
-        /* Rewrite the requested winsize data with the actual
-           resulting sizes */
         winsize_t ws;
         memset(&ws, 0, sizeof(ws));
         ws.ws_row = vc->vc_rows;
@@ -910,7 +911,7 @@ status_t vc_resize(vc_data_t *vc, uint32_t cols, uint32_t rows, bool from_user)
     return ret;
 }
 
-static status_t vt_resize(tty_struct_t *tty, winsize_t *ws)
+INTERNAL status_t vt_resize(tty_struct_t *tty, winsize_t *ws)
 {
     vc_data_t *vc = tty->tty_dev->driver_data;
 
@@ -940,7 +941,7 @@ typedef struct vc_draw_region
     int x;
 } vc_draw_region_t;
 
-static void vt_con_flush(vc_data_t *vc, vc_draw_region_t *draw)
+INTERNAL void vt_con_flush(vc_data_t *vc, vc_draw_region_t *draw)
 {
     ENTER_FUNC("%p, %p", vc, draw);
     // trace_debug(MODULE, "draw->x = %u", draw->x);
@@ -1035,25 +1036,15 @@ INTERNAL status_t vc_con_write_normal(vc_data_t *vc, code_point_t tc, code_point
         }
     }
 
-    // trace_debug(MODULE, "draw->x = %u", draw->x);
-    // trace_debug(MODULE, "draw->to = %p", draw->to);
-    // trace_debug(MODULE, "draw->from = %p", draw->from);
-
-    // vc->vc_pos->cp = tc;
-    // vc->vc_pos->bg = vc->vc_bg;
-    // vc->vc_pos->fg = vc->vc_fg;
-    // vc->vc_pos->attr = vc->vc_attr;
-    // vc->vc_pos++;
-
     return KERRNO_SUCCESS;
 }
 
-static bool ansi_control_string(enum vc_ctl_state state)
+INTERNAL bool ansi_control_string(enum vc_ctl_state state)
 {
     return state >= ESANSI_first && state <= ESANSI_last;
 }
 
-static bool handle_ascii(tty_struct_t *tty, vc_data_t *vc, uint8_t c)
+INTERNAL bool handle_ascii(tty_struct_t *tty, vc_data_t *vc, uint8_t c)
 {
     ENTER_FUNC("%p, %p, 0x%x", tty, vc, c);
     switch (c)
@@ -1130,7 +1121,7 @@ static bool handle_ascii(tty_struct_t *tty, vc_data_t *vc, uint8_t c)
     return false;
 }
 
-static void do_con_trol(tty_struct_t *tty, vc_data_t *vc, uint8_t c)
+INTERNAL void do_con_trol(tty_struct_t *tty, vc_data_t *vc, uint8_t c)
 {
     if (ansi_control_string(vc->vc_state) && c >= ASCII_IGNORE_FIRST && c <= ASCII_IGNORE_LAST)
     {
@@ -1350,12 +1341,12 @@ static void do_con_trol(tty_struct_t *tty, vc_data_t *vc, uint8_t c)
     */
 }
 
-static inline code_point_t vc_translate_ascii(const vc_data_t *vc, code_point_t c)
+INTERNAL_INLINE code_point_t vc_translate_ascii(const vc_data_t *vc, code_point_t c)
 {
     return c;
 }
 
-static inline code_point_t vc_sanitize_unicode(const code_point_t c)
+INTERNAL_INLINE code_point_t vc_sanitize_unicode(const code_point_t c)
 {
     if (c >= 0xD800 && c <= 0xDFFF)
     {
@@ -1365,9 +1356,9 @@ static inline code_point_t vc_sanitize_unicode(const code_point_t c)
     return c;
 }
 
-static code_point_t vc_translate_unicode(vc_data_t *vc, code_point_t c, bool *rescan)
+INTERNAL code_point_t vc_translate_unicode(vc_data_t *vc, code_point_t c, bool *rescan)
 {
-    static const uint32_t utf8_length_changes[] = {0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
+    const uint32_t utf8_length_changes[] = {0x7F, 0x7FF, 0xFFFF, 0x10FFFF};
 
     if ((c & 0xC0) == 0x80)
     {
@@ -1432,7 +1423,7 @@ bad_sequence:
     return 0xFFFD;
 }
 
-static code_point_t vc_translate(vc_data_t *vc, code_point_t *c, bool *rescan)
+INTERNAL code_point_t vc_translate(vc_data_t *vc, code_point_t *c, bool *rescan)
 {
     if (vc->vc_state != ESnormal)
     {
@@ -1447,13 +1438,13 @@ static code_point_t vc_translate(vc_data_t *vc, code_point_t *c, bool *rescan)
     return vc_translate_ascii(vc, *c);
 }
 
-static bool vc_is_control(vc_data_t *vc, code_point_t tc, code_point_t c)
+INTERNAL bool vc_is_control(vc_data_t *vc, code_point_t tc, code_point_t c)
 {
-    static const uint32_t CTRL_ACTION = BIT(ASCII_NULL) |
+    const uint32_t CTRL_ACTION = BIT(ASCII_NULL) |
         GENMASK(ASCII_SHIFTIN, ASCII_BELL) | BIT(ASCII_CANCEL) |
         BIT(ASCII_SUBSTITUTE) | BIT(ASCII_ESCAPE);
     /* Cannot be overridden by disp_ctrl */
-    static const uint32_t CTRL_ALWAYS = BIT(ASCII_NULL) | BIT(ASCII_BACKSPACE) |
+    const uint32_t CTRL_ALWAYS = BIT(ASCII_NULL) | BIT(ASCII_BACKSPACE) |
         BIT(ASCII_LINEFEED) | BIT(ASCII_SHIFTIN) | BIT(ASCII_SHIFTOUT) |
         BIT(ASCII_CAR_RET) | BIT(ASCII_FORMFEED) | BIT(ASCII_ESCAPE);
     if (vc->vc_state != ESnormal)
@@ -1495,7 +1486,7 @@ status_t vt_do_con_write(tty_struct_t *tty, const uint8_t *buf, size_t count, si
 {
     ENTER_FUNC("%p, %p, %u, %p", tty, buf, count, size_out);
     vc_data_t *vc = tty->tty_dev->driver_data;
-    trace_debug(MODULE, "vc = %p", vc);
+    trace_debug(MODULE, "vc = %p\n", vc);
     vc_draw_region_t draw = {
         .x = -1,
     };
@@ -1507,7 +1498,7 @@ status_t vt_do_con_write(tty_struct_t *tty, const uint8_t *buf, size_t count, si
     if (!vc_cons_allocated(currcons))
     {
         UNLOCK();
-        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "con_write: console %d not allocated", currcons);
+        KERRNO_RETURN(KERRNO_NOT_INITIALIZED, "con_write: console %d not allocated\n", currcons);
     }
 
     if (vc_is_fg(vc))
@@ -1574,14 +1565,14 @@ status_t con_vc_install(tty_driver_t *driver, tty_struct_t *tty)
     }
 
     vc = consoles[currcons].data;
-    
+
     if (vc->vc_tty)
     {
-        KERRNO_RETURN(KERRNO_INTERRUPTED, "");
+        KERRNO_RETURN(KERRNO_INTERRUPTED, "\n");
     }
-    
-    trace_debug(MODULE, "tty = %p", tty);
-    trace_debug(MODULE, "tty->tty_dev = %p", tty->tty_dev);
+
+    trace_debug(MODULE, "tty = %p\n", tty);
+    trace_debug(MODULE, "tty->tty_dev = %p\n", tty->tty_dev);
     tty->tty_dev->driver_data = vc;
     vc->vc_tty = tty;
 
@@ -1640,103 +1631,109 @@ tty_driver_t *console_driver;
 
 status_t vt_console_print(console_t *co, console_message_t *console_msg, const char *s, size_t count)
 {
-    //     struct vc_data *vc = vc_cons[fg_console].d;
-    //     unsigned char c;
-    //     static DEFINE_SPINLOCK(printing_lock);
-    //     const ushort *start;
-    //     ushort start_x, cnt;
-    //     int kmsg_console;
+    // log_debug(MODULE, "start of vt_console_print(%p, %p, %p, %u)", co, console_msg, s, count);
+    // log_debug(MODULE, "%p, %p, %s, 0x%x", co, console_msg, s, count);
+    // log_debug(MODULE, "here-1");
+    bool already_locked = 0;
+    if (IS_LOCKED())
+    {
+        already_locked = 1;
+    }
+    else
+    {
+        LOCK();
+    }
+    // log_debug(MODULE, "here0");
+    vc_data_t *vc = consoles[fg_console].data;
+    // log_debug(MODULE, "here1");
 
-    //     WARN_CONSOLE_UNLOCKED();
+    if (!vc_cons_allocated(fg_console))
+    {
+        goto quit;
+    }
+    // log_debug(MODULE, "here2");
 
-    //     /* this protects against concurrent oops only */
-    //     if (!spin_trylock(&printing_lock))
-    //     {
-    //         return;
-    //     }
+    if (!vc_use_text(vc))
+    {
+        goto quit;
+    }
 
-    //     kmsg_console = vt_get_kmsg_redirect();
-    //     if (kmsg_console && vc_cons_allocated(kmsg_console - 1))
-    //     {
-    //         vc = vc_cons[kmsg_console - 1].d;
-    //     }
+    if (vc_is_fg(vc))
+    {
+        vc_hide_cursor(vc);
+    }
+    // log_debug(MODULE, "here3");
 
-    //     if (!vc_cons_allocated(fg_console))
-    //     {
-    //         /* impossible */
-    //         /* printk("vt_console_print: tty %d not allocated ??\n", currcons+1); */
-    //         goto quit;
-    //     }
+    vt_cell_t *start = vc->vc_pos;
+    uint32_t start_x = vc->vc_x;
+    size_t cnt = 0;
+    while (count)
+    {
+        char c = *s;
+        s++;
 
-    //     if (vc->vc_mode != KD_TEXT)
-    //     {
-    //         goto quit;
-    //     }
+        if (c == ASCII_LINEFEED || c == ASCII_CAR_RET || c == ASCII_BACKSPACE || vc_need_wrap(vc))
+        {
+            // log_debug(MODULE, "getting 0x%x s = %p", c, s - 1);
+            if (cnt && con_is_visible(vc))
+            {
+                vc->vc_sw->con_putcs(vc, start, cnt, start_x, vc->vc_y);
+            }
+            cnt = 0;
+            if (c == ASCII_BACKSPACE)
+            {
+                bs(vc);
+                start = vc->vc_pos;
+                start_x = vc->vc_x;
+                continue;
+            }
+            if (c != ASCII_CAR_RET)
+            {
+                lf(vc);
+            }
+            cr(vc);
+            start = vc->vc_pos;
+            start_x = vc->vc_x;
+            if (c == ASCII_LINEFEED || c == ASCII_CAR_RET)
+            {
+                continue;
+            }
+        }
 
-    //     /* undraw cursor first */
-    //     if (con_is_fg(vc))
-    //     {
-    //         hide_cursor(vc);
-    //     }
+        vt_cell_t cell = {.attr = vc->vc_attr, .bg = vc->vc_bg, .fg = vc->vc_fg, .cp = c};
+        // log_debug(MODULE, "writing 0x%x out", c);
+        scr_writew(cell, vc->vc_pos);
+        cnt++;
 
-    //     start = (ushort *)vc->vc_pos;
-    //     start_x = vc->vc_x;
-    //     cnt = 0;
-    //     while (count--)
-    //     {
-    //         c = *b++;
-    //         if (c == ASCII_LINEFEED || c == ASCII_CAR_RET ||
-    //             c == ASCII_BACKSPACE || vc->vc_need_wrap)
-    //         {
-    //             if (cnt && con_is_visible(vc))
-    //             {
-    //                 vc->vc_sw->con_putcs(vc, start, cnt, vc->vc_y, start_x);
-    //             }
-    //             cnt = 0;
-    //             if (c == ASCII_BACKSPACE)
-    //             {
-    //                 bs(vc);
-    //                 start = (ushort *)vc->vc_pos;
-    //                 start_x = vc->vc_x;
-    //                 continue;
-    //             }
-    //             if (c != ASCII_CAR_RET)
-    //             {
-    //                 lf(vc);
-    //             }
-    //             cr(vc);
-    //             start = (ushort *)vc->vc_pos;
-    //             start_x = vc->vc_x;
-    //             if (c == ASCII_LINEFEED || c == ASCII_CAR_RET)
-    //             {
-    //                 continue;
-    //             }
-    //         }
-    //         vc_uniscr_putc(vc, c);
-    //         scr_writew((vc->vc_attr << 8) + c, (unsigned short *)vc->vc_pos);
-    //         notify_write(vc, c);
-    //         cnt++;
-    //         if (vc->vc_x == vc->vc_cols - 1)
-    //         {
-    //             vc->vc_need_wrap = 1;
-    //         }
-    //         else
-    //         {
-    //             vc->vc_pos += 2;
-    //             vc->vc_x++;
-    //         }
-    //     }
-    //     if (cnt && con_is_visible(vc))
-    //     {
-    //         vc->vc_sw->con_putcs(vc, start, cnt, vc->vc_y, start_x);
-    //     }
-    //     set_cursor(vc);
-    //     notify_update(vc);
+        if (vc->vc_x == vc->vc_cols - 1)
+        {
+            vc_set_need_wrap(vc);
+        }
+        else
+        {
+            vc->vc_pos++;
+            vc->vc_x++;
+        }
 
-    // quit:
-    //     spin_unlock(&printing_lock);
-    FUNC_NOT_IMPLEMENTED();
+        count--;
+    }
+    if (cnt && con_is_visible(vc))
+    {
+        vc->vc_sw->con_putcs(vc, start, cnt, start_x, vc->vc_y);
+    }
+    vc_set_cursor(vc);
+    if (!already_locked)
+    {
+        UNLOCK();
+    }
     return KERRNO_SUCCESS;
+
+quit:
+    if (!already_locked)
+    {
+        UNLOCK();
+    }
+    return KERRNO_UNSUCCESS;
 }
 
 status_t vt_console_device(console_t *c, int *index, tty_driver_t **tty_out)
@@ -1750,20 +1747,20 @@ status_t vt_console_setup(console_t *co, char *options)
 {
     if (co->index >= MAX_CONSOLES)
     {
-        KERRNO_RETURN(EINVAL, "");
+        KERRNO_RETURN(EINVAL, "co->index = %u >= %u\n", co->index, MAX_CONSOLES);
     }
     return KERRNO_SUCCESS;
 }
 
 console_t vt_console_driver = {
-    .name = "tty",
+    .name = "tty0",
     .setup = vt_console_setup,
-    .write = vt_console_print,
+    .con_write = vt_console_print,
     .device = vt_console_device,
     // .unblank	= unblank_screen,
     .flags = CON_PRINTBUFFER,
     .index = -1,
-    .console_loglevel = CON_WRITE_LEVEL_NORMAL,
+    .console_loglevel = CONSOLE_WRITE_LEVEL_NORMAL | CONSOLE_WRITE_LEVEL_EMERGENCY | CONSOLE_WRITE_LEVEL_PANIC,
 };
 #endif
 
@@ -1790,7 +1787,7 @@ status_t vty_init()
     status_t ret = tty_alloc_driver(MAX_CONSOLES, TTY_DRIVER_REAL_RAW | TTY_DRIVER_RESET_TERMIOS, &console_driver);
     if (ret)
     {
-        KERNEL_PANIC(MODULE, "Couldn't allocate console driver");
+        KERNEL_PANIC(MODULE, "Couldn't allocate console driver\n");
     }
 
     console_driver->name = "vtty";
@@ -1805,7 +1802,7 @@ status_t vty_init()
     tty_dev_t *vtty_dev;
     if (tty_register_driver(console_driver, &vtty_dev))
     {
-        KERNEL_PANIC(MODULE, "Couldn't register console driver");
+        KERNEL_PANIC(MODULE, "Couldn't register console driver\n");
     }
     vtty_dev->tty = master_display_fg->vc_tty;
     // kbd_init();
@@ -1824,6 +1821,8 @@ REGISTER_CLASS(vtconsole_class);
 status_t vt_init()
 {
     LOCK();
+
+    default_font = (font_t *)psf_font_builtin();
 
     conswitchp = (virt_con_ops_t *)&dummy_con;
     const char *name = conswitchp->con_name;
@@ -1867,7 +1866,7 @@ status_t vt_init()
     vc_save_screen(vc);
     vc_gotoxy(vc, vc->vc_x, vc->vc_y);
     update_screen(vc);
-    trace_info(MODULE, "Console: %s %s %dx%d", vc_can_color(vc) ? "color" : "mono", name, vc->vc_cols, vc->vc_rows);
+    trace_info(MODULE, "Console: %s %s %dx%d\n", vc_can_color(vc) ? "color" : "mono", name, vc->vc_cols, vc->vc_rows);
 
 #ifdef CONFIG_VT_CONSOLE
     console_register(&vt_console_driver);
@@ -1919,7 +1918,7 @@ INTERNAL int vc_do_bind_con_driver(const virt_con_ops_t *csw, int first, int las
     if (deflt)
     {
         conswitchp = (virt_con_ops_t *)csw;
-        trace_debug(MODULE, "conswitchp = %p", conswitchp);
+        trace_debug(MODULE, "conswitchp = %p\n", conswitchp);
     }
 
     first = max(first, con_driver->first);
@@ -1958,23 +1957,16 @@ INTERNAL int vc_do_bind_con_driver(const virt_con_ops_t *csw, int first, int las
         }
     }
 
-    trace_info(MODULE, "Console: switching ");
+    pr_info("Console: switching\n");
     if (!deflt)
     {
-        trace_info(MODULE, "consoles %d-%d ", first + 1, last + 1);
+        pr_info("consoles %d-%d ", first + 1, last + 1);
     }
     if (j >= 0)
     {
         vc_data_t *vc = consoles[j].data;
-        // switch_screen(vc);
-        // master_display_fg = vc;
 
-        trace_info(MODULE, "to %u %s %s %dx%d", j, vc_can_color(vc) ? "color" : "mono", desc, vc->vc_cols, vc->vc_rows);
-        trace_info(MODULE, "switching to %p", vc);
-
-        trace_info(MODULE, "i = %u, j = %u, k = %u", i, j, k);
-        trace_debug(MODULE, "conswitchp = %p", conswitchp);
-        trace_debug(MODULE, "vc->vc_sw = %p", vc->vc_sw);
+        pr_info("to %u %s %s %dx%d\n", j, vc_can_color(vc) ? "color" : "mono", desc, vc->vc_cols, vc->vc_rows);
         if (k >= 0)
         {
             vc = consoles[k].data;
@@ -1983,7 +1975,7 @@ INTERNAL int vc_do_bind_con_driver(const virt_con_ops_t *csw, int first, int las
     }
     else
     {
-        trace_info(MODULE, "to \"%s\"", desc);
+        pr_info("to \"%s\"\n", desc);
     }
 
     return ret;
@@ -2002,7 +1994,7 @@ INTERNAL status_t vc_do_register_con_driver(const virt_con_ops_t *con, uint32_t 
         /* already registered */
         if (con_driver->con == con)
         {
-            KERRNO_RETURN(EBUSY, "console is already registered");
+            KERRNO_RETURN(EBUSY, "console is already registered\n");
         }
     }
 

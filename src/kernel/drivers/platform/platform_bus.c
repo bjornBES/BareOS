@@ -26,8 +26,8 @@ status_t platform_bus_match(device_t *dev, driver_t *drv)
     platform_device_t *platform_dev = to_platform_dev(dev);
     platform_driver_t *platform_drv = to_platform_driver(drv);
 
-    trace_debug(MODULE, "platform_dev->name = %p, drv->name = %p", platform_dev->name, drv->name);
-    trace_debug(MODULE, "platform_dev->name = \"%s\", drv->name = \"%s\"", platform_dev->name, drv->name);
+    trace_debug(MODULE, "platform_dev->name = %p, drv->name = %p\n", platform_dev->name, drv->name);
+    trace_debug(MODULE, "platform_dev->name = \"%s\", drv->name = \"%s\"\n", platform_dev->name, drv->name);
 
     if (strcmp(platform_dev->name, drv->name) == 0)
     {

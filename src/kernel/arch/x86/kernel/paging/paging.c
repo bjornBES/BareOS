@@ -56,9 +56,10 @@ bool paging_disable_print = false;
 int mmu_arch_page_fault(intr_frame_t *frame)
 {
     // irq_arch_disable();
+    __asm__("cli");
     mmu_fault_info info;
 
-    pmm_print_info_verbose();
+    // pmm_print_info_verbose();
 
     vaddr_t cr2;
     __asm__("mov %0, cr2" : "=rm"(cr2));
@@ -71,7 +72,7 @@ int mmu_arch_page_fault(intr_frame_t *frame)
     info.page_directory.page_dir_phys = (paddr_t)cr3;
 
     frame_arch_dump_frame(frame);
-    trace_info(MODULE, "CR2: 0x%016llx CR3: 0x%016llx", cr2, cr3);
+    trace_info(MODULE, "CR2: 0x%016llx CR3: 0x%016llx\n", cr2, cr3);
 
     info.fault_addr = cr2;
 
@@ -101,18 +102,18 @@ int mmu_arch_page_fault(intr_frame_t *frame)
     info.pc = frame->pc;
     info.sp = frame->sp;
 
-    trace_info(MODULE, "[Page Fault] present %s", info.present BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] write %s", info.write BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] user %s", info.user BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] exec %s", info.fetch BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] is cow page %s", info.is_cow BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] reserved bit violation %s", BIT_GET(frame->error, 3) BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] protection keys %s", BIT_GET(frame->error, 5) BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] shadow-stack access %s", BIT_GET(frame->error, 6) BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] HLAT paging %s", BIT_GET(frame->error, 7) BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] SGX-specific access-control %s", BIT_GET(frame->error, 15) BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] present %s\n", info.present BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] write %s\n", info.write BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] user %s\n", info.user BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] exec %s\n", info.fetch BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] is cow page %s\n", info.is_cow BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] reserved bit violation %s\n", BIT_GET(frame->error, 3) BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] protection keys %s\n", BIT_GET(frame->error, 5) BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] shadow-stack access %s\n", BIT_GET(frame->error, 6) BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] HLAT paging %s\n", BIT_GET(frame->error, 7) BOOL_TO_STRING);
+    trace_info(MODULE, "[Page Fault] SGX-specific access-control %s\n", BIT_GET(frame->error, 15) BOOL_TO_STRING);
 
-    KERNEL_PANIC(MODULE, "");
+    KERNEL_PANIC(MODULE, "\n");
 
     // int result = mmu_page_fault_handler(frame, &info);
     return 1;
@@ -130,7 +131,7 @@ void mmu_arch_init(boot_params_t *bp)
     KERRNO_CHECK_RETURN(ret);
     if (ret)
     {
-        KERNEL_PANIC(MODULE, "");
+        KERNEL_PANIC(MODULE, "\n");
     }
 
     paddr_t phys_start = ALIGN_2_UP(max(info->phys_start, kernel_start_phys), 0x200000);
@@ -142,20 +143,20 @@ void mmu_arch_init(boot_params_t *bp)
     KERRNO_CHECK_RETURN(ret);
     if (ret)
     {
-        KERNEL_PANIC(MODULE, "");
+        KERNEL_PANIC(MODULE, "\n");
     }
     
 
     size_t pmm_size = ALIGN_2_UP(info->phys_end - info->phys_start, 0x1000000);
-    trace_warn(MODULE, "pmm_start = %p pmm_end = %p", phys_start, info->phys_end);
+    trace_warn(MODULE, "pmm_start = %p pmm_end = %p\n", phys_start, info->phys_end);
     ret = map(&kernel_page, phys_start, (vaddr_t)info->virt_start + phys_start, pmm_size, kernel_data_flags);
     KERRNO_CHECK_RETURN(ret);
     if (ret)
     {
-        KERNEL_PANIC(MODULE, "");
+        KERNEL_PANIC(MODULE, "\n");
     }
 
-    trace_debug(MODULE, "setting cr3");
+    trace_debug(MODULE, "setting cr3\n");
     inline_asm("mov cr3, %0" : : "r"(kernel_page.page_dir_phys));
     // trace_debug(MODULE, "kernel_page @%p", &kernel_page);
 
@@ -163,7 +164,7 @@ void mmu_arch_init(boot_params_t *bp)
     KERRNO_CHECK_RETURN(ret);
     if (ret)
     {
-        KERNEL_PANIC(MODULE, "");
+        KERNEL_PANIC(MODULE, "\n");
     }
 
     pmm_print_info_verbose();
@@ -209,7 +210,7 @@ status_t mmu_arch_get_zone(paddr_t start, paddr_t end, paddr_t *out_split, memor
         if (end >= 0x100000)
         {
             *out_split = 0x100000;
-            KERRNO_RETURN(KERRNO_BAD_PADDR, "size is over 1 MB");
+            KERRNO_RETURN(KERRNO_BAD_PADDR, "size is over 1 MB\n");
         }
         *out_zone = MEMORY_ZONE_BELOW_1MB;
     }
@@ -283,7 +284,7 @@ status_t mmu_arch_unmap(page_table_t *table, vaddr_t virt, paddr_t *out_paddr)
     ret = paging_clean_up(table, virt);
     if (ret)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "Internal function (paging_clean_up) return %u", ret);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "Internal function (paging_clean_up) return %u\n", ret);
     }
     if (out_paddr)
     {

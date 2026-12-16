@@ -264,9 +264,9 @@ status_t hpet_parse()
     sdt_header_t *hpet_header = (sdt_header_t *)table_get_table(0x54455048);
     if (!hpet_header)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "no hpet found")
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "no hpet found\n")
     }
-    trace_info(MODULE, "hpet found revision=%u", hpet_header->revision);
+    trace_info(MODULE, "hpet found revision=%u\n", hpet_header->revision);
 
     table_verify_checksum(hpet_header);
 
@@ -275,11 +275,11 @@ status_t hpet_parse()
     if (!hpet)
     {
         trace_crit(MODULE, "no HPET");
-        KERRNO_RETURN(KERRNO_UNSUCCESS, ""); // TODO
+        KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS);
     }
-    trace_info(MODULE, "IO address_space = %x", hpet->base_address.address_space);
-    trace_info(MODULE, "IO access_size = %x", hpet->base_address.access_size);
-    trace_info(MODULE, "IO address = %p", hpet->base_address.address);
+    trace_info(MODULE, "IO address_space = %x\n", hpet->base_address.address_space);
+    trace_info(MODULE, "IO access_size = %x\n", hpet->base_address.access_size);
+    trace_info(MODULE, "IO address = %p\n", hpet->base_address.address);
     resource_t *hpet_res = kmalloc(sizeof(resource_t));
     if (hpet->base_address.address_space == ADDRESS_SPACE_MEMORY)
     {
@@ -294,20 +294,20 @@ status_t hpet_parse()
     status_t ret = ioremap(phys, 4096, &virt);
     KERRNO_CHECK_AND_RETURN(ret);
     hpet_base = virt;
-    trace_info(MODULE, "mapped IO address from %p to %p", phys, virt);
+    trace_info(MODULE, "mapped IO address from %p to %p\n", phys, virt);
 
     uint64_t caps = hpet_arch_read(HPET_REG_CAPS);
     if (!caps)
     {
-        KERRNO_RETURN(KERRNO_UNSUCCESS, "caps 0x%016x are not valid", caps); // TODO
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "caps 0x%016x are not valid\n", caps); // TODO
     }
-    trace_info(MODULE, "caps=0x%llx", caps);
+    trace_info(MODULE, "caps=0x%llx\n", caps);
 
     // clock period is in femtoseconds, stored in bits [63:32]
     period_fs = caps >> 32;
     hpet_freq = 1000000000000000ull / period_fs;
 
-    trace_info(MODULE, "period=%u fs freq=%u hz", period_fs, hpet_freq);
+    trace_info(MODULE, "period=%u fs freq=%u hz\n", period_fs, hpet_freq);
 
     // enable the main counter
     hpet_arch_write(HPET_REG_CONFIG, hpet_arch_read(HPET_REG_CONFIG) | HPET_CONFIG_ENABLE);
@@ -317,28 +317,28 @@ status_t hpet_parse()
     // check periodic is supported
     if (!(timer0_cfg & HPET_TIMER_CONFIG_PERIODIC_CAP))
     {
-        KERRNO_RETURN(KERRNO_UNSUCCESS, "timer0 does not support periodic mode"); // TODO
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "timer0 does not support periodic mode\n"); // TODO
     }
 
     // enumerate comparators
     comparator_count = BIT_GET_RANGE(caps, 8, 12);
-    trace_debug(MODULE, "hpet->comparator_count = %u", hpet->comparator_count);
-    trace_debug(MODULE, "comparator_count = %u", comparator_count);
+    trace_debug(MODULE, "hpet->comparator_count = %u\n", hpet->comparator_count);
+    trace_debug(MODULE, "comparator_count = %u\n", comparator_count);
     comparators = kcalloc(comparator_count, sizeof(hpet_comparator_t));
     for (int i = 0; i < comparator_count; i++)
     {
         uint64_t timer_cfg = hpet_arch_read(0x100 + 0x20 * i);
-        trace_debug(MODULE, "comparator %u cfg = 0x%llx", i, timer_cfg);
+        trace_debug(MODULE, "comparator %u cfg = 0x%llx\n", i, timer_cfg);
         uint32_t irq_mask = BIT_GET_RANGE(timer_cfg, 32, 63);
 
-        trace_debug(MODULE, "comparator has mask 0x%x", irq_mask);
+        trace_debug(MODULE, "comparator has mask 0x%x\n", irq_mask);
         gsi_t gsi;
         status_t ret = irq_pick_free_gsi(irq_mask, &gsi);
         if (ret)
         {
-            trace_crit(MODULE, "irq_pick_free_gsi returned 0x%x", ret);
+            trace_crit(MODULE, "irq_pick_free_gsi returned 0x%x\n", ret);
         }
-        trace_debug(MODULE, "comparator %u got irq%u", i, gsi);
+        trace_debug(MODULE, "comparator %u got irq%u\n", i, gsi);
 
         comparators[i].index = i;
         comparators[i].gsi = gsi;
@@ -348,7 +348,7 @@ status_t hpet_parse()
         uint64_t expected_value = hpet_arch_read(HPET_TIMER_CONFIG(i)) | (gsi << 9);
         hpet_arch_write(HPET_TIMER_CONFIG(i), expected_value);
 
-        trace_debug(MODULE, "%x == %x", BIT_GET_RANGE(hpet_arch_read(HPET_TIMER_CONFIG(i)), 9, 13), gsi);
+        trace_debug(MODULE, "%x == %x\n", BIT_GET_RANGE(hpet_arch_read(HPET_TIMER_CONFIG(i)), 9, 13), gsi);
 
         irq_request(gsi, IRQ_SOURCE_GSI, hpet_irq_handler, INT_FLAG_EDGE | INT_FLAG_HIGH, "hpet", &comparators[i], &comparators[i].irq);
 

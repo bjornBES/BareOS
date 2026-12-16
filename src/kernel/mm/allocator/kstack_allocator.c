@@ -29,11 +29,11 @@ status_t stack_alloc(stack_info_t *info, size_t size, vaddr_t *out_addr)
     ENTER_FUNC("%p", info);
     // guard page sits at stack_bump, leave it unmapped
     vaddr_t guard = stack_bump;
-    trace_debug(MODULE, "guard = %p", guard);
+    trace_debug(MODULE, "guard = %p\n", guard);
     vaddr_t stack_bottom = guard + PAGE_SIZE;
-    trace_debug(MODULE, "stack_bottom = %p", stack_bottom);
+    trace_debug(MODULE, "stack_bottom = %p\n", stack_bottom);
     vaddr_t stack_top = guard + size;
-    trace_debug(MODULE, "stack_top = %p", stack_top);
+    trace_debug(MODULE, "stack_top = %p\n", stack_top);
 
     // alloc physical frames and map them
     int count = 0;
@@ -45,7 +45,7 @@ status_t stack_alloc(stack_info_t *info, size_t size, vaddr_t *out_addr)
         {
             if (ret == KERRNO_OUT_OF_MEMORY)
             {
-                KERNEL_PANIC(MODULE, "OOM");
+                KERNEL_PANIC(MODULE, "OOM\n");
             }
             LOG_RETURN(ret);
         }
@@ -94,7 +94,7 @@ void kstack_free(vaddr_t stack_top)
 {
     vaddr_t top = (vaddr_t)stack_top;
     vaddr_t stack_bottom = (top - KERNEL_STACK_SIZE) + PAGE_SIZE;
-    trace_debug(MODULE, "freeing %p bottom @ %p", stack_top, stack_bottom);
+    trace_debug(MODULE, "freeing %p bottom @ %p\n", stack_top, stack_bottom);
 
     paddr_t pa;
     for (vaddr_t va = stack_bottom; va < top; va += PAGE_SIZE)

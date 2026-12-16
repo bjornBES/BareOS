@@ -53,8 +53,8 @@ pci_device_id_t *pci_do_match_id(pci_device_id_t *pci_ids, pci_device_id_t *pci_
 
         if (pci_match_one_id(pci_ids, pci_dev_id) != NULL)
         {
-            trace_debug(MODULE, "pci_ids[%u] = 0x%04x:%04x, %06x", index, pci_ids->vendor, pci_ids->device, pci_ids->class);
-            trace_debug(MODULE, "pci_dev_id = 0x%04x:%04x, %06x", pci_dev_id->vendor, pci_dev_id->device, pci_dev_id->class);
+            trace_debug(MODULE, "pci_ids[%u] = 0x%04x:%04x, %06x\n", index, pci_ids->vendor, pci_ids->device, pci_ids->class);
+            trace_debug(MODULE, "pci_dev_id = 0x%04x:%04x, %06x\n", pci_dev_id->vendor, pci_dev_id->device, pci_dev_id->class);
             return pci_ids;
         }
 
@@ -121,9 +121,9 @@ INTERNAL status_t __pci_device_probe(pci_driver_t *pci_drv, pci_device_t *pci_de
         {
             return pci_call_probe(pci_drv, pci_dev, pci_id);
         }
-        KERRNO_RETURN(ENODEV, "devices id is not in driver's %s id table", pci_drv->name);
+        KERRNO_RETURN(ENODEV, "devices id is not in driver's %s id table\n", pci_drv->name);
     }
-    KERRNO_RETURN(KERRNO_NOT_ALLOWED, "driver %s doesn't have the probe function defined", pci_drv->name);
+    KERRNO_RETURN(KERRNO_NOT_ALLOWED, "driver %s doesn't have the probe function defined\n", pci_drv->name);
 }
 
 status_t pci_device_probe(device_t *dev)

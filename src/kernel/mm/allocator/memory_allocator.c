@@ -61,7 +61,7 @@ status_t alloc_new_page()
 
 status_t allocator_init()
 {
-	trace_info(MODULE, "init allocator");
+	trace_info(MODULE, "init allocator\n");
 	heap_begin = MEMORY_HEAP_VIRT_BASE;
 	heap_end = heap_begin;
 	heap_size = 0;
@@ -72,55 +72,56 @@ status_t allocator_init()
 
 	allocator_print_status();
 
-	trace_info(MODULE, "Kernel heap starts at %p", heap_begin);
+	trace_info(MODULE, "Kernel heap starts at %p\n", heap_begin);
 	return KERRNO_SUCCESS;
 }
 CORE_INITCALL(allocator_init);
 
 void allocator_print_status()
 {
-	trace_debug(MODULE, "Memory used: %d bytes", memory_used);
-	trace_debug(MODULE, "Memory free: %d bytes", heap_end - heap_begin - memory_used);
-	trace_debug(MODULE, "Heap size: %d bytes", heap_end - heap_begin);
-	trace_debug(MODULE, "Heap start: %p", heap_begin);
-	trace_debug(MODULE, "Heap end: %p", heap_end);
-	trace_debug(MODULE, "last_alloc: %p", last_alloc);
+	trace_debug(MODULE, "Memory used: %d bytes\n", memory_used);
+	trace_debug(MODULE, "Memory free: %d bytes\n", heap_end - heap_begin - memory_used);
+	trace_debug(MODULE, "Heap size: %d bytes\n", heap_end - heap_begin);
+	trace_debug(MODULE, "Heap start: %p\n", heap_begin);
+	trace_debug(MODULE, "Heap end: %p\n", heap_end);
+	trace_debug(MODULE, "last_alloc: %p\n", last_alloc);
 }
 
 void allocator_print_blocks()
 {
-	trace_debug(MODULE, "=== Heap Blocks ===");
+	trace_debug(MODULE, "=== Heap Blocks ===\n");
 	vaddr_t mem = heap_begin;
 	int block_index = 0;
 
 	while (mem < last_alloc)
 	{
-		alloc_t *a = (alloc_t *)mem;
+		alloc_header_t *a = (alloc_header_t *)mem;
 
 		if (!a->size)
 			break; // no more blocks
 
-		trace_debug(MODULE, "Block %d: addr=%p size=%u status=%s(%08b)",
-				  block_index, (mem + sizeof(alloc_t)),
+		trace_debug(MODULE, "Block %d: addr=%p size=%u status=%s(%08b)\n",
+				  block_index, (mem + sizeof(alloc_header_t)),
 				  a->size, a->status ? "allocated" : "free", a->status);
 
 		// move to next block
+		mem += sizeof(alloc_header_t);
 		mem += a->size;
-		mem += sizeof(alloc_t);
+		mem += sizeof(alloc_footer_t);
 		mem += 0x10;
 		block_index++;
 	}
-	trace_debug(MODULE, "=== End of Blocks ===");
+	trace_debug(MODULE, "=== End of Blocks ===\n");
 }
 
 status_t kfree(void *mem)
 {
 	if (mem == NULL)
 	{
-		KERRNO_RETURN(KERRNO_BAD_VALUE, "ptr was null");
+		KERRNO_RETURN(KERRNO_BAD_VALUE, "ptr was null\n");
 	}
-	alloc_t *alloc = (mem - sizeof(alloc_t));
-	memory_used -= alloc->size + sizeof(alloc_t);
+	alloc_header_t *alloc = (mem - sizeof(alloc_header_t));
+	memory_used -= sizeof(alloc_header_t) + alloc->size + sizeof(alloc_footer_t);
 	alloc->status = 0;
 	return KERRNO_SUCCESS;
 }
@@ -129,13 +130,15 @@ INTERNAL_INLINE status_t allocator_malloc(size_t size, void **ret)
 {
 	if (!size)
 	{
-		KERRNO_RETURN(KERRNO_BAD_VALUE, "size is zero");
+		KERRNO_RETURN(KERRNO_BAD_VALUE, "size is zero\n");
 	}
+
+	size = ALIGN_2_UP(size, 0x10);
 
 	vaddr_t mem = heap_begin;
 	while (mem < last_alloc)
 	{
-		alloc_t *a = (alloc_t *)mem;
+		alloc_header_t *a = (alloc_header_t *)mem;
 		// trace_debug(MODULE, "mem=%p-%p", mem, mem + a->size + sizeof(alloc_t));
 		// trace_debug(MODULE, "mem=%p a={.status=%d, .size=%d}", mem, a->status, a->size);
 
@@ -146,8 +149,9 @@ INTERNAL_INLINE status_t allocator_malloc(size_t size, void **ret)
 
 		if (a->status & STATUS_ALLOCATED)
 		{
+			mem += sizeof(alloc_header_t);
 			mem += a->size;
-			mem += sizeof(alloc_t);
+			mem += sizeof(alloc_footer_t);
 			mem += 0x10;
 			continue;
 		}
@@ -157,49 +161,51 @@ INTERNAL_INLINE status_t allocator_malloc(size_t size, void **ret)
 			a->status |= STATUS_ALLOCATED;
 			// trace_debug(MODULE, "RE: Allocated %d bytes from %p to %p", size, a, a + sizeof(alloc_t));
 			// trace_debug(MODULE, "RE: Allocated %d bytes from %p to %p", size, a + sizeof(alloc_t), a + sizeof(alloc_t) + size);
-			memory_used += size + 0x10 + sizeof(alloc_t);
-			*ret = (void *)(mem + sizeof(alloc_t));
+			memory_used += sizeof(alloc_header_t) + size + sizeof(alloc_footer_t) + 0x10;
+			*ret = (void *)(mem + sizeof(alloc_header_t));
 			return KERRNO_SUCCESS;
 		}
 
+		mem += sizeof(alloc_header_t);
 		mem += a->size;
-		mem += sizeof(alloc_t);
+		mem += sizeof(alloc_footer_t);
 		mem += 0x10;
 		if (mem >= heap_end)
 		{
 			if (alloc_new_page())
 			{
-				KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "Out of memory");
+				KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "Out of memory\n");
 			}
 		}
 	}
 	
-	if (last_alloc + size + sizeof(alloc_t) >= heap_end)
+	if (sizeof(alloc_header_t) + last_alloc + size + sizeof(alloc_footer_t) >= heap_end)
 	{
-		while (last_alloc + size + sizeof(alloc_t) >= heap_end)
+		while (sizeof(alloc_header_t) + last_alloc + size + sizeof(alloc_footer_t) >= heap_end)
 		{
 			if (alloc_new_page())
 			{
-				KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "Out of memory");
+				KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "Out of memory\n");
 			}
 		}
 		// KERNEL_PANIC(MODULE, "Cannot allocate %d bytes! Out of memory.", size);
 	}
 	// pmm_print_info_verbose();
 
-	alloc_t *alloc = (alloc_t *)last_alloc;
+	alloc_header_t *alloc = (alloc_header_t *)last_alloc;
 	// trace_debug(MODULE, "Allocated %d bytes from %p to %p", size, alloc, alloc + sizeof(alloc_t));
 	// trace_debug(MODULE, "Allocated %d bytes from %p to %p", size, alloc + sizeof(alloc_t), alloc + sizeof(alloc_t) + size);
 	alloc->status |= STATUS_ALLOCATED;
 	alloc->size = size;
 
+	last_alloc += sizeof(alloc_header_t);
 	last_alloc += size;
-	last_alloc += sizeof(alloc_t);
 	last_alloc += 0x10;
+	last_alloc += sizeof(alloc_footer_t);
 
 
-	memory_used += size + 0x10 + sizeof(alloc_t);
-	*ret = (char *)((vaddr_t)alloc + sizeof(alloc_t));
+	memory_used += sizeof(alloc_header_t) + size + 0x10 + sizeof(alloc_footer_t);
+	*ret = (char *)((vaddr_t)alloc + sizeof(alloc_header_t));
 	return KERRNO_SUCCESS;
 }
 
@@ -222,7 +228,7 @@ INTERNAL_INLINE status_t allocator_realloc(void *ptr, size_t size, void **out_re
 	status_t ret = allocator_malloc(size, &new_ptr);
 	if (ret == KERRNO_SUCCESS)
 	{
-		alloc_t *old = (alloc_t *)((vaddr_t)ptr - sizeof(alloc_t));
+		alloc_header_t *old = (alloc_header_t *)((vaddr_t)ptr - sizeof(alloc_header_t));
 		memcpy(new_ptr, ptr, old->size < size ? old->size : size);
 		ret = kfree(ptr);
 		if (ret != KERRNO_SUCCESS)

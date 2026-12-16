@@ -131,8 +131,8 @@ status_t paging_create_table(page_table_t *table)
 
     table->page_dir = (vaddr_t)user_table_virt;
     table->page_dir_phys = (paddr_t)user_pml4;
-    trace_debug(MODULE, "table->page_dir_virt = %p", table->page_dir);
-    trace_debug(MODULE, "table->page_dir_phys = %p", table->page_dir_phys);
+    trace_debug(MODULE, "table->page_dir_virt = %p\n", table->page_dir);
+    trace_debug(MODULE, "table->page_dir_phys = %p\n", table->page_dir_phys);
     return KERRNO_SUCCESS;
 }
 
@@ -149,7 +149,7 @@ INTERNAL_INLINE void assert_physmap_roundtrip(const char *where, paddr_t phys)
     paddr_t back = virt_to_phys_auto(v);
     if (back != phys)
     {
-        trace_err(MODULE, "PHYSMAP MISMATCH %s: phys=%p -> virt=%p -> phys=%p (expected %p)", where, phys, v, back, phys);
+        trace_err(MODULE, "PHYSMAP MISMATCH %s: phys=%p -> virt=%p -> phys=%p (expected %p)\n", where, phys, v, back, phys);
     }
 }
 
@@ -230,7 +230,7 @@ void *paging64_get_table(page_table_t *page_table, vaddr_t virt_addr, paging_lev
     page_table_entry64 *table = pml4->e;
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "trying to find pml4[%u]->pdpt[%u]->pd[%u]->pt[%u]", idx[0], idx[1], idx[2], idx[3]);
+        trace_info(MODULE, "trying to find pml4[%u]->pdpt[%u]->pd[%u]->pt[%u]\n", idx[0], idx[1], idx[2], idx[3]);
     }
 
     for (int level = 4; level >= (int)target_level; level--)
@@ -293,12 +293,12 @@ void *paging64_get_table(page_table_t *page_table, vaddr_t virt_addr, paging_lev
             {
                 if (level == PAGING_LEVEL_PDPT)
                 {
-                    trace_err(MODULE, "entry is a huge PDPT");
+                    trace_err(MODULE, "entry is a huge PDPT\n");
                     return NULL;
                 }
                 else
                 {
-                    trace_err(MODULE, "entry is a huge PD");
+                    trace_err(MODULE, "entry is a huge PD\n");
                     return NULL;
                 }
             }
@@ -315,7 +315,7 @@ void *paging64_get_table(page_table_t *page_table, vaddr_t virt_addr, paging_lev
                 paddr_t reconverted = virt_to_phys_auto((vaddr_t)next_table_entry);
                 if (reconverted != next_phys)
                 {
-                    trace_err(MODULE, "[DIVERGENCE] entry->addr says phys=%p but get_next()->virt_to_phys gives %p",
+                    trace_err(MODULE, "[DIVERGENCE] entry->addr says phys=%p but get_next()->virt_to_phys gives %p\n",
                               next_phys, reconverted);
                 }
             }
@@ -391,12 +391,12 @@ page_table_entry64 *paging64_get_entry(page_table_t *page_table, paddr_t phys_ad
             {
                 if (level == PAGING_LEVEL_PDPT)
                 {
-                    trace_err(MODULE, "entry is a huge PDPT");
+                    trace_err(MODULE, "entry is a huge PDPT\n");
                     return NULL;
                 }
                 else
                 {
-                    trace_err(MODULE, "entry is a huge PD");
+                    trace_err(MODULE, "entry is a huge PD\n");
                     return NULL;
                 }
             }
@@ -425,7 +425,7 @@ page_map_level_4 *paging64_get_pml4(page_table_t *page, vaddr_t v, int alloc, mm
 {
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "finding and try allocate (%s) pml4 table at virt %p", alloc BOOL_TO_STRING, v);
+        trace_info(MODULE, "finding and try allocate (%s) pml4 table at virt %p\n", alloc BOOL_TO_STRING, v);
     }
     return (page_map_level_4 *)paging64_get_table(page, v, PAGING_LEVEL_PML4, alloc, flags);
 }
@@ -434,7 +434,7 @@ page_dpt *paging64_get_pdpt(page_table_t *page, vaddr_t v, int alloc, mmu_flags_
 {
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "finding and try allocate (%s) pdpt table at virt %p", alloc BOOL_TO_STRING, v);
+        trace_info(MODULE, "finding and try allocate (%s) pdpt table at virt %p\n", alloc BOOL_TO_STRING, v);
     }
     return (page_dpt *)paging64_get_table(page, v, PAGING_LEVEL_PDPT, alloc, flags);
 }
@@ -443,7 +443,7 @@ page_directory64 *paging64_get_pd(page_table_t *page, vaddr_t v, int alloc, mmu_
 {
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "finding and try allocate (%s) pd table at virt %p", alloc BOOL_TO_STRING, v);
+        trace_info(MODULE, "finding and try allocate (%s) pd table at virt %p\n", alloc BOOL_TO_STRING, v);
     }
     return (page_directory64 *)paging64_get_table(page, v, PAGING_LEVEL_PD, alloc, flags);
 }
@@ -452,7 +452,7 @@ page_table64 *paging64_get_pt(page_table_t *page, vaddr_t v, int alloc, mmu_flag
 {
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "finding and try allocate (%s) pt table at virt %p", alloc BOOL_TO_STRING, v);
+        trace_info(MODULE, "finding and try allocate (%s) pt table at virt %p\n", alloc BOOL_TO_STRING, v);
     }
     return (page_table64 *)paging64_get_table(page, v, PAGING_LEVEL_PT, alloc, flags);
 }
@@ -461,7 +461,7 @@ page_table_entry64 *paging64_get_pml4_entry(page_table_t *page, paddr_t p, vaddr
 {
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "finding and try allocate (%s) pml4 entry at virt %p", alloc BOOL_TO_STRING, v);
+        trace_info(MODULE, "finding and try allocate (%s) pml4 entry at virt %p\n", alloc BOOL_TO_STRING, v);
     }
     return (page_table_entry64 *)paging64_get_entry(page, p, v, PAGING_LEVEL_PML4, alloc, flags);
 }
@@ -470,7 +470,7 @@ page_table_entry64 *paging64_get_pdpt_entry(page_table_t *page, paddr_t p, vaddr
 {
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "finding and try allocate (%s) pdpt entry at virt %p", alloc BOOL_TO_STRING, v);
+        trace_info(MODULE, "finding and try allocate (%s) pdpt entry at virt %p\n", alloc BOOL_TO_STRING, v);
     }
     return (page_table_entry64 *)paging64_get_entry(page, p, v, PAGING_LEVEL_PDPT, alloc, flags);
 }
@@ -479,7 +479,7 @@ page_table_entry64 *paging64_get_pd_entry(page_table_t *page, paddr_t p, vaddr_t
 {
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "finding and try allocate (%s) pd entry at virt %p", alloc BOOL_TO_STRING, v);
+        trace_info(MODULE, "finding and try allocate (%s) pd entry at virt %p\n", alloc BOOL_TO_STRING, v);
     }
     return (page_table_entry64 *)paging64_get_entry(page, p, v, PAGING_LEVEL_PD, alloc, flags);
 }
@@ -488,7 +488,7 @@ page_table_entry64 *paging64_get_pt_entry(page_table_t *page, paddr_t p, vaddr_t
 {
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "finding and try allocate (%s) pt entry at virt %p", alloc BOOL_TO_STRING, v);
+        trace_info(MODULE, "finding and try allocate (%s) pt entry at virt %p\n", alloc BOOL_TO_STRING, v);
     }
     return (page_table_entry64 *)paging64_get_entry(page, p, v, PAGING_LEVEL_PT, alloc, flags);
 }
@@ -498,7 +498,7 @@ status_t paging_remap_flags(page_table_t *page_table, vaddr_t virt, mmu_flags_t 
     page_table_entry64 *entry = paging64_get_pt_entry(page_table, 0, virt, 0, flags);
     if (entry == NULL)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND);
     }
     uint64_t leaf_resolved_flags = mm_flags_to_pte(flags);
     uint64_t raw = entry->raw & PAGE_ADDR_MASK;
@@ -512,7 +512,7 @@ status_t paging_get_entry(page_table_t *page_table, vaddr_t virt, mmu_mapping_t 
     page_table_entry64 *entry = paging64_get_pt_entry(page_table, 0, virt, 0, flags_none);
     if (entry == NULL)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "");
+        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND);
     }
 
     out_entry->flags = pte_to_mm_flags(entry->raw);
@@ -561,7 +561,7 @@ status_t map(page_table_t *page_table, paddr_t start_phys, vaddr_t start_virt, s
     page_directory64 *pd = paging64_get_pd(page_table, start_virt, 1, flags);
     if (!pd)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "pd is null");
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "pd is null\n");
     }
 
     if (!paging_disable_print)
@@ -616,7 +616,7 @@ status_t map(page_table_t *page_table, paddr_t start_phys, vaddr_t start_virt, s
                 status_t ret = pmm_alloc_frame(&phys);
                 if (ret)
                 {
-                    KERRNO_RETURN(KERRNO_PHYS_ALLOC_FAILED, "");
+                    KERRNO_RETURN_NO_PRINT(KERRNO_PHYS_ALLOC_FAILED, "\n");
                 }
                 vaddr_t v = phys_to_virt_auto(phys);
                 if (!paging_disable_print)
@@ -652,11 +652,11 @@ status_t map(page_table_t *page_table, paddr_t start_phys, vaddr_t start_virt, s
                 paddr_t huge_phys = (paddr_t)((uint64_t)start_phys + i * 0x200000);
                 if (huge_phys == 0)
                 {
-                    KERRNO_RETURN(KERRNO_BAD_ADDRESS, "huge_phys is 0");
+                    KERRNO_RETURN(KERRNO_BAD_ADDRESS, "huge_phys is 0\n");
                 }
                 if (!paging_disable_print)
                 {
-                    trace_info(MODULE, "2MiB path: pd[%u] phys=%p virt=%p", pd_idx + i, huge_phys, virt + i * 0x200000);
+                    trace_info(MODULE, "2MiB path: pd[%u] phys=%p virt=%p\n", pd_idx + i, huge_phys, virt + i * 0x200000);
                 }
                 pd_huge_entry64 *huge_pd = (pd_huge_entry64 *)(void *)(&pd->e[pd_idx + i]);
                 huge_pd->raw = 0;
@@ -666,7 +666,7 @@ status_t map(page_table_t *page_table, paddr_t start_phys, vaddr_t start_virt, s
                 huge_pd->addr = (uint64_t)huge_phys >> 21;
                 if (!paging_disable_print)
                 {
-                    trace_info(MODULE, "pml4[%d]->pdpt[%d]->pd[%u] mapping huge entry @ %p = raw=0x%llx addr_field=%llx", pml4_idx, pdpt_idx, pd_idx + i, huge_pd, huge_pd->raw, huge_pd->addr);
+                    trace_info(MODULE, "pml4[%d]->pdpt[%d]->pd[%u] mapping huge entry @ %p = raw=0x%llx addr_field=%llx\n", pml4_idx, pdpt_idx, pd_idx + i, huge_pd, huge_pd->raw, huge_pd->addr);
                 }
             }
         }
@@ -674,14 +674,14 @@ status_t map(page_table_t *page_table, paddr_t start_phys, vaddr_t start_virt, s
         {
             if (!paging_disable_print)
             {
-                trace_warn(MODULE, "pd[%u] already present, skipping", pd_idx + i);
+                trace_warn(MODULE, "pd[%u] already present, skipping\n", pd_idx + i);
                 // trace_debug(MODULE, "pd[%u] = %08llx", pd_idx + i, pd->e[pd_idx + i].raw);
             }
         }
     }
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "mapped virt=%08llx -> phys=%08llx (pml4i=%u pdpti=%u pdi=%u pti=%u flags=%x)", start_virt, start_phys, GET_PML4_IDX((uint64_t)start_virt), GET_PDPT_IDX((uint64_t)start_virt), GET_PD_IDX((uint64_t)start_virt), GET_PT_IDX((uint64_t)start_virt), resolved_flags);
+        trace_info(MODULE, "mapped virt=%08llx -> phys=%08llx (pml4i=%u pdpti=%u pdi=%u pti=%u flags=%x)\n", start_virt, start_phys, GET_PML4_IDX((uint64_t)start_virt), GET_PDPT_IDX((uint64_t)start_virt), GET_PD_IDX((uint64_t)start_virt), GET_PT_IDX((uint64_t)start_virt), resolved_flags);
     }
 
     return KERRNO_SUCCESS;
@@ -699,25 +699,25 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
 
     if (!paging_disable_print)
     {
-        trace_debug(MODULE, "leaf_resolved_flags=0x%llx", leaf_resolved_flags);
-        trace_debug(MODULE, "resolved flags=0x%llx", resolved_flags);
+        trace_debug(MODULE, "leaf_resolved_flags=0x%llx\n", leaf_resolved_flags);
+        trace_debug(MODULE, "resolved flags=0x%llx\n", resolved_flags);
     }
 
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "map_page virt=%p phys=%p flags=%lx leaf_flags=%lx pml4[%u]->pdpt[%u]->pd[%u]->pt[%u] to %p", virt, phys, resolved_flags, leaf_resolved_flags, pml4_idx, pdpt_idx, pd_idx, pt_idx, page_table->page_dir);
+        trace_info(MODULE, "map_page virt=%p phys=%p flags=%lx leaf_flags=%lx pml4[%u]->pdpt[%u]->pd[%u]->pt[%u] to %p\n", virt, phys, resolved_flags, leaf_resolved_flags, pml4_idx, pdpt_idx, pd_idx, pt_idx, page_table->page_dir);
     }
 
 #define PRINT(table, entry)                                                                                                                               \
     if (!table || !entry)                                                                                                                                 \
     {                                                                                                                                                     \
-        trace_err(MODULE, "%s[%u] %p is null", #table, table##_idx, entry);                                                                               \
+        trace_err(MODULE, "%s[%u] %p is null\n", #table, table##_idx, entry);                                                                               \
         return 1;                                                                                                                                         \
     }                                                                                                                                                     \
     if (!paging_disable_print)                                                                                                                            \
     {                                                                                                                                                     \
-        trace_debug(MODULE, "%s @ %p = 0x%llx { addr = %p, flags = 0x%lx }", #entry, entry, entry->raw, entry->addr << 12, entry->raw & PAGE_FLAGS_MASK); \
-        trace_debug(MODULE, "%s = %03lx-%010lx-%03lx", #entry, (entry->raw >> 52) & 0xFFF, entry->addr, entry->raw & 0xFFF);                              \
+        trace_debug(MODULE, "%s @ %p = 0x%llx { addr = %p, flags = 0x%lx }\n", #entry, entry, entry->raw, entry->addr << 12, entry->raw & PAGE_FLAGS_MASK); \
+        trace_debug(MODULE, "%s = %03lx-%010lx-%03lx\n", #entry, (entry->raw >> 52) & 0xFFF, entry->addr, entry->raw & 0xFFF);                              \
     }                                                                                                                                                     \
     if (false)                                                                                                                                            \
     {                                                                                                                                                     \
@@ -733,8 +733,8 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
         uint64_t raw = entry->raw & 0x0FF;                                                                                                                    \
         if (!paging_disable_print)                                                                                                                            \
         {                                                                                                                                                     \
-            trace_debug(MODULE, "%s @ %p = 0x%llx { addr = %p, flags = 0x%lx }", #entry, entry, entry->raw, entry->addr << 12, entry->raw & PAGE_FLAGS_MASK); \
-            trace_debug(MODULE, "{ addr = %p, flags = 0x%lx }", entry->addr << 12, raw);                                                                      \
+            trace_debug(MODULE, "%s @ %p = 0x%llx { addr = %p, flags = 0x%lx }\n", #entry, entry, entry->raw, entry->addr << 12, entry->raw & PAGE_FLAGS_MASK); \
+            trace_debug(MODULE, "{ addr = %p, flags = 0x%lx }\n", entry->addr << 12, raw);                                                                      \
         } /* entry->raw = raw */;                                                                                                                             \
         /* trace_debug(MODULE, "{ addr = %p, flags = 0x%lx }", entry->addr << 12, entry->raw & PAGE_FLAGS_MASK); */                                           \
     }
@@ -754,7 +754,7 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
     {                                                                                                                                                                                                     \
         if (!paging_disable_print)                                                                                                                                                                        \
         {                                                                                                                                                                                                 \
-            trace_info(MODULE, "allocating new %s table", #new_table);                                                                                                                                    \
+            trace_info(MODULE, "allocating new %s table\n", #new_table);                                                                                                                                    \
         }                                                                                                                                                                                                 \
         paddr_t p;                                                                                                                                                                                        \
         status_t ret = pmm_alloc_frame(&p);                                                                                                                                                               \
@@ -768,7 +768,7 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
         entry->addr = p >> 12;                                                                                                                                                                            \
         if (!paging_disable_print)                                                                                                                                                                        \
         {                                                                                                                                                                                                 \
-            trace_info(MODULE, "allocated new %s table @ p%p/v%p, %s = %p { addr = %p, flags = 0x%llx }", #new_table, p, new_table, #entry, entry->raw, entry->addr << 12, entry->raw & PAGE_FLAGS_MASK); \
+            trace_info(MODULE, "allocated new %s table @ p%p/v%p, %s = %p { addr = %p, flags = 0x%llx }\n", #new_table, p, new_table, #entry, entry->raw, entry->addr << 12, entry->raw & PAGE_FLAGS_MASK); \
         }                                                                                                                                                                                                 \
         new_table_phys = p;                                                                                                                                                                               \
     }                                                                                                                                                                                                     \
@@ -801,7 +801,7 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
     PRINT_INT(pdpt, pdpte);
     if (pdpte->ps)
     {
-        KERNEL_PANIC(MODULE, "pdpt entry is huge and that was not expected");
+        KERNEL_PANIC(MODULE, "pdpt entry is huge and that was not expected\n");
     }
 
     // paging_print_tree(page_table);
@@ -816,11 +816,11 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
     {
         if ((!pde->ps && flags.large) && pde->raw != 0)
         {
-            KERRNO_RETURN(KERRNO_MISMATCHED_VALUES, "trying to map a normal pde with flags.large");
+            KERRNO_RETURN(KERRNO_MISMATCHED_VALUES, "trying to map a normal pde with flags.large\n");
         }
         else
         {
-            KERRNO_RETURN(KERRNO_MISMATCHED_VALUES, "trying to map a large pde without flags.large");
+            KERRNO_RETURN(KERRNO_MISMATCHED_VALUES, "trying to map a large pde without flags.large\n");
         }
     }
     else if (flags.large)
@@ -829,7 +829,7 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
         PRINT_LP(pd, pde);
         if (pde->ps)
         {
-            trace_info(MODULE, "Done mapping pde is already allocated");
+            trace_info(MODULE, "Done mapping pde is already allocated\n");
             h_entry->raw = leaf_resolved_flags & PAGE_FLAGS_MASK;
             h_entry->addr = (uint64_t)phys >> 21;
             h_entry->ps = 1;
@@ -837,13 +837,13 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
         }
         else if (!pde->ps && flags.large)
         {
-            trace_warn(MODULE, "============== MAPPING WITH A LARGE PAGE ==============");
+            trace_warn(MODULE, "============== MAPPING WITH A LARGE PAGE ==============\n");
             h_entry->raw = leaf_resolved_flags & PAGE_FLAGS_MASK;
             h_entry->addr = (uint64_t)phys >> 21;
             h_entry->ps = 1;
-            trace_info(MODULE, "pml4e = addr = p%p, flags = 0x%llx", pml4e->addr << 12, pml4e->raw & PAGE_FLAGS_MASK);
-            trace_info(MODULE, "pdpte = addr = p%p, flags = 0x%llx", pdpte->addr << 12, pdpte->raw & PAGE_FLAGS_MASK);
-            trace_info(MODULE, "pde = addr = p%p, flags = 0x%llx", pde->addr << 21, pde->raw & PAGE_FLAGS_MASK);
+            trace_info(MODULE, "pml4e = addr = p%p, flags = 0x%llx\n", pml4e->addr << 12, pml4e->raw & PAGE_FLAGS_MASK);
+            trace_info(MODULE, "pdpte = addr = p%p, flags = 0x%llx\n", pdpte->addr << 12, pdpte->raw & PAGE_FLAGS_MASK);
+            trace_info(MODULE, "pde = addr = p%p, flags = 0x%llx\n", pde->addr << 21, pde->raw & PAGE_FLAGS_MASK);
             goto done_map;
         }
     }
@@ -860,23 +860,23 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
 
     if (!pt || !pte)
     {
-        trace_err(MODULE, "pt is null");
+        trace_err(MODULE, "pt is null\n");
         return 1;
     }
 
     if (pte->present)
     {
-        trace_err(MODULE, "Failed to allocate page table for virt 0x%llx", virt);
-        trace_err(MODULE, "Remapping already-mapped page at virt 0x%llx", virt);
-        trace_debug(MODULE, "pt @ %p = 0x%llx { addr = %p, flags = 0x%lx }", pte, pte->raw, pte->addr << 12, pte->raw & PAGE_FLAGS_MASK);
-        trace_debug(MODULE, "{ addr = %p, flags = 0x%lx }", pte->addr << 12, pte->raw);
-        trace_err(MODULE, "pt[%u] is already present @ %p", pt_idx, pte);
+        trace_err(MODULE, "Failed to allocate page table for virt 0x%llx\n", virt);
+        trace_err(MODULE, "Remapping already-mapped page at virt 0x%llx\n", virt);
+        trace_debug(MODULE, "pt @ %p = 0x%llx { addr = %p, flags = 0x%lx }\n", pte, pte->raw, pte->addr << 12, pte->raw & PAGE_FLAGS_MASK);
+        trace_debug(MODULE, "{ addr = %p, flags = 0x%lx }\n", pte->addr << 12, pte->raw);
+        trace_err(MODULE, "pt[%u] is already present @ %p\n", pt_idx, pte);
         return 1;
     }
 
     if (!paging_disable_print)
     {
-        trace_debug(MODULE, "got entry at v%p from table %p", pte, pt);
+        trace_debug(MODULE, "got entry at v%p from table %p\n", pte, pt);
     }
 
     paging64_make_entry((page_table_entry64 *)pte, phys, PAGING_LEVEL_PT, flags);
@@ -884,24 +884,24 @@ status_t allocate_leaf(page_table_t *page_table, vaddr_t virt, paddr_t phys, mmu
 
     if (!paging_disable_print)
     {
-        trace_debug(MODULE, "pte @ %p = 0x%llx { addr = %p, flags = 0x%lx }", pte, pte->raw, pte->addr, pte->raw & PAGE_FLAGS_MASK);
+        trace_debug(MODULE, "pte @ %p = 0x%llx { addr = %p, flags = 0x%lx }\n", pte, pte->raw, pte->addr, pte->raw & PAGE_FLAGS_MASK);
 
-        trace_info(MODULE, "pml4e = %p { addr = p%p, flags = 0x%llx }", pml4e->raw, pml4e->addr << 12, pml4e->raw & PAGE_FLAGS_MASK);
-        trace_info(MODULE, "pdpte = %p { addr = p%p, flags = 0x%llx }", pdpte->raw, pdpte->addr << 12, pdpte->raw & PAGE_FLAGS_MASK);
-        trace_info(MODULE, "pde   = %p { addr = p%p, flags = 0x%llx }", pde->raw, pde->addr << 12, pde->raw & PAGE_FLAGS_MASK);
-        trace_info(MODULE, "pte   = %p { addr = p%p, flags = 0x%llx }", pte->raw, pte->addr << 12, pte->raw & PAGE_FLAGS_MASK);
+        trace_info(MODULE, "pml4e = %p { addr = p%p, flags = 0x%llx }\n", pml4e->raw, pml4e->addr << 12, pml4e->raw & PAGE_FLAGS_MASK);
+        trace_info(MODULE, "pdpte = %p { addr = p%p, flags = 0x%llx }\n", pdpte->raw, pdpte->addr << 12, pdpte->raw & PAGE_FLAGS_MASK);
+        trace_info(MODULE, "pde   = %p { addr = p%p, flags = 0x%llx }\n", pde->raw, pde->addr << 12, pde->raw & PAGE_FLAGS_MASK);
+        trace_info(MODULE, "pte   = %p { addr = p%p, flags = 0x%llx }\n", pte->raw, pte->addr << 12, pte->raw & PAGE_FLAGS_MASK);
 
-        trace_debug(MODULE, "PT[%u] readback = 0x%llx", pt_idx, pte->raw);
+        trace_debug(MODULE, "PT[%u] readback = 0x%llx\n", pt_idx, pte->raw);
     }
 
     if (!paging_disable_print)
     {
-        trace_debug(MODULE, "pte = %03lx-%010lx-%03lx", (pte->raw >> 52) & 0xFFF, pte->addr, pte->raw & 0xFFF);
+        trace_debug(MODULE, "pte = %03lx-%010lx-%03lx\n", (pte->raw >> 52) & 0xFFF, pte->addr, pte->raw & 0xFFF);
     }
 done_map:
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "mapped virt=%p -> phys=%p (pml4i=%u pdpti=%u pdi=%u pti=%u flags=%llx)", virt, phys, pml4_idx, pdpt_idx, pd_idx, pt_idx, resolved_flags);
+        trace_info(MODULE, "mapped virt=%p -> phys=%p (pml4i=%u pdpti=%u pdi=%u pti=%u flags=%llx)\n", virt, phys, pml4_idx, pdpt_idx, pd_idx, pt_idx, resolved_flags);
     }
 
     // Invalidate the TLB entry for this address
@@ -948,7 +948,7 @@ status_t paging_clean_up(page_table_t *page_table, vaddr_t virtAddr)
 
     if (!paging_disable_print)
     {
-        trace_debug(MODULE, "paging64_clean_up: virt=0x%016llx [pml4=%llu pdpt=%llu pd=%llu pt=%llu]", virtAddr, pml4_index, pdpt_index, pd_index, pt_index);
+        trace_debug(MODULE, "paging64_clean_up: virt=0x%016llx [pml4=%llu pdpt=%llu pd=%llu pt=%llu]\n", virtAddr, pml4_index, pdpt_index, pd_index, pt_index);
     }
 
     // Fetch all four tables (no alloc — if any is missing, nothing to unmap)
@@ -959,7 +959,7 @@ status_t paging_clean_up(page_table_t *page_table, vaddr_t virtAddr)
 
     if (!pt)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "no PT for virt=0x%016llx, nothing to clean up", virtAddr);
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "no PT for virt=0x%016llx, nothing to clean up\n", virtAddr);
     }
 
     page_table_entry64 *pml4_entry = &pml4->e[pml4_index];
@@ -968,7 +968,7 @@ status_t paging_clean_up(page_table_t *page_table, vaddr_t virtAddr)
 
     if (!pt->e[pt_index].present)
     {
-        KERRNO_RETURN(KERRNO_PAGETABLE_NOT_PRESENT, "PT is not present for virt=0x%016llx, nothing to clean up", virtAddr);
+        KERRNO_RETURN(KERRNO_PAGETABLE_NOT_PRESENT, "PT is not present for virt=0x%016llx, nothing to clean up\n", virtAddr);
     }
 
     // Grab physical addresses before we zero the entries
@@ -981,7 +981,7 @@ status_t paging_clean_up(page_table_t *page_table, vaddr_t virtAddr)
     {
         if (!paging_disable_print)
         {
-            trace_debug(MODULE, "paging64_clean_up: PT empty, freeing PT phys=0x%016llx", pt_phys);
+            trace_debug(MODULE, "paging64_clean_up: PT empty, freeing PT phys=0x%016llx\n", pt_phys);
         }
         pd_entry->raw = 0;
         pmm_free_frame(pt_phys);
@@ -990,7 +990,7 @@ status_t paging_clean_up(page_table_t *page_table, vaddr_t virtAddr)
         {
             if (!paging_disable_print)
             {
-                trace_debug(MODULE, "paging64_clean_up: PD empty, freeing PD phys=0x%016llx", pd_phys);
+                trace_debug(MODULE, "paging64_clean_up: PD empty, freeing PD phys=0x%016llx\n", pd_phys);
             }
             pdpt_entry->raw = 0;
             pmm_free_frame(pd_phys);
@@ -999,7 +999,7 @@ status_t paging_clean_up(page_table_t *page_table, vaddr_t virtAddr)
             {
                 if (!paging_disable_print)
                 {
-                    trace_debug(MODULE, "paging64_clean_up: PDPT empty, freeing PDPT phys=0x%016llx", pdpt_phys);
+                    trace_debug(MODULE, "paging64_clean_up: PDPT empty, freeing PDPT phys=0x%016llx\n", pdpt_phys);
                 }
                 pml4_entry->raw = 0;
                 pmm_free_frame(pdpt_phys);
@@ -1010,7 +1010,7 @@ status_t paging_clean_up(page_table_t *page_table, vaddr_t virtAddr)
     mmu_arch_flush_page(virtAddr);
     if (!paging_disable_print)
     {
-        trace_debug(MODULE, "paging64_clean_up: TLB flushed for virt=0x%016llx", virtAddr);
+        trace_debug(MODULE, "paging64_clean_up: TLB flushed for virt=0x%016llx\n", virtAddr);
     }
     return KERRNO_SUCCESS;
 }
@@ -1030,7 +1030,7 @@ status_t paging_unmap_page(page_table_t *page_table, vaddr_t virtAddr, paddr_t *
 
     if (!paging_disable_print)
     {
-        trace_debug(MODULE, "paging_unmap_page: virt=0x%016llx [pml4=%llu pdpt=%llu pd=%llu pt=%llu]", virtAddr, pml4_index, pdpt_index, pd_index, pt_index);
+        trace_debug(MODULE, "paging_unmap_page: virt=0x%016llx [pml4=%llu pdpt=%llu pd=%llu pt=%llu]\n", virtAddr, pml4_index, pdpt_index, pd_index, pt_index);
     }
 
     // Fetch all four tables (no alloc — if any is missing, nothing to unmap)
@@ -1038,19 +1038,19 @@ status_t paging_unmap_page(page_table_t *page_table, vaddr_t virtAddr, paddr_t *
 
     if (!pt)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "no PT for virt=0x%016llx, nothing to unmap", virtAddr);
+        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "no PT for virt=0x%016llx, nothing to unmap\n", virtAddr);
     }
 
     page_table_entry64_leaf *pt_entry = &pt->e[pt_index];
 
     if (!pt_entry->present)
     {
-        KERRNO_RETURN(KERRNO_PAGETABLE_NOT_PRESENT, "PTE not present for virt=0x%016llx, skipping", virtAddr);
+        KERRNO_RETURN(KERRNO_PAGETABLE_NOT_PRESENT, "PTE not present for virt=0x%016llx, skipping\n", virtAddr);
     }
 
     if (!paging_disable_print)
     {
-        trace_info(MODULE, "paging_unmap_page: unmapping virt=0x%016llx", virtAddr);
+        trace_info(MODULE, "paging_unmap_page: unmapping virt=0x%016llx\n", virtAddr);
     }
 
     paddr_t result = (paddr_t)((pt_entry->addr << 12) | GET_PAGE_OFFSET(virt));
@@ -1060,7 +1060,7 @@ status_t paging_unmap_page(page_table_t *page_table, vaddr_t virtAddr, paddr_t *
     mmu_arch_flush_page(virtAddr);
     if (!paging_disable_print)
     {
-        trace_debug(MODULE, "paging_unmap_page: TLB flushed for virt=0x%016llx", virtAddr);
+        trace_debug(MODULE, "paging_unmap_page: TLB flushed for virt=0x%016llx\n", virtAddr);
     }
     *out_paddr = result;
     return KERRNO_SUCCESS;
@@ -1071,14 +1071,14 @@ status_t paging_unmap_page(page_table_t *page_table, vaddr_t virtAddr, paddr_t *
 status_t paging_get_physical(page_table_t *page_table, vaddr_t virt, paddr_t *out_paddr)
 {
 #define PRINT_ENTRY(entry)                                                                                                                     \
-    trace_debug(MODULE, "%s @ %p = 0x%llx { addr = %p, flags = 0x%lx }", #entry, entry, entry->raw, entry->addr, entry->raw &PAGE_FLAGS_MASK); \
-    trace_debug(MODULE, "%s = %03lx-%010lx-%03lx", #entry, (entry->raw >> 52) & 0xFFF, entry->addr, entry->raw & 0xFFF);
+    trace_debug(MODULE, "%s @ %p = 0x%llx { addr = %p, flags = 0x%lx }\n", #entry, entry, entry->raw, entry->addr, entry->raw &PAGE_FLAGS_MASK); \
+    trace_debug(MODULE, "%s = %03lx-%010lx-%03lx\n", #entry, (entry->raw >> 52) & 0xFFF, entry->addr, entry->raw & 0xFFF);
 
     ENTER_FUNC("%p, %p", page_table, virt);
     page_map_level_4 *pml4 = (page_map_level_4 *)page_table->page_dir;
     if (!pml4)
     {
-        KERNEL_PANIC(MODULE, "no pml4 table found");
+        KERNEL_PANIC(MODULE, "no pml4 table found\n");
         // KERRNO_RETURN(KERRNO_PAGETABLE_NOT_PRESENT, "no pml4 table found");
     }
 
@@ -1090,7 +1090,7 @@ status_t paging_get_physical(page_table_t *page_table, vaddr_t virt, paddr_t *ou
     *out_paddr = 0;
     if (pml4->e[pml4_idx].present == 0)
     {
-        KERRNO_RETURN(KERRNO_PAGETABLE_NOT_PRESENT, "the pml4[%u] entry is not present", pml4_idx);
+        KERRNO_RETURN(KERRNO_PAGETABLE_NOT_PRESENT, "the pml4[%u] entry is not present\n", pml4_idx);
     }
     page_table_entry64 *pml4e = &pml4->e[pml4_idx];
 
@@ -1153,7 +1153,7 @@ paddr_t paging_print_info(page_table_t *page_dir, vaddr_t cr2)
     uint64_t PDPT = GET_PDPT_IDX(cr2);
     uint64_t PD = GET_PD_IDX(cr2);
     uint64_t PT = GET_PT_IDX(cr2);
-    trace_debug(MODULE, "cr3->PML4[%u]->PDPT[%u]->PD[%u]->PT[%u]", PML4, PDPT, PD, PT);
+    trace_debug(MODULE, "cr3->PML4[%u]->PDPT[%u]->PD[%u]->PT[%u]\n", PML4, PDPT, PD, PT);
 
     page_map_level_4 *pml4 = paging64_get_pml4(page_dir, cr2, 0, flags_none);
     page_dpt *pdpt = paging64_get_pdpt(page_dir, cr2, 0, flags_none);
@@ -1165,47 +1165,47 @@ paddr_t paging_print_info(page_table_t *page_dir, vaddr_t cr2)
     page_table_entry64_leaf *pt_entry = &pt->e[PT];
     paddr_t addr;
     paging_get_physical(page_dir, (vaddr_t)pml4, &addr);
-    trace_debug(MODULE, "v%p/p%p PML4[%u].raw = %p addr = p%p, flags = 0x%llx", pml4, addr, PML4, pml4_entry->raw, pml4_entry->addr << 12, pml4_entry->raw & PAGE_FLAGS_MASK);
+    trace_debug(MODULE, "v%p/p%p PML4[%u].raw = %p addr = p%p, flags = 0x%llx\n", pml4, addr, PML4, pml4_entry->raw, pml4_entry->addr << 12, pml4_entry->raw & PAGE_FLAGS_MASK);
     if (!pml4_entry || pml4_entry->present == 0)
     {
-        trace_debug(MODULE, "The mapping is fucked");
+        trace_debug(MODULE, "The mapping is fucked\n");
         return 0;
     }
     paging_get_physical(page_dir, (vaddr_t)pdpt, &addr);
-    trace_debug(MODULE, "v%p/p%p PDPT[%u].raw = %p addr = p%p, flags = 0x%llx", pdpt, addr, PDPT, pdpt_entry->raw, pdpt_entry->addr << 12, pdpt_entry->raw & PAGE_FLAGS_MASK);
+    trace_debug(MODULE, "v%p/p%p PDPT[%u].raw = %p addr = p%p, flags = 0x%llx\n", pdpt, addr, PDPT, pdpt_entry->raw, pdpt_entry->addr << 12, pdpt_entry->raw & PAGE_FLAGS_MASK);
     if (!pdpt_entry || pdpt_entry->present == 0)
     {
-        trace_debug(MODULE, "The mapping is fucked");
+        trace_debug(MODULE, "The mapping is fucked\n");
         return 0;
     }
 
     // 1 GiB huge page
     if (pdpt_entry->ps)
     {
-        trace_debug(MODULE, "%p PDPT[%u] is huge", pdpt, PDPT);
+        trace_debug(MODULE, "%p PDPT[%u] is huge\n", pdpt, PDPT);
         return (paddr_t)((pdpt_entry->addr << 30) | (cr2 & 0x3FFFFFFF));
     }
 
     paging_get_physical(page_dir, (vaddr_t)pd, &addr);
-    trace_debug(MODULE, "v%p/p%p PD[%u].raw = %p addr = p%p, flags = 0x%llx", pd, addr, PD, pd_entry->raw, pd_entry->addr << 12, pd_entry->raw & PAGE_FLAGS_MASK);
+    trace_debug(MODULE, "v%p/p%p PD[%u].raw = %p addr = p%p, flags = 0x%llx\n", pd, addr, PD, pd_entry->raw, pd_entry->addr << 12, pd_entry->raw & PAGE_FLAGS_MASK);
     if (!pd_entry || pd_entry->present == 0)
     {
-        trace_debug(MODULE, "The mapping is fucked");
+        trace_debug(MODULE, "The mapping is fucked\n");
         return 0;
     }
 
     // 2 MiB huge page
     if (pd_entry->ps)
     {
-        trace_debug(MODULE, "%p PD[%u] is huge", pd, PD);
+        trace_debug(MODULE, "%p PD[%u] is huge\n", pd, PD);
         return (paddr_t)((pd_entry->addr << 21) | (cr2 & 0x1FFFFF));
     }
 
     paging_get_physical(page_dir, (vaddr_t)pt, &addr);
-    trace_debug(MODULE, "v%p/p%p PT[%u].raw = %p addr = p%p, flags = 0x%llx", pt, addr, PT, pt_entry->raw, pt_entry->addr << 12, pt_entry->raw & PAGE_FLAGS_MASK);
+    trace_debug(MODULE, "v%p/p%p PT[%u].raw = %p addr = p%p, flags = 0x%llx\n", pt, addr, PT, pt_entry->raw, pt_entry->addr << 12, pt_entry->raw & PAGE_FLAGS_MASK);
     if (!pt_entry || pt_entry->present == 0)
     {
-        trace_debug(MODULE, "The mapping is fucked");
+        trace_debug(MODULE, "The mapping is fucked\n");
         return 0;
     }
 
@@ -1215,7 +1215,7 @@ paddr_t paging_print_info(page_table_t *page_dir, vaddr_t cr2)
 
 void paging_print_tree(page_table_t *page_dir)
 {
-    trace_info(MODULE, "walking page table %p and cr3 %p", page_dir, page_dir->page_dir_phys);
+    trace_info(MODULE, "walking page table %p and cr3 %p\n", page_dir, page_dir->page_dir_phys);
     page_map_level_4 *pml4 = (page_map_level_4 *)page_dir->page_dir;
     for (int pml4_idx = 0; pml4_idx < PT64_ENTRIES; pml4_idx++)
     {
@@ -1233,11 +1233,11 @@ void paging_print_tree(page_table_t *page_dir)
             }
             if (start_idx != pml4_idx - 1)
             {
-                trace_info(MODULE, "pml4[%i..%i] = %p", start_idx, pml4_idx - 1, 0);
+                trace_info(MODULE, "pml4[%i..%i] = %p\n", start_idx, pml4_idx - 1, 0);
             }
             else
             {
-                trace_info(MODULE, "pml4[%i] = %p", pml4_idx, pml4e->raw);
+                trace_info(MODULE, "pml4[%i] = %p\n", pml4_idx, pml4e->raw);
             }
         }
         vaddr_t vaddr = (vaddr_t)pml4_idx << 39;
@@ -1247,7 +1247,7 @@ void paging_print_tree(page_table_t *page_dir)
         }
         if (pml4e->raw != 0)
         {
-            trace_info(MODULE, "pml4[%i] = %p: addr = p%p/v%p", pml4_idx, pml4e->raw, pml4e->addr << 12, vaddr);
+            trace_info(MODULE, "pml4[%i] = %p: addr = p%p/v%p\n", pml4_idx, pml4e->raw, pml4e->addr << 12, vaddr);
             paddr_t pdpt_phys = pml4e->addr << 12;
             page_dpt *pdpt = (page_dpt *)phys_to_virt_auto(pdpt_phys);
             for (size_t pdpt_idx = 0; pdpt_idx < PT64_ENTRIES; pdpt_idx++)
@@ -1266,11 +1266,11 @@ void paging_print_tree(page_table_t *page_dir)
                     }
                     if (start_idx != pdpt_idx - 1)
                     {
-                        trace_info(MODULE, "\tpdpt[%i..%i] = %p", start_idx, pdpt_idx - 1, 0);
+                        trace_info(MODULE, "\tpdpt[%i..%i] = %p\n", start_idx, pdpt_idx - 1, 0);
                     }
                     else
                     {
-                        trace_info(MODULE, "\tpdpt[%i] = %p", pdpt_idx - 1, 0);
+                        trace_info(MODULE, "\tpdpt[%i] = %p\n", pdpt_idx - 1, 0);
                     }
                 }
                 vaddr = ((vaddr_t)pml4_idx << 39) | ((vaddr_t)pdpt_idx << 30);
@@ -1280,7 +1280,7 @@ void paging_print_tree(page_table_t *page_dir)
                 }
                 if (pdpte->raw != 0)
                 {
-                    trace_info(MODULE, "\tpdpt[%i] = %p: addr = p%p/v%p", pdpt_idx, pdpte->raw, pdpte->addr << 12, vaddr);
+                    trace_info(MODULE, "\tpdpt[%i] = %p: addr = p%p/v%p\n", pdpt_idx, pdpte->raw, pdpte->addr << 12, vaddr);
                     if (pdpte->ps == 1)
                     {
                         continue;
@@ -1303,11 +1303,11 @@ void paging_print_tree(page_table_t *page_dir)
                             }
                             if (start_idx != pd_idx - 1)
                             {
-                                trace_info(MODULE, "\t\tpd[%i..%i] = %p", start_idx, pd_idx - 1, 0);
+                                trace_info(MODULE, "\t\tpd[%i..%i] = %p\n", start_idx, pd_idx - 1, 0);
                             }
                             else
                             {
-                                trace_info(MODULE, "\t\tpd[%i] = %p", pd_idx - 1, pde->raw);
+                                trace_info(MODULE, "\t\tpd[%i] = %p\n", pd_idx - 1, pde->raw);
                             }
                         }
                         vaddr = ((vaddr_t)pml4_idx << 39) | ((vaddr_t)pdpt_idx << 30) | (pd_idx << 21);
@@ -1320,12 +1320,12 @@ void paging_print_tree(page_table_t *page_dir)
                             if (pde->ps == 1)
                             {
                                 pd_huge_entry64 *huge_pd = (pd_huge_entry64 *)pde;
-                                trace_info(MODULE, "\t\tpd[%i] = %p: addr = p%p/v%p", pd_idx, pde->raw, huge_pd->addr << 21, vaddr);
+                                trace_info(MODULE, "\t\tpd[%i] = %p: addr = p%p/v%p\n", pd_idx, pde->raw, huge_pd->addr << 21, vaddr);
                                 continue;
                             }
                             else
                             {
-                                trace_info(MODULE, "\t\tpd[%i] = %p: addr = p%p/v%p", pd_idx, pde->raw, pde->addr << 12, vaddr);
+                                trace_info(MODULE, "\t\tpd[%i] = %p: addr = p%p/v%p\n", pd_idx, pde->raw, pde->addr << 12, vaddr);
                             }
 
                             paddr_t pt_phys = pde->addr << 12;
@@ -1346,11 +1346,11 @@ void paging_print_tree(page_table_t *page_dir)
                                     }
                                     if (start_idx != pt_idx - 1)
                                     {
-                                        trace_info(MODULE, "\t\t\tpt[%i..%i] = %p", start_idx, pt_idx - 1, 0);
+                                        trace_info(MODULE, "\t\t\tpt[%i..%i] = %p\n", start_idx, pt_idx - 1, 0);
                                     }
                                     else
                                     {
-                                        trace_info(MODULE, "\t\t\tpt[%i] = %p", pt_idx - 1, pte->raw);
+                                        trace_info(MODULE, "\t\t\tpt[%i] = %p\n", pt_idx - 1, pte->raw);
                                     }
                                 }
                                 vaddr = ((vaddr_t)pml4_idx << 39) | ((vaddr_t)pdpt_idx << 30) | (pd_idx << 21) | (pt_idx << 12);
@@ -1360,7 +1360,7 @@ void paging_print_tree(page_table_t *page_dir)
                                 }
                                 if (pte->raw != 0)
                                 {
-                                    trace_info(MODULE, "\t\t\tpt[%i] = %p: addr = p%p/v%p", pt_idx, pte->raw, pte->addr << 12, vaddr);
+                                    trace_info(MODULE, "\t\t\tpt[%i] = %p: addr = p%p/v%p\n", pt_idx, pte->raw, pte->addr << 12, vaddr);
                                 }
                             }
                         }

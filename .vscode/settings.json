@@ -67,6 +67,7 @@
         "rsdp",
         "rsdt",
         "runnow",
+        "scrollmode",
         "serio",
         "shentsize",
         "shnum",

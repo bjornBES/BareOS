@@ -140,12 +140,12 @@ status_t buddy_setup(allocator_info_t *out, const pmm_zone_info_t *info)
     if (ret)
     {
         KERRNO_CHECK_RETURN(ret);
-        KERNEL_PANIC(MODULE, "early heap is exhausted");
+        KERNEL_PANIC(MODULE, "early heap is exhausted\n");
     }
     buddy_t *global_buddy = (buddy_t *)phys_to_virt_auto(phys_buddy);
     memset(global_buddy, 0, sizeof(buddy_t));
 
-    trace_debug(MODULE, "start        = %016llx end      = %016llx", info->phys_start, info->phys_end);
+    trace_debug(MODULE, "start        = %016llx end      = %016llx\n", info->phys_start, info->phys_end);
     size_t total_frames = PAGE_COUNT(info->phys_end - info->phys_start);
     size_t total_bits = 0;
     for (size_t i = 0; i < BUDDY_MAX_ORDER; i++)
@@ -161,7 +161,7 @@ status_t buddy_setup(allocator_info_t *out, const pmm_zone_info_t *info)
     KERRNO_CHECK_RETURN(ret);
     if (ret)
     {
-        KERNEL_PANIC(MODULE, "early heap is exhausted");
+        KERNEL_PANIC(MODULE, "early heap is exhausted\n");
     }
     for (size_t f = 1; f < bitmap_frames; f++)
     {
@@ -169,7 +169,7 @@ status_t buddy_setup(allocator_info_t *out, const pmm_zone_info_t *info)
         KERRNO_CHECK_RETURN(ret);
         if (ret)
         {
-            KERNEL_PANIC(MODULE, "early heap is exhausted");
+            KERNEL_PANIC(MODULE, "early heap is exhausted\n");
         }
     }
 
@@ -189,8 +189,8 @@ status_t buddy_initialize(allocator_info_t *out, const pmm_zone_info_t *info)
     global_buddy->start = info->phys_start;
     global_buddy->end = info->phys_end;
     global_buddy->free_bitmap = (uint8_t *)phys_to_virt_auto(global_buddy->bitmap_phys);
-    trace_debug(MODULE, "global_buddy->bitmap_phys = %p", global_buddy->bitmap_phys);
-    trace_debug(MODULE, "global_buddy->free_bitmap = %p", global_buddy->free_bitmap);
+    trace_debug(MODULE, "global_buddy->bitmap_phys = %p\n", global_buddy->bitmap_phys);
+    trace_debug(MODULE, "global_buddy->free_bitmap = %p\n", global_buddy->free_bitmap);
     memset(global_buddy->free_bitmap, 0, global_buddy->bitmap_bytes);
 
     // trace_debug(MODULE, "region start=%p end=%p", global_buddy->start, global_buddy->end);
@@ -211,7 +211,7 @@ status_t buddy_initialize(allocator_info_t *out, const pmm_zone_info_t *info)
             order--;
         }
 
-        trace_debug(MODULE, "  inserting addr=%p order=%d", addr, order);
+        trace_debug(MODULE, "  inserting addr=%p order=%d\n", addr, order);
         buddy_free_block(out, addr, order);
         addr += BUDDY_BLOCK_SIZE(order);
     }
@@ -231,13 +231,13 @@ void buddy_print_info_verbose(allocator_info_t *allocator)
             continue;
         }
 
-        trace_debug(MODULE, "  order[%u] blocks:", i);
+        trace_debug(MODULE, "  order[%u] blocks:\n", i);
         buddy_free_node_t *node = o->free_list;
         size_t j = 0;
         while (node)
         {
             paddr_t addr = virt_to_phys_auto((vaddr_t)node);
-            trace_debug(MODULE, "    [%4zu] %p/%p index=0x%x", j, addr, node, buddy_block_index(global_buddy, addr, i));
+            trace_debug(MODULE, "    [%4zu] %p/%p index=0x%x\n", j, addr, node, buddy_block_index(global_buddy, addr, i));
             node = node->next;
             j++;
         }
@@ -250,22 +250,21 @@ void buddy_print_info(allocator_info_t *allocator)
     frame_allocator_stats_t st;
     buddy_stats(allocator, &st);
 
-    trace_debug(MODULE, "=== Buddy Allocator Info ===");
-    trace_debug(MODULE, "Region: %p..%p (size: %x)", global_buddy->start, global_buddy->end, (uint32_t)(global_buddy->end - global_buddy->start));
-    trace_debug(MODULE, "");
+    trace_debug(MODULE, "=== Buddy Allocator Info ===\n");
+    trace_debug(MODULE, "Region: %p..%p (size: %x)\n\n", global_buddy->start, global_buddy->end, (uint32_t)(global_buddy->end - global_buddy->start));
 
     for (size_t i = 0; i < BUDDY_MAX_ORDER; i++)
     {
         size_t block_size = BUDDY_BLOCK_SIZE(i);
         size_t free_bytes = st.per_order_count[i] * block_size;
-        trace_debug(MODULE, "  order[%2u] block_size=%8x  count=%5u  free=%x bytes", i, block_size, st.per_order_count[i], free_bytes);
+        trace_debug(MODULE, "  order[%2u] block_size=%8x  count=%5u  free=%x bytes\n", i, block_size, st.per_order_count[i], free_bytes);
     }
 
-    trace_debug(MODULE, "");
+    trace_debug(MODULE, "\n");
     size_t total_free_bytes = st.free_frames * PAGE_SIZE;
     size_t total_bytes = st.total_frames * PAGE_SIZE;
-    trace_debug(MODULE, "Total free: %x/%x bytes (%u KiB / %u MiB)", total_free_bytes, total_bytes, (uint32_t)(total_free_bytes / 1024), (uint32_t)(total_free_bytes / (1024 * 1024)));
-    trace_debug(MODULE, "============================");
+    trace_debug(MODULE, "Total free: %x/%x bytes (%u KiB / %u MiB)\n", total_free_bytes, total_bytes, (uint32_t)(total_free_bytes / 1024), (uint32_t)(total_free_bytes / (1024 * 1024)));
+    trace_debug(MODULE, "============================\n");
 }
 
 void buddy_stats(allocator_info_t *allocator, frame_allocator_stats_t *out)
@@ -288,7 +287,7 @@ status_t buddy_free_block(allocator_info_t *allocator, paddr_t physaddr, uint32_
     // trace_debug(MODULE, "buddy_free addr=%p order=%d", physaddr, order);
     if (order >= BUDDY_MAX_ORDER)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "order is not valid");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "order is not valid\n");
     }
     // trace_debug(MODULE, "global_buddy = %p", global_buddy);
 
@@ -354,11 +353,11 @@ status_t buddy_free(allocator_info_t *allocator, paddr_t phys, size_t nframes)
 
 status_t buddy_alloc_block(allocator_info_t *allocator, size_t order, paddr_t *phys_out)
 {
-    ENTER_FUNC("%p, %u, %p", allocator, order, phys_out);
+    // ENTER_FUNC("%p, %u, %p", allocator, order, phys_out);
     buddy_t *global_buddy = allocator->priv;
     if (order >= BUDDY_MAX_ORDER)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "order is not valid");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "order is not valid\n");
     }
 
     uint32_t found_order = order;
@@ -371,7 +370,7 @@ status_t buddy_alloc_block(allocator_info_t *allocator, size_t order, paddr_t *p
 
     if (found_order == BUDDY_MAX_ORDER)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "Out of memory");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "Out of memory\n");
     }
 
     buddy_free_node_t *node = buddy_list_pop(&global_buddy->orders[found_order]);
@@ -434,7 +433,7 @@ status_t buddy_alloc(allocator_info_t *allocator, size_t nframes, paddr_t *out_p
     return KERRNO_SUCCESS;
 }
 
-static status_t buddy_alloc_at_single(allocator_info_t *allocator, paddr_t addr)
+INTERNAL status_t buddy_alloc_at_single(allocator_info_t *allocator, paddr_t addr)
 {
     buddy_t *global_buddy = allocator->priv;
     for (uint32_t order = BUDDY_MAX_ORDER - 1;; order--)

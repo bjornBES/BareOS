@@ -84,8 +84,8 @@ status_t serial8250_interrupt(intr_frame_t *frame, void *dev_id)
     {
         uart_8250_port_t *up = container_of(l, uart_8250_port_t, LIST_ENTRY_NAME);
         uart_port_t *port = &up->port;
-        trace_info(MODULE, "port = %p", port);
-        trace_info(MODULE, "port->handle_irq = %p", port->handle_irq);
+        trace_info(MODULE, "port = %p\n", port);
+        trace_info(MODULE, "port->handle_irq = %p\n", port->handle_irq);
 
         if (port->handle_irq(port))
         {
@@ -109,7 +109,7 @@ status_t serial8250_interrupt(intr_frame_t *frame, void *dev_id)
     return KERRNO_IRQ_HANDLED;
 }
 
-static status_t serial_get_or_create_irq_info(uart_8250_port_t *up, irq_info_t **out_irq_info)
+INTERNAL status_t serial_get_or_create_irq_info(uart_8250_port_t *up, irq_info_t **out_irq_info)
 {
     irq_info_t *i;
 
@@ -132,7 +132,7 @@ static status_t serial_get_or_create_irq_info(uart_8250_port_t *up, irq_info_t *
     if (i == NULL)
     {
         mutex_unlock(&hash_mutex);
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED);
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     i->irq = up->port.irq;
@@ -144,7 +144,7 @@ static status_t serial_get_or_create_irq_info(uart_8250_port_t *up, irq_info_t *
     return KERRNO_SUCCESS;
 }
 
-static void serial_do_unlink(irq_info_t *i, uart_8250_port_t *up)
+INTERNAL void serial_do_unlink(irq_info_t *i, uart_8250_port_t *up)
 {
     spinlock_acquire(&i->lock);
     list_remove(&up->list, &THIS_NODE(i));
@@ -157,7 +157,7 @@ static void serial_do_unlink(irq_info_t *i, uart_8250_port_t *up)
     }
 }
 
-static void serial_unlink_irq_chain(uart_8250_port_t *up)
+INTERNAL void serial_unlink_irq_chain(uart_8250_port_t *up)
 {
     irq_info_t *i;
 
@@ -200,7 +200,7 @@ static void serial_unlink_irq_chain(uart_8250_port_t *up)
     WARN_ON(1);
 }
 
-static status_t serial_link_irq_chain(struct uart_8250_port *up)
+INTERNAL status_t serial_link_irq_chain(struct uart_8250_port *up)
 {
     irq_info_t *i;
 
@@ -214,13 +214,13 @@ static status_t serial_link_irq_chain(struct uart_8250_port *up)
     {
         if (i->list.has_initialize)
         {
-            pr_info("list was inited");
+            pr_info("list was inited\n");
             ADD_THIS_TO_LIST(i->list, up);
             spinlock_release(&i->lock);
             return KERRNO_SUCCESS;
         }
 
-        pr_info("list was not inited");
+        pr_info("list was not inited\n");
         list_initialize(&i->list);
         ADD_THIS_TO_LIST(i->list, up);
     }
@@ -287,7 +287,7 @@ status_t serial8250_core_setup_port(int index, uart_8250_port_t **out)
         {
             *out = NULL;
         }
-        KERRNO_RETURN(KERRNO_UNSUCCESS, "");
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "\n");
     }
 
     up = &serial8250_ports[index];
@@ -346,6 +346,13 @@ __init void serial8250_core_register_ports(uart_driver_t *drv, device_t *dev)
 
 #ifdef CONFIG_SERIAL_8250_CONSOLE
 
+status_t univ8250_console_write(console_t *console, console_message_t *console_msg, const char *s, size_t count)
+{
+    uart_8250_port_t *up = &serial8250_ports[console->index];
+    
+    return serial8250_console_write(up, console_msg, s, count);
+}
+
 status_t univ8250_console_setup(console_t *co, char *options)
 {
     ENTER_FUNC("%p, %p", co, options);
@@ -362,7 +369,7 @@ status_t univ8250_console_setup(console_t *co, char *options)
         ret = serial8250_core_setup_port(i, &uart_8250_port);
         if (!uart_8250_port || ret)
         {
-            KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "");
+            KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "\n");
         }
         nr_uarts++;
     }
@@ -380,6 +387,7 @@ status_t univ8250_console_setup(console_t *co, char *options)
 
 console_t univ8250_console = {
     .name = "ttyS0",
+    .con_write = univ8250_console_write,
     // .write_atomic	= univ8250_console_write_atomic,
     // .write_thread	= univ8250_console_write_thread,
     // .device_lock	= univ8250_console_device_lock,
@@ -388,6 +396,7 @@ console_t univ8250_console = {
     .setup = univ8250_console_setup,
     // .exit		= univ8250_console_exit,
     // .match		= univ8250_console_match,
+    .console_loglevel = CONSOLE_WRITE_LEVEL_ENTER_FUNC | CONSOLE_WRITE_LEVEL_SCHED | CONSOLE_WRITE_LEVEL_DEBUG | CONSOLE_WRITE_LEVEL_NORMAL | CONSOLE_WRITE_LEVEL_EMERGENCY | CONSOLE_WRITE_LEVEL_PANIC,
     .flags = CON_PRINTBUFFER | CON_ANYTIME | CON_NBCON,
     .index = -1,
     .data = &serial8250_reg,
@@ -397,7 +406,7 @@ status_t univ8250_console_init()
 {
     if (nr_uarts == 0)
     {
-        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "");
+        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "\n");
     }
 
     serial8250_platform_isa_init_ports();
@@ -454,7 +463,7 @@ bool uart_core_match_port(const uart_port_t *port1, const uart_port_t *port2)
     return false;
 }
 
-static uart_8250_port_t *serial8250_find_match_or_unused(const uart_port_t *port)
+INTERNAL uart_8250_port_t *serial8250_find_match_or_unused(const uart_port_t *port)
 {
     int i;
 
@@ -498,7 +507,7 @@ status_t serial8250_core_register_8250_port(const uart_8250_port_t *up)
 
     if (up->port.uartclk == 0)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     mutex_lock(&serial_mutex);
@@ -517,7 +526,7 @@ status_t serial8250_core_register_8250_port(const uart_8250_port_t *up)
         if (!uart)
         {
             mutex_unlock(&serial_mutex);
-            KERRNO_RETURN(KERRNO_DEVICE_FULL, "");
+            KERRNO_RETURN(KERRNO_DEVICE_FULL, "\n");
         }
         nr_uarts++;
     }
@@ -525,7 +534,7 @@ status_t serial8250_core_register_8250_port(const uart_8250_port_t *up)
     if (uart->port.type == PORT_8250_CIR)
     {
         mutex_unlock(&serial_mutex);
-        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "");
+        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "\n");
     }
 
     cons_flow = uart_port_cons_flow_enabled(&uart->port);
@@ -701,7 +710,7 @@ status_t serial8250_core_register_8250_port(const uart_8250_port_t *up)
     }
     else
     {
-        pr_info("skipping CIR port at 0x%lx / 0x%llx, IRQ %d",
+        pr_info("skipping CIR port at 0x%lx / 0x%llx, IRQ %d\n",
                 uart->port.iobase,
                 (unsigned long long)uart->port.mapbase,
                 uart->port.irq);

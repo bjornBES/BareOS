@@ -45,7 +45,7 @@ status_t mount_create(volume_t *vol, const char *path, uint32_t flags, mountpoin
     ENTER_FUNC("%p, %p, 0x%x, %p", vol, path, flags, out);
     if (vol == NULL || path == NULL || out == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments\n");
     }
 
     const char *mount_path;
@@ -54,20 +54,20 @@ status_t mount_create(volume_t *vol, const char *path, uint32_t flags, mountpoin
     // check not already mounted at this path
     if (mount_find_for_volume(path, vol, NULL) == KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_NAME_IN_USE, "path '%s' already has a mountpoint", path);
+        KERRNO_RETURN(KERRNO_NAME_IN_USE, "path '%s' already has a mountpoint\n", path);
     }
 
-    trace_debug(MODULE, "vol->fs = %p", vol->fs);
+    trace_debug(MODULE, "vol->fs = %p\n", vol->fs);
 
     if (vol->fs->mount == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "%s has not set mount function", vol->fs->name);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "%s has not set mount function\n", vol->fs->name);
     }
 
     mountpoint_t *mnt = kzmalloc(sizeof(mountpoint_t));
     if (mnt == NULL)
     {
-        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "Out of memory");
+        KERRNO_RETURN(KERRNO_OUT_OF_MEMORY, "Out of memory\n");
     }
 
     strncpy(mnt->path, mount_path, sizeof(mnt->path) - 1);
@@ -86,7 +86,7 @@ status_t mount_create(volume_t *vol, const char *path, uint32_t flags, mountpoin
 
     inode_t *root_ino;
     dentry_t *root_dentry;
-    trace_debug(MODULE, "vol->flags = 0x%x, vol->device = %p", vol->flags, vol->device);
+    trace_debug(MODULE, "vol->flags = 0x%x, vol->device = %p\n", vol->flags, vol->device);
     if (vol->device != NULL)
     {
         // allocate root inode — driver fills it in via alloc_inode
@@ -101,7 +101,7 @@ status_t mount_create(volume_t *vol, const char *path, uint32_t flags, mountpoin
 
         if (vol->fs->lookup == NULL)
         {
-            KERRNO_RETURN(KERRNO_BAD_VALUE, "%s has not set lookup function", vol->fs->name);
+            KERRNO_RETURN(KERRNO_BAD_VALUE, "%s has not set lookup function\n", vol->fs->name);
         }
 
         // ask driver to fill root inode (ino=0 or ino=2 for ext2 etc.)
@@ -161,7 +161,7 @@ status_t mount_create(volume_t *vol, const char *path, uint32_t flags, mountpoin
         }
     }
 
-    trace_info(MODULE, "mounted '%s' at '%s'", vol->volume_id, path);
+    trace_info(MODULE, "mounted '%s' at '%s'\n", vol->volume_id, path);
     *out = mnt;
     return KERRNO_SUCCESS;
 }
@@ -171,7 +171,7 @@ status_t mount_destroy(mountpoint_t *mnt)
 {
     if (mnt == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments\n");
     }
 
     // call driver umount — frees vol->sb
@@ -203,26 +203,26 @@ INTERNAL status_t mount_int_find(const char *mount_path, volume_t *volume, mount
     ENTER_FUNC("%s, %p, %p", mount_path, volume, out);
     if (mount_path == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments\n");
     }
 
     mountpoint_t *best = NULL;
     size_t best_length = 0;
     size_t path_length = strlen(mount_path);
 
-    trace_debug(MODULE, "volume->mountpoints = %p", volume->mountpoints);
+    trace_debug(MODULE, "volume->mountpoints = %p\n", volume->mountpoints);
     list_node_t *node = volume->mountpoints.tail;
     if (!node)
     {
-        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND);
+        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "\n");
     }
     while (node)
     {
         mountpoint_t *mnt = container_of(node, mountpoint_t, LIST_ENTRY_NAME);
-        trace_debug(MODULE, "mnt = %p, mount_path = %s", mnt, mount_path);
+        trace_debug(MODULE, "mnt = %p, mount_path = %s\n", mnt, mount_path);
         size_t length = strlen(mnt->path); // max(path_length, strlen(mnt->path));
 
-        trace_debug(MODULE, "mnt->path = \"%s\", mount_path = \"%s\" length = %u", mnt->path, mount_path, length);
+        trace_debug(MODULE, "mnt->path = \"%s\", mount_path = \"%s\" length = %u\n", mnt->path, mount_path, length);
 
         if (strncmp(mnt->path, mount_path, length) == 0 && length > best_length)
         {
@@ -248,7 +248,7 @@ status_t mount_find(const char *path, mountpoint_t **out)
 {
     if (path == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments\n");
     }
 
     char volume_path[CONFIG_MAX_VOLUME_LENGTH];
@@ -271,7 +271,7 @@ status_t mount_find_for_volume(const char *path, volume_t *vol, mountpoint_t **o
     ENTER_FUNC("%s, %p, %p", path, vol, out);
     if (path == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments\n");
     }
 
     return mount_int_find(path, vol, out);
@@ -282,7 +282,7 @@ status_t mount_get_root(mountpoint_t *mnt, dentry_t **out)
 {
     if (mnt == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments\n");
     }
     *out = mnt->root_dentry;
     return KERRNO_SUCCESS;
@@ -293,7 +293,7 @@ status_t mount_cross(dentry_t *dentry, mountpoint_t **out)
 {
     if (dentry == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "bad arguments\n");
     }
     if (!FLAG_IS_SET(dentry->flags, DENTRY_FLAG_MOUNTED))
     {

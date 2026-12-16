@@ -209,11 +209,11 @@ status_t ahci_program_command_slot(ahci_port_priv_t *aport, uint32_t slot, ahci_
     }
 
     paddr_t dba_phys = aport->cmds[slot].dma->phys;
-    trace_debug(MODULE, "dba_phys @ %p", dba_phys);
+    trace_debug(MODULE, "dba_phys @ %p\n", dba_phys);
 #else
     paddr_t dba_phys;
     mmu_arch_virt_to_phys(&kernel_page, req->buffer, &dba_phys);
-    trace_debug(MODULE, "dba_phys @ %p", dba_phys);
+    trace_debug(MODULE, "dba_phys @ %p\n", dba_phys);
     // paging_print_tree(&kernel_page);
 #endif
     size_t count = req->sector_count;
@@ -258,7 +258,7 @@ status_t ahci_program_command_slot(ahci_port_priv_t *aport, uint32_t slot, ahci_
     cmd_fis->countl = (req->sector_count & 0xFF);
     cmd_fis->counth = (req->sector_count >> 8);
 
-    // ENTER_FUNC(MODULE, "%p, %u", aport, slot);
+    ENTER_FUNC(MODULE, "%p, %u", aport, slot);
     // PxCI (Command Issue) register — set the bit for this slot
 
     aport->outstanding_mask |= BIT(slot);
@@ -268,11 +268,16 @@ status_t ahci_program_command_slot(ahci_port_priv_t *aport, uint32_t slot, ahci_
 
 #if CONFIG_SEMAPHORE == 1
     sem_wait(&aport->cmds[slot].done); // blocks here until the ISR posts it
+#else
+    for (size_t i = 0; i < 10000; i++)
+    {
+    }
 #endif
 
 #if CONFIG_DMA == 1
     if (req->is_write == false)
     {
+        // hexdump((void *)aport->cmds[slot].dma->virt, 64, 16);
         dma_copy_to(aport->cmds[slot].dma, (void *)req->buffer, req->buffer_size, NULL);
     }
 #endif
@@ -310,7 +315,7 @@ status_t ahci_submit(ahci_port_priv_t *aport, ahci_cmd_request_t *req)
     }
     aport->slot_bitmap |= BIT(slot);
 
-    trace_debug(MODULE, "got slot %u", slot);
+    trace_debug(MODULE, "got slot %u\n", slot);
 #if CONFIG_MUTEX == 1
     mutex_unlock(&aport->slot_lock);
 #endif
@@ -371,15 +376,15 @@ status_t ahci_init_abar(pci_device_t *pci_dev, ahci_host_priv_t *host)
     uint32_t pi = host->abar->pi;
     host->abar->ghc.IE = 1;
 
-    trace_debug(MODULE, "host_priv->nports = %u", host->nports);
+    // trace_debug(MODULE, "host_priv->nports = %u", host->nports);
 
     for (size_t i = 0; i < host->nports; i++)
     {
-        trace_debug(MODULE, "pi & 1 = %u", pi & 1);
+        // trace_debug(MODULE, "pi & 1 = %u", pi & 1);
         if (pi & 1)
         {
             int dt = ahci_check_type(&host->abar->ports[i]);
-            trace_debug(MODULE, "dt = %u", dt);
+            // trace_debug(MODULE, "dt = %u", dt);
             if (dt == AHCI_DEV_SATA)
             {
                 host->aports[host->ahci_devices_count].port_type = dt;
@@ -391,8 +396,8 @@ status_t ahci_init_abar(pci_device_t *pci_dev, ahci_host_priv_t *host)
                 host->ahci_devices_count++;
 
                 device_add(&blk_dev->dev);
-                trace_debug(MODULE, "dev->name == %s", blk_dev->dev.name);
-                trace_debug(MODULE, "blk_dev->ops.read_sectors == %p", blk_dev->ops.read_sectors);
+                // trace_debug(MODULE, "dev->name == %s", blk_dev->dev.name);
+                // trace_debug(MODULE, "blk_dev->ops.read_sectors == %p", blk_dev->ops.read_sectors);
             }
         }
     }
@@ -405,7 +410,7 @@ status_t ahci_init_irq(pci_device_t *pci_dev, ahci_host_priv_t *host_priv)
     status_t ret = 0;
     if (pci_dev->no_msi == 1)
     {
-        trace_crit(MODULE, "intx path");
+        trace_crit(MODULE, "intx path\n");
         FUNC_NOT_IMPLEMENTED();
         // INTX path
     }
@@ -443,7 +448,7 @@ void ahci_isr_port_handler(ahci_port_priv_t *aport)
 {
     ENTER_FUNC("%p", aport);
     uint32_t completed = ahci_read_completed_mask(aport); // which slots finished, from port regs
-    trace_debug(MODULE, "completed = 0x%x", completed);
+    trace_debug(MODULE, "completed = 0x%x\n", completed);
     for (int slot = 0; slot < 32; slot++)
     {
         if ((completed & (BIT(slot))) == 0)
@@ -451,7 +456,7 @@ void ahci_isr_port_handler(ahci_port_priv_t *aport)
             continue;
         }
 
-        trace_debug(MODULE, "slot = %u", slot);
+        trace_debug(MODULE, "slot = %u\n", slot);
 
         aport->cmds[slot].status = ahci_read_slot_status(aport, slot);
 #if CONFIG_SEMAPHORE == 1
@@ -471,20 +476,20 @@ status_t ahci_handler(pci_device_t *pci_dev)
     for (size_t i = 0; i < host_priv->ahci_devices_count; i++)
     {
         ahci_port_priv_t *aport = &host_priv->aports[i];
-        trace_debug(MODULE, "aport @ %p", aport);
+        trace_debug(MODULE, "aport @ %p\n", aport);
         if (BIT_GET(is, aport->ahci_index) == 0)
         {
             continue;
         }
         if (aport->port == NULL)
         {
-            trace_err(MODULE, "port %u isn't ready", aport->ahci_index);
+            trace_err(MODULE, "port %u isn't ready\n", aport->ahci_index);
             continue;
         }
         uint32_t port_is = aport->port->is.is;
         if ((port_is & PORT_IRQ_ERROR) != 0)
         {
-            trace_err(MODULE, "port %u @ %p has errors", i, aport);
+            trace_err(MODULE, "port %u @ %p has errors\n", i, aport);
             continue;
             // ahci_handle_port_error(port);
         }
@@ -531,8 +536,8 @@ status_t ahci_init_one(pci_device_t *pci_dev, pci_device_id_t *id)
 
     if (!ahci_bar.is_mmio)
     {
-        trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p", ahci_bar.base, ahci_bar.is_64bit BOOL_TO_STRING, ahci_bar.is_mmio BOOL_TO_STRING, ahci_bar.prefetchable BOOL_TO_STRING, ahci_bar.size);
-        KERRNO_RETURN(KERRNO_DONT_DO_THAT, "bar%u is I/O", bar_index);
+        trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p\n", ahci_bar.base, ahci_bar.is_64bit BOOL_TO_STRING, ahci_bar.is_mmio BOOL_TO_STRING, ahci_bar.prefetchable BOOL_TO_STRING, ahci_bar.size);
+        KERRNO_RETURN(KERRNO_DONT_DO_THAT, "bar%u is I/O\n", bar_index);
     }
 
     ret = pci_map_bar(pci_dev, bar_index, (void *)&host_priv->abar);
@@ -540,16 +545,12 @@ status_t ahci_init_one(pci_device_t *pci_dev, pci_device_id_t *id)
     {
         return KERRNO_UNSUCCESS;
     }
-    trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p", host_priv->abar, ahci_bar.is_64bit BOOL_TO_STRING, ahci_bar.is_mmio BOOL_TO_STRING, ahci_bar.prefetchable BOOL_TO_STRING, ahci_bar.size);
+    trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p\n", host_priv->abar, ahci_bar.is_64bit BOOL_TO_STRING, ahci_bar.is_mmio BOOL_TO_STRING, ahci_bar.prefetchable BOOL_TO_STRING, ahci_bar.size);
 
     resource_request(&mem_space.root, &pci_dev->driver_exclusive_resource, ahci_bar.base, ahci_bar.base + ahci_bar.size, "ahci bar", pci_dev->resource[bar_index].type, pci_dev->resource[bar_index].flags);
 
     uint32_t pi = host_priv->abar->pi;
-    trace_debug(MODULE, "pi = 0x%04x", pi);
-    trace_debug(MODULE, "host_priv->abar->cap.NP = %x", host_priv->abar->cap.NP);
-    // 0b00111111
     host_priv->nports = host_priv->abar->cap.NP + 1;
-    trace_debug(MODULE, "host_priv->nports = %x", host_priv->nports);
 
     device_set_name(&pci_dev->dev, "AHCI");
 
@@ -1863,7 +1864,7 @@ static pci_device_id_t ahci_pci_tbl[] = {
     {} /* terminate list */
 };
 
-static pci_driver_t ahci_pci_driver = {
+pci_driver_t ahci_pci_driver = {
     .name = DRV_NAME,
     .id_table = ahci_pci_tbl,
     .probe = ahci_init_one,

@@ -87,7 +87,7 @@ status_t parse_unicode_table_psf1(font_t *out, const uint8_t *tab, size_t len)
     font_unicode_map_t *m = kzmalloc(sizeof(font_unicode_map_t));
     if (!m)
     {
-        KERRNO_RETURN(ENOMEM, "");
+        KERRNO_RETURN(ENOMEM, "\n");
     }
     m->cap = out->glyph_count;
     m->count = 0;
@@ -151,7 +151,7 @@ status_t parse_psf1(font_t *out, const uint8_t *data, size_t size)
     size_t glyph_bytes = (size_t)out->glyph_count * out->glyph_size;
     if (size < 4 + glyph_bytes)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     uint8_t *end = (uint8_t *)data + size;
@@ -211,7 +211,7 @@ status_t font_psf_load(font_t *out, const void *data, size_t size)
     return ret;
 }
 
-const font_t *psf_font_builtin()
+font_t *psf_font_builtin()
 {
     font_t *out = NULL;
     font_alloc(&out);

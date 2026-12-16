@@ -179,7 +179,7 @@ status_t sata_init_port(pci_device_t *pci_dev, ahci_host_priv_t *host, ahci_port
 
     aport->drive = host->ahci_devices_count;
 
-    trace_debug(MODULE, "getting name");
+    trace_debug(MODULE, "getting name\n");
     char *name = (char *)kzmalloc(41);
     for (int i = 0; i < 40; i += 2)
     {
@@ -222,7 +222,7 @@ status_t sata_init_port(pci_device_t *pci_dev, ahci_host_priv_t *host, ahci_port
     blk_dev->sectors_count = total_sectors;
 
     // printf("Detected SATA drive: %s (%u MiB)", modelName, info.total_sectors / 2048);
-    trace_info(MODULE, "Detected SATA drive: %s (%u MiB)", name, total_sectors / 2048);
+    trace_info(MODULE, "Detected SATA drive: %s (%u MiB)\n", name, total_sectors / 2048);
 
     return KERRNO_SUCCESS;
 }

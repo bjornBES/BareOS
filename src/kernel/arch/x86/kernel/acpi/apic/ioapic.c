@@ -47,7 +47,7 @@ status_t ioapic_print_entry(uint8_t ioapic_id, gsi_t gsi)
 {
     ioapic_entry_t *entry = &ioapic_table[ioapic_id];
     iso_entry_t *iso_entry = &entry->redir_entries[gsi - entry->gsi_base];
-    trace_info(MODULE, "entry @ %p index %u = {vector: 0x%x, gsi: %u, irq: %u, pin: %u, flags: 0x%x, lapic: %u, locked: %s, dont use: %s, trigger: %u, polarity: %u}",
+    trace_info(MODULE, "entry @ %p index %u = {vector: 0x%x, gsi: %u, irq: %u, pin: %u, flags: 0x%x, lapic: %u, locked: %s, dont use: %s, trigger: %u, polarity: %u}\n",
                iso_entry, gsi - entry->gsi_base,
                iso_entry->vector, iso_entry->gsi, iso_entry->irq, iso_entry->pin, iso_entry->flags, iso_entry->lapic_target, iso_entry->locked BOOL_TO_STRING, iso_entry->dont_use BOOL_TO_STRING, iso_entry->trigger, iso_entry->polarity);
     return KERRNO_SUCCESS;
@@ -76,7 +76,7 @@ status_t ioapic_register(uint8_t ioapic_id, paddr_t ioapic_address, uint32_t gsi
     // apic_controller_caps.gsi_end = max(apic_controller_caps.gsi_end, ioapic_table[ioapic_count].gsi_end);
     apic_controller_caps.pin_count = ioapic_table[ioapic_id].ioapic_max_redir + 1;
 
-    trace_debug(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}", ioapic_count, ioapic_table[ioapic_count].io_apic_base, ioapic_table[ioapic_count].gsi_base, ioapic_table[ioapic_count].gsi_end, ioapic_table[ioapic_count].ioapic_max_redir);
+    trace_debug(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}\n", ioapic_count, ioapic_table[ioapic_count].io_apic_base, ioapic_table[ioapic_count].gsi_base, ioapic_table[ioapic_count].gsi_end, ioapic_table[ioapic_count].ioapic_max_redir);
     ioapic_table[ioapic_id].redir_entries[2].dont_use = true;
     ioapic_entry_t *entry = &ioapic_table[ioapic_count];
     for (uint32_t i = gsi_base; i < entry->ioapic_max_redir + 1; i++)
@@ -107,7 +107,7 @@ uint8_t ioapic_get_id(gsi_t target_gsi)
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
         ioapic_entry_t *entry = &ioapic_table[i];
-        trace_debug(MODULE, "IOAPIC %u: %u within %u-%u}", i, target_gsi, entry->gsi_base, entry->gsi_end);
+        trace_debug(MODULE, "IOAPIC %u: %u within %u-%u}\n", i, target_gsi, entry->gsi_base, entry->gsi_end);
         if (target_gsi < entry->gsi_base)
         {
             continue;

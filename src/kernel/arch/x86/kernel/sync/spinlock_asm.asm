@@ -17,27 +17,24 @@
 ;
 global spinlock_arch_acquire
 spinlock_arch_acquire:
-    push rax
-    push rbx
     pushfq
+    pop rax
     cli
     mov eax, 1
     ; mov ebx, 1
 .retry:
     ; Compare EAX with [rdi]. If equal, ZF is set and ebx is loaded into [rdi]. Else, clear ZF and load [rdi] into EAX.
-    xchg eax, dword [rdi]
-    test eax, eax
+    mov edx, 1
+    xchg dword [rdi], edx
+    test edx, edx
     jz .done
 .spin:
     pause
     cmp dword [rdi], 0
     jnz .spin
-    mov eax, 1
     jmp .retry
 .done:
-    pop [rdi + 4]
-    pop rbx
-    pop rax
+    mov [rdi + 8], rax
     ret
 
 ;
@@ -45,12 +42,9 @@ spinlock_arch_acquire:
 ;
 global spinlock_arch_release
 spinlock_arch_release:
-    push qword [rdi + 4]
+    mov rax, [rdi + 8]
+    mov dword [rdi], 0
     push rax
-    xor rax, rax
-    mov qword [rdi + 4], rax
-    mov dword [rdi], eax
-    pop rax
     popfq
     ret
 

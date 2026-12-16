@@ -33,11 +33,11 @@ status_t cmdline_call_early(char *key, const char *value)
             {
                 if (strcmp(func->key, key) == 0)
                 {
-                    // trace_debug("cmdline-init", "running function %p", *funcs);
+                    // trace_debug("cmdline-init", "running function %p\n", *funcs);
                     status_t ret = (*func->handler)(value);
                     if (ret != KERRNO_SUCCESS)
                     {
-                        KERNEL_PANIC("cmdline-init", "init function at %p returned non zero", func);
+                        KERNEL_PANIC("cmdline-init", "init function at %p returned non zero\n", func);
                     }
                 }
             }
@@ -57,11 +57,11 @@ status_t cmdline_call_later(char *key, const char *value)
             {
                 if (strcmp(funcs->key, key) == 0)
                 {
-                    trace_debug("cmdline-init", "running function %p", *funcs);
+                    trace_debug("cmdline-init", "running function %p\n", *funcs);
                     status_t ret = (*funcs->handler)(value);
                     if (ret != KERRNO_SUCCESS)
                     {
-                        KERNEL_PANIC("cmdline-init", "init function at %p returned non zero", *funcs);
+                        KERNEL_PANIC("cmdline-init", "init function at %p returned non zero\n", *funcs);
                     }
                 }
             }

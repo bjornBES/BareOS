@@ -64,7 +64,7 @@ INTERNAL bool resource_assert_no_overlap(resource_t *parent, resource_t *new)
                 continue;
             }
             ASSERT_RETURN((new->end = cur->start) || (new->start = cur->end), false,
-                          "RESOURCE overlap: [%p-%p) vs [%p-%p)",
+                          "RESOURCE overlap: [%p-%p) vs [%p-%p)\n",
                           new->start, new->end,
                           cur->start, cur->end);
         }
@@ -155,7 +155,7 @@ status_t resource_do_insert(resource_t *parent, resource_t *new)
     // insert before head
     if (cur->start >= new->start)
     {
-        trace_warn(MODULE, "insert before head");
+        trace_warn(MODULE, "insert before head\n");
         new->parent = cur;
         cur->child = new;
     }
@@ -216,8 +216,8 @@ resource_t *resource_find(resource_t *root, resource_size_t addr)
     resource_t *vma = root;
     while (vma)
     {
-        trace_debug(MODULE, "%s [%p-%p]", vma->name, vma->start, vma->end);
-        trace_debug(MODULE, "%p >= %p && %p < %p", vma->start, addr, addr, vma->end);
+        trace_debug(MODULE, "%s [%p-%p]\n", vma->name, vma->start, vma->end);
+        trace_debug(MODULE, "%p >= %p && %p < %p\n", vma->start, addr, addr, vma->end);
         if (addr >= vma->start && addr < vma->end)
         {
             if (vma->child != NULL)
@@ -234,15 +234,15 @@ resource_t *resource_find(resource_t *root, resource_size_t addr)
 void resource_dump(const resource_t *root)
 {
     ENTER_FUNC("%p", root);
-    trace_debug(MODULE, "%s [%p-%p]", root->name, root->start, root->end);
+    trace_debug(MODULE, "%s [%p-%p]\n", root->name, root->start, root->end);
     resource_t *child = root->child;
     while (child)
     {
-        trace_debug(MODULE, "\t%s [%p-%p]", child->name, child->start, child->end);
+        trace_debug(MODULE, "\t%s [%p-%p]\n", child->name, child->start, child->end);
         resource_t *child2 = child->child;
         while (child2)
         {
-            trace_debug(MODULE, "\t\t%s [%p-%p]", child2->name, child2->start, child2->end);
+            trace_debug(MODULE, "\t\t%s [%p-%p]\n", child2->name, child2->start, child2->end);
             child2 = child2->sibling;
         }
         child = child->sibling;

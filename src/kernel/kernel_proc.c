@@ -17,6 +17,8 @@
 #include "asm/cpu_arch.h"
 #include "asm/mmu_arch.h"
 
+#include "irq/irq.h"
+
 #include "sched/sched.h"
 
 #include "memory.h"
@@ -31,7 +33,7 @@ status_t kernel_pid0(process_t *process)
     process_t *process_pid1;
     proc_allocate(process, &process_pid1);
     proc_spawn(process, process_pid1);
-    trace_debug(MODULE, "process_pid1 = %p, pid1 = %u", process_pid1, process_pid1->pid);
+    trace_debug(MODULE, "process_pid1 = %p, pid1 = %u\n", process_pid1, process_pid1->pid);
 
     char *argv[2] = {"/@USER/bin/INIT.ELF", NULL};
     thread_t *t;
@@ -40,12 +42,16 @@ status_t kernel_pid0(process_t *process)
     thread_t *curr = thread_get_current();
     curr->timeslice = curr->timeslice_reset;
 
-    inline_asm("cli");
     // paging_print_tree(process_pid1->vma->page_directory);
     // paging_print_tree(&kernel_page);
-    inline_asm("sti");
-
+    
     proc_add_thread(process_pid1, t);
+    trace_info(MODULE, "running %s at the starting process\n", argv[0]);
+
+    // irq_arch_breakpoint();
+    irq_arch_enable();
+
+    sched_yield();
 
     // proc_run(process_pid1);
 

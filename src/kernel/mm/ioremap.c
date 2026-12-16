@@ -35,8 +35,8 @@ status_t ioremap(paddr_t phys, size_t size, vaddr_t *out_addr)
 
     if (!mmu_arch_is_prints_disable())
     {
-        trace_info(MODULE, "mapping p%p to v%p", phys, virt);
-        trace_info(MODULE, "mapping %u bytes", size);
+        trace_info(MODULE, "mapping p%p to v%p\n", phys, virt);
+        trace_info(MODULE, "mapping %u bytes\n", size);
     }
 
     paddr_t aligned_paddr = PAGE_ALIGN_DOWN(phys);

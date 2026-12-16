@@ -49,5 +49,5 @@ status_t pci_init_irq(pci_device_t *pci_dev, size_t min_vecs, size_t max_vecs, u
         }
     } */
 
-    KERRNO_RETURN(KERRNO_DEVICE_FULL, "");
+    KERRNO_RETURN(KERRNO_DEVICE_FULL, "\n");
 }

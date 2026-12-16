@@ -46,11 +46,7 @@ typedef struct boot_params
         memory_entry_t entries[MAX_MEMORY_ENTRIES];
     } PACKED memory;
 
-    struct
-    {
-        uint32_t count;
-        framebuffer_t entries[MAX_VIDEO_MODES];
-    } PACKED video;
+    boot_framebuffer_t video_entry;
 
     #if CONFIG_ENABLE_SMP == 1
     struct

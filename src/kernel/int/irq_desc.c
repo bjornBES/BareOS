@@ -26,7 +26,7 @@ INTERNAL status_t init_desc(irq_descriptor_t *decs, kernel_irq_t irq)
     decs->kstat_irqs = kzmalloc(sizeof(irq_stat_t));
     if (!decs->kstat_irqs)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED);
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
     decs->id = irq;
     return KERRNO_SUCCESS;
@@ -49,7 +49,7 @@ status_t irq_desc_get_desc(kernel_irq_t irq, irq_descriptor_t **out_desc)
     ENTER_FUNC("0x%x, %p", irq, out_desc);
     if (irq >= ARRAY_SIZE(irq_descriptors))
     {
-        KERRNO_RETURN(KERRNO_BAD_INDEX);
+        KERRNO_RETURN(KERRNO_BAD_INDEX, "\n");
     }
     *out_desc = irq_descriptors[irq];
     return KERRNO_SUCCESS;

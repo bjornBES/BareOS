@@ -21,7 +21,7 @@
 
 #define MODULE "core"
 
-void _dev_print(con_write_level_t write_level, trace_level_t log_level, const device_t *dev, const char *fmt, ...)
+void _dev_print(console_write_level_t write_level, trace_level_t log_level, const device_t *dev, const char *fmt, ...)
 {
     va_list args;
 
@@ -42,15 +42,15 @@ status_t device_create_groups_vargs(const dev_class_t *class, device_info_t *inf
     t_dev = kzmalloc(dev_size);
     if (!t_dev)
     {
-        KERRNO_RETURN(ENOMEM, "");
+        KERRNO_RETURN(ENOMEM, "\n");
     }
 
     dev = t_dev;
     if (dev_offset >= 0)
     {
         device_t *dev_field = ((void *)t_dev + dev_offset);
-        trace_debug(MODULE, "t_dev = %p", t_dev);
-        trace_debug(MODULE, "dev_field = %p", dev_field);
+        trace_debug(MODULE, "t_dev = %p\n", t_dev);
+        trace_debug(MODULE, "dev_field = %p\n", dev_field);
         dev = dev_field;
     }
 

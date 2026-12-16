@@ -100,7 +100,7 @@ INTERNAL status_t serial_base_device_init(uart_port_t *port, device_t *dev, devi
         return device_set_name(dev, "%s:%d.%d", dev_name(port->dev), ctrl_id, port_id);
     }
 
-    KERRNO_RETURN(EINVAL, "");
+    KERRNO_RETURN(EINVAL, "\n");
 }
 
 status_t serial_base_ctrl_release(device_t *dev)
@@ -120,7 +120,7 @@ status_t serial_base_ctrl_add(uart_port_t *port, device_t *parent, serial_ctrl_d
     ctrl_dev = kzmalloc(sizeof(serial_ctrl_device_t));
     if (!ctrl_dev)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     ret = ida_init(&ctrl_dev->port_ida);
@@ -175,7 +175,7 @@ status_t serial_base_port_add(uart_port_t *port, serial_ctrl_device_t *ctrl_dev,
     port_dev = kzmalloc(sizeof(serial_port_device_t));
     if (!port_dev)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
 
     /* Device driver specified port_id vs automatic assignment? */

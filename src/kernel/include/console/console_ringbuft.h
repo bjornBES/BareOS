@@ -32,9 +32,9 @@ typedef struct message_info
     message_caller_id_t caller_id;
 
     trace_level_t log_level;
-    con_write_level_t level;
+    console_write_level_t level;
 
-    uint8_t flags; /* internal record flags */
+    console_info_flags_t flags; /* internal record flags */
 } message_info_t;
 
 typedef struct cons_record

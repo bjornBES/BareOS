@@ -80,6 +80,11 @@ CREATE_VC_MODE_ACCESSORS(decim_mode, VC_MODE_INSERT_MODE);
 
 #undef CREATE_VC_MODE_ACCESSORS
 
+static bool vt_cell_eq(vt_cell_t *cell1, vt_cell_t *cell2)
+{
+    return cell1->cp == cell2->cp && cell1->attr == cell2->attr;
+}
+
 status_t vty_init();
 
 status_t vc_resize(vc_data_t *vc, uint32_t cols, uint32_t rows, bool from_user);

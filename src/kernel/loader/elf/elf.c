@@ -43,11 +43,11 @@ status_t elf_read_program_header(process_t *proc, file_ref_t *file, elf_program_
     vaddr_t dest = (vaddr_t)elf_prog_header->virtual_address;
     priv->program_size += elf_prog_header->memory_size;
     size_t size_in_bytes = PAGE_ALIGN_UP(elf_prog_header->memory_size);
-    trace_debug(MODULE, "proc_size (%u) > proc_size_align (%u)", priv->program_size, priv->program_size_align);
-    trace_debug(MODULE, "proc_size (%u) > proc_size_align + size_in_bytes (%u)", priv->program_size, priv->program_size_align + size_in_bytes);
+    // trace_debug(MODULE, "proc_size (%u) > proc_size_align (%u)", priv->program_size, priv->program_size_align);
+    // trace_debug(MODULE, "proc_size (%u) > proc_size_align + size_in_bytes (%u)", priv->program_size, priv->program_size_align + size_in_bytes);
 
     priv->program_size_align += size_in_bytes;
-    trace_info(MODULE, "loading proc->vma = %p", proc->vma);
+    trace_info(MODULE, "loading proc->vma = %p\n", proc->vma);
     // vaddr_t offset = GET_PAGE_OFFSET(dest);
 
     mmu_flags_t flags;
@@ -80,18 +80,18 @@ status_t elf_read_program_header(process_t *proc, file_ref_t *file, elf_program_
     file->refcount++;
 
     // trace_info(MODULE, "PADDR 0x%p", phys->start);
-    trace_info(MODULE, "dest %p", dest);
-    trace_info(MODULE, "size 0x%x/0x%x", priv->program_size, priv->program_size_align);
+    trace_info(MODULE, "dest %p\n", dest);
+    trace_info(MODULE, "size 0x%x/0x%x\n", priv->program_size, priv->program_size_align);
 
     memset((void *)dest, 0, elf_prog_header->memory_size);
     // only bss dose not have this
     if (elf_prog_header->file_size != 0)
     {
         size_t bytes_read = elf_read_file(file->fd, (void *)dest, elf_prog_header->file_size, 1, elf_prog_header->offset);
-        trace_info(MODULE, "expected %u did %d", elf_prog_header->file_size, bytes_read);
+        trace_info(MODULE, "expected %u did %d\n", elf_prog_header->file_size, bytes_read);
         if (bytes_read != (size_t)elf_prog_header->file_size)
         {
-            trace_err(MODULE, "didn't read enough bytes expected %u did %d", elf_prog_header->file_size, bytes_read);
+            trace_err(MODULE, "didn't read enough bytes expected %u did %d\n", elf_prog_header->file_size, bytes_read);
             return KERRNO_UNSUCCESS;
         }
     }
@@ -119,16 +119,16 @@ status_t elf_read_program(vfs_node_t *file, process_t *proc, elf_header_t *heade
     if (bytes_read < prog_header_count * prog_header_entry_size)
     {
         // something is wrong
-        trace_err(MODULE, "Didn't read program header from file");
+        trace_err(MODULE, "Didn't read program header from file\n");
         return KERRNO_UNSUCCESS;
     }
 
-    trace_debug(MODULE, "program header table postion = %u", prog_header_header_table_offset);
-    trace_debug(MODULE, "program header table entry size = %u", prog_header_entry_size);
+    // trace_debug(MODULE, "program header table postion = %u\n", prog_header_header_table_offset);
+    // trace_debug(MODULE, "program header table entry size = %u\n", prog_header_entry_size);
 
     for (size_t i = 0; i < prog_header_count; i++)
     {
-        trace_debug(MODULE, "program header index = %u", i);
+        // trace_debug(MODULE, "program header index = %u\n", i);
         elf_program_header_t elf_prog_header;
         if (header->bitness == ELF_CLASS_64)
         {
@@ -156,14 +156,14 @@ status_t elf_read_program(vfs_node_t *file, process_t *proc, elf_header_t *heade
             elf_prog_header.align = (uint64_t)entry32->align;
         }
 
-        trace_info(MODULE, "ELF: load seg %u", i);
-        trace_info(MODULE, "\ttype 0x%x flags 0x%x", elf_prog_header.type, elf_prog_header.flags);
-        trace_info(MODULE, "\toffset 0x%x", elf_prog_header.offset);
-        trace_info(MODULE, "\tvaddr %p", elf_prog_header.virtual_address);
-        trace_info(MODULE, "\tfile size %u mem size %u", elf_prog_header.file_size, elf_prog_header.memory_size);
-        trace_info(MODULE, "\tfile size 0x%x mem size 0x%x", elf_prog_header.file_size, elf_prog_header.memory_size);
-        trace_info(MODULE, "\talign 0x%x", elf_prog_header.align);
-        trace_info(MODULE, "\tphdr @ %p", &elf_prog_header);
+        trace_info(MODULE, "ELF: load seg %u\n", i);
+        trace_info(MODULE, "\ttype 0x%x flags 0x%x\n", elf_prog_header.type, elf_prog_header.flags);
+        trace_info(MODULE, "\toffset 0x%x\n", elf_prog_header.offset);
+        trace_info(MODULE, "\tvaddr %p\n", elf_prog_header.virtual_address);
+        trace_info(MODULE, "\tfile size %u mem size %u\n", elf_prog_header.file_size, elf_prog_header.memory_size);
+        trace_info(MODULE, "\tfile size 0x%x mem size 0x%x\n", elf_prog_header.file_size, elf_prog_header.memory_size);
+        trace_info(MODULE, "\talign 0x%x\n", elf_prog_header.align);
+        trace_info(MODULE, "\tphdr @ %p\n", &elf_prog_header);
 
         // if (elf_prog_header.type == PT_DYNAMIC)
         // {
@@ -193,7 +193,7 @@ status_t elf_read_program(vfs_node_t *file, process_t *proc, elf_header_t *heade
         elf_read_program_header(proc, file_ref, &elf_prog_header, priv);
     }
 
-    trace_info(MODULE, "entry = 0x%x", proc->loader_data.entry);
+    trace_info(MODULE, "entry = 0x%x\n", proc->loader_data.entry);
     return KERRNO_SUCCESS;
 }
 
@@ -216,7 +216,7 @@ int elf_read(vfs_node_t *file, process_t *proc, loader_t *loader, elf_header_t *
     // trace_info(MODULE, "reading sections");
     // elf_read_notes(file, proc, header, priv);
 
-    trace_info(MODULE, "loading program");
+    trace_info(MODULE, "loading program\n");
     ret = elf_read_program(file, proc, header, priv, loader);
     if (ret)
     {
@@ -253,7 +253,7 @@ status_t elf_probe(uint8_t *buffer, loader_t *loader)
 {
     elf32_header_t *header = (elf32_header_t *)buffer;
 
-    trace_debug(MODULE, "probe with %02x%c%c%c", header->magic[0], header->magic[1], header->magic[2], header->magic[3]);
+    trace_debug(MODULE, "probe with %02x%c%c%c\n", header->magic[0], header->magic[1], header->magic[2], header->magic[3]);
 
     if ((uint64_t)header->magic == ELF_MAGIC)
     {

@@ -59,7 +59,9 @@ int irq_handler(intr_frame_t *regs)
     irq_print_descriptor(desc);
     // irq_debug();
     irq_action_t *action;
+    // trace_debug(MODULE, "action->handler = %p, desc->id = 0x%x", action->handler, desc->id);
     irq_arch_get_action(entry, desc->id, &action);
+    // trace_debug(MODULE, "action->handler = %p", action->handler);
     kernel_irq_t irq = desc->id;
 
     if (irq_controller_is_masked(current, action->gsi))
@@ -68,15 +70,15 @@ int irq_handler(intr_frame_t *regs)
         return KERRNO_SUCCESS;
     }
 
-    trace_debug(MODULE, "action->handler = %p", action->handler);
+    // trace_debug(MODULE, "action->handler = %p", action->handler);
     status_t ret = action->handler(regs, action->ctx);
-    trace_debug(MODULE, "action->handler = %p", action->handler);
+    // trace_debug(MODULE, "action->handler = %p", action->handler);
     if (ret != KERRNO_IRQ_HANDLED || ret == KERRNO_IRQ_UNHANDLED)
     {
-        trace_err(MODULE, "Unhandled IRQ %d base was %u", irq, regs->interrupt);
+        trace_err(MODULE, "Unhandled IRQ %d base was %u\n", irq, regs->interrupt);
         return KERRNO_SUCCESS;
     }
-    trace_debug(MODULE, "action->handler = %p", action->handler);
+    // trace_debug(MODULE, "action->handler = %p", action->handler);
 
     // irq_controller_send_eoi(current, action->irq_pin, action->vector);
     return KERRNO_SUCCESS;
@@ -88,12 +90,12 @@ status_t irq_register_controller(const irq_controller_t *controller)
 
     if (!controller->probe)
     {
-        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s doesn't have probe", controller->name);
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s doesn't have probe\n", controller->name);
     }
 
     if (!controller->initialize)
     {
-        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s doesn't have initialize", controller->name);
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s doesn't have initialize\n", controller->name);
     }
 
     if (!current)
@@ -104,7 +106,7 @@ status_t irq_register_controller(const irq_controller_t *controller)
 
     if (!controller->route || !controller->unroute || !controller->mask || !controller->unmask || !controller->is_masked || !controller->eoi)
     {
-        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s doesn't have right functions", controller->name);
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "%s doesn't have right functions\n", controller->name);
     }
 
     irq_controller_caps_t *current_caps = current->caps;
@@ -136,14 +138,14 @@ status_t irq_initialize()
     {
         current = NULL;
         UNLOCK();
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "%s failed probe", controller->name);
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "%s failed probe\n", controller->name);
     }
 
     if (controller->initialize() != KERRNO_SUCCESS)
     {
         current = NULL;
         UNLOCK();
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "%s failed initialize", controller->name);
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "%s failed initialize\n", controller->name);
     }
 
     irq_controller_enable(controller);
@@ -182,7 +184,7 @@ status_t irq_pick_free_cpu(cpu_entry_t **out_cpu_entry)
 
     if (!*out_cpu_entry)
     {
-        KERRNO_RETURN(KERRNO_DEVICE_FULL);
+        KERRNO_RETURN(KERRNO_DEVICE_FULL, "\n");
     }
     return KERRNO_SUCCESS;
 }
@@ -200,7 +202,7 @@ status_t irq_get_free_cpu_vector(cpu_entry_t *entry, kernel_irq_t start_offset, 
             return KERRNO_SUCCESS;
         }
     }
-    KERRNO_RETURN(KERRNO_DEVICE_FULL);
+    KERRNO_RETURN(KERRNO_DEVICE_FULL, "\n");
 }
 
 INTERNAL status_t irq_allocate_vector(cpu_entry_t *entry, irq_action_t *action, interrupt_vector_t *out_vector)
@@ -241,8 +243,8 @@ status_t irq_release_reserved(kernel_irq_t irq, size_t count)
 
 void irq_print_descriptor(irq_descriptor_t *descriptor)
 {
-    trace_debug(MODULE, "desc @ %p = {}", descriptor);
-    trace_debug(MODULE, "desc @ %p = {id: %u, flags 0x%x, is_reserved: %s}", descriptor, descriptor->id, descriptor->flags, descriptor->is_reserved BOOL_TO_STRING);
+    trace_debug(MODULE, "desc @ %p = {}\n", descriptor);
+    trace_debug(MODULE, "desc @ %p = {id: %u, flags 0x%x, is_reserved: %s}\n", descriptor, descriptor->id, descriptor->flags, descriptor->is_reserved BOOL_TO_STRING);
 }
 
 status_t irq_pick_core(irq_pick_reg_t *r, kernel_irq_t *out)
@@ -311,7 +313,7 @@ status_t irq_pick_core(irq_pick_reg_t *r, kernel_irq_t *out)
             first = i;
         }
         count--;
-        trace_debug(MODULE, "count = %u", count);
+        trace_debug(MODULE, "count = %u\n", count);
 
         if (count == 0)
         {
@@ -339,7 +341,7 @@ status_t irq_request_msi(irq_range_t range, size_t count, irq_handler_func_t han
     if (ret)
     {
         UNLOCK();
-        KERRNO_RETURN(KERRNO_IRQ_DECS_ALLOC_FAILED);
+        KERRNO_RETURN(KERRNO_IRQ_DECS_ALLOC_FAILED, "\n");
     }
 
     irq_descriptor_t *desc;
@@ -415,7 +417,7 @@ status_t irq_request(gsi_t gsi, irq_source_t source, irq_handler_func_t handler,
 
     if ((FLAG_IS_SET(irq_flags, INT_FLAG_DEV_SHARE) && !ctx) || (FLAG_IS_SET(irq_flags, INT_FLAG_DEV_SHARE) && FLAG_IS_SET(irq_flags, INT_FLAG_NO_AUTO_ENABLE)))
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     LOCK();
@@ -492,6 +494,7 @@ status_t irq_request(gsi_t gsi, irq_source_t source, irq_handler_func_t handler,
         goto irq_unbind;
     }
 
+    desc->id = irq;
     desc->vector = action->vector;
     desc->controller = current;
     desc->flags = irq_flags;
@@ -565,7 +568,7 @@ status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler
     if (FLAG_IS_SET(descriptor->flags, HANDLER_IN_USE))
     {
         irq_print_descriptor(descriptor);
-        KERRNO_RETURN(KERRNO_ENTRY_IN_USE, "TODO");
+        KERRNO_RETURN(KERRNO_ENTRY_IN_USE, "TODO\n");
     }
     descriptor->id = irq;
 
@@ -581,7 +584,7 @@ status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler
         ret = current->bind(current, gsi, irq);
         if (ret != KERRNO_SUCCESS)
         {
-            KERRNO_RETURN(KERRNO_DONT_DO_THAT, "TODO");
+            KERRNO_RETURN(KERRNO_DONT_DO_THAT, "TODO\n");
         }
     }
 
@@ -592,7 +595,7 @@ status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler
     // ret = irq_arch_register(current, descriptor);
     if (ret != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_DEVICE_FULL);
+        KERRNO_RETURN(KERRNO_DEVICE_FULL, "\n");
     }
 
     // trace_debug(MODULE, "current @ %p, current->debug @ %p", current, current->debug);
@@ -605,7 +608,7 @@ status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler
 
     if (ret != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_PERMISSION_DENIED, "ivt entry already in use");
+        KERRNO_RETURN(KERRNO_PERMISSION_DENIED, "ivt entry already in use\n");
     }
 
     return KERRNO_SUCCESS;

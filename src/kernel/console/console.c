@@ -118,14 +118,14 @@ static uint32_t log_buf_len = __LOG_BUF_LEN;
 _DEFINE_PRINTKRB(printk_rb_static, CONFIG_LOG_BUF_SHIFT - PRB_AVGBITS, PRB_AVGBITS, __log_buf);
 cons_ringbuf_t *prb = &printk_rb_static;
 
-con_write_level_t console_loglevel = CON_WRITE_LEVEL_DEBUG;
+console_write_level_t console_loglevel = CONSOLE_WRITE_LEVEL_DEBUG;
 
 console_buffers_t shared_console_bufs;
 
 #define MAX_LOG_TAKE_PART 4
 static const char trunc_msg[] = "<truncated>";
 
-static void truncate_msg(size_t *text_len, size_t *trunc_msg_len)
+INTERNAL void truncate_msg(size_t *text_len, size_t *trunc_msg_len)
 {
     uint32_t max_text_len = log_buf_len / MAX_LOG_TAKE_PART;
 
@@ -146,7 +146,7 @@ static void truncate_msg(size_t *text_len, size_t *trunc_msg_len)
 }
 
 #if CONFIG_PRINT_TIME == 1
-static size_t print_time(timespec_t *ts, char *buf)
+INTERNAL size_t print_time(timespec_t *ts, char *buf)
 {
     uint64_t ns = ts->tv_nsec;
     if (ns == 0)
@@ -173,7 +173,7 @@ static size_t print_time(timespec_t *ts, char *buf)
 #endif
 
 #ifdef CONFIG_PRINT_CALLER_ID
-static size_t print_caller(message_caller_id_t *id, char *buf)
+INTERNAL size_t print_caller(message_caller_id_t *id, char *buf)
 {
     if (id->cpu_id != INVALID_CPU)
     {
@@ -194,7 +194,7 @@ static size_t print_caller(message_caller_id_t *id, char *buf)
 #define print_caller(id, buf) 0
 #endif
 
-static void append_char(char **pp, char *e, char c)
+INTERNAL void append_char(char **pp, char *e, char c)
 {
     if (*pp < e)
     {
@@ -202,7 +202,7 @@ static void append_char(char **pp, char *e, char c)
     }
 }
 
-static ssize_t msg_add_ext_text(char *buf, size_t size, const char *text, size_t text_len, unsigned char endc)
+INTERNAL ssize_t msg_add_ext_text(char *buf, size_t size, const char *text, size_t text_len, unsigned char endc)
 {
     char *p = buf;
     char *e = buf + size;
@@ -226,7 +226,7 @@ static ssize_t msg_add_ext_text(char *buf, size_t size, const char *text, size_t
     return p - buf;
 }
 
-static ssize_t msg_print_ext_body(char *buf, size_t size, char *text, size_t text_len)
+INTERNAL ssize_t msg_print_ext_body(char *buf, size_t size, char *text, size_t text_len)
 {
     return msg_add_ext_text(buf, size, text, text_len, '\n');
 }
@@ -258,28 +258,29 @@ INTERNAL status_t console_unlock_device(console_t *con)
     return con->device_unlock(con);
 }
 
-static const char *const console_level_names[] =
+INTERNAL const char *const console_level_names[] =
     {
-        [TRACE_LEVEL_FUNC_ENTER] = "ENTER",
-        [TRACE_LEVEL_DEBUG] = "DEBUG",
-        [TRACE_LEVEL_INFO] = "INFO",
-        [TRACE_LEVEL_SCHED] = "SCHED",
-        [TRACE_LEVEL_NOTICE] = "NOTICE",
-        [TRACE_LEVEL_WARNING] = "WARNING",
-        [TRACE_LEVEL_FIX] = "FIX_FOUND",
-        [TRACE_LEVEL_ERROR] = "ERR",
-        [TRACE_LEVEL_CRITICAL] = "CRIT",
-        [TRACE_LEVEL_ALERT] = "ALERT",
-        [TRACE_LEVEL_EMERG] = "EMERG",
         [TRACE_LEVEL_BUG] = "BUG",
+        [TRACE_LEVEL_EMERG] = "EMERG",
+        [TRACE_LEVEL_ALERT] = "ALERT",
+        [TRACE_LEVEL_CRITICAL] = "CRIT",
+        [TRACE_LEVEL_ERROR] = "ERR",
+        [TRACE_LEVEL_FIX] = "FIX_FOUND",
+        [TRACE_LEVEL_WARNING] = "WARNING",
+        [TRACE_LEVEL_NOTICE] = "NOTICE",
+        [TRACE_LEVEL_INFO] = "INFO",
+        [TRACE_LEVEL_DEBUG] = "DEBUG",
+        [TRACE_LEVEL_FUNC_ENTER] = "ENTER",
+        [TRACE_LEVEL_SCHED] = "SCHED",
 };
 
-static bool suppress_message_printing(console_t *con, con_write_level_t level)
+INTERNAL bool suppress_message_printing(console_t *con, console_write_level_t level)
 {
-    return level >= con->console_loglevel;
+    // log_debug(MODULE, "con->console_loglevel = 0x%x, level = 0x%x", con->console_loglevel, level);
+    return FLAG_GET(con->console_loglevel, level) == level;
 }
 
-static size_t info_print_prefix(message_info_t *info, char *buf)
+INTERNAL size_t info_print_prefix(message_info_t *info, char *buf)
 {
     size_t len = 0;
 
@@ -287,7 +288,7 @@ static size_t info_print_prefix(message_info_t *info, char *buf)
 
     len += print_caller(&info->caller_id, buf + len);
 
-    len += sprintf(buf + len, " %s", console_level_names[info->level]);
+    len += sprintf(buf + len, " %s", console_level_names[info->log_level]);
 
     if (IS_ENABLED(CONFIG_PRINT_CALLER_ID) || IS_ENABLED(CONFIG_PRINT_TIME))
     {
@@ -298,7 +299,7 @@ static size_t info_print_prefix(message_info_t *info, char *buf)
     return len;
 }
 
-static size_t record_print_text(cons_record_t *record)
+INTERNAL size_t record_print_text(cons_record_t *record)
 {
     size_t text_len = record->info->text_len;
     size_t buf_size = record->text_buf_size;
@@ -397,7 +398,7 @@ bool console_get_next_message(console_t *con, console_message_t *cons_msg, uint6
     cons_msg->log_level = r.info->log_level;
     cons_msg->level = r.info->level;
 
-    if (false && may_suppress && suppress_message_printing(con, r.info->level))
+    if (may_suppress && !suppress_message_printing(con, r.info->level))
     {
         goto out;
     }
@@ -437,7 +438,7 @@ int is_console_locked()
     return console_locked;
 }
 
-static void __console_unlock()
+INTERNAL void __console_unlock()
 {
     console_locked = 0;
     mutex_unlock(&console_mutex);
@@ -455,7 +456,7 @@ void console_unlock()
     __console_unlock();
 }
 
-static bool console_emit_next_record(console_t *con, bool *handover)
+INTERNAL bool console_emit_next_record(console_t *con, bool *handover)
 {
     bool is_extended = con->flags & CON_EXTENDED;
     char *outbuf = &shared_console_bufs.outbuf[0];
@@ -486,7 +487,7 @@ static bool console_emit_next_record(console_t *con, bool *handover)
     }
     if (!panic_in_progress())
     {
-        con->write(con, &console_msg, outbuf, console_msg.outbuf_len);
+        con->con_write(con, &console_msg, outbuf, console_msg.outbuf_len);
         con->seq = console_msg.seq + 1;
     }
     else
@@ -494,7 +495,7 @@ static bool console_emit_next_record(console_t *con, bool *handover)
         console_lock_device(con);
         // LOCK();
 
-        con->write(con, &console_msg, outbuf, console_msg.outbuf_len);
+        con->con_write(con, &console_msg, outbuf, console_msg.outbuf_len);
 
         con->seq = console_msg.seq + 1;
 
@@ -505,7 +506,7 @@ skip:
     return true;
 }
 
-static bool console_flush_one_record(bool do_cond_resched, uint64_t *next_seq, bool *handover, bool *try_again)
+INTERNAL bool console_flush_one_record(bool do_cond_resched, uint64_t *next_seq, bool *handover, bool *try_again)
 {
     bool any_usable = false;
     *try_again = false;
@@ -578,7 +579,7 @@ fail:
     return false;
 }
 
-static bool console_flush_all(bool do_cond_resched, uint64_t *next_seq, bool *handover)
+INTERNAL bool console_flush_all(bool do_cond_resched, uint64_t *next_seq, bool *handover)
 {
     bool try_again;
     bool ret = true;
@@ -600,7 +601,7 @@ static bool console_flush_all(bool do_cond_resched, uint64_t *next_seq, bool *ha
     return ret;
 }
 
-static uint64_t get_init_console_seq(console_t *newcon, bool bootcon_registered)
+INTERNAL uint64_t get_init_console_seq(console_t *newcon, bool bootcon_registered)
 {
     console_t *con;
     bool handover;
@@ -691,51 +692,55 @@ INTERNAL status_t try_enable_preferred_console(console_t *newcon, bool user_spec
     status_t ret;
 
     console_cmdline_t *c = console_cmdline;
-    for (i = 0; i < MAX_CMDLINECONSOLES; i++, c++)
+    for (i = 0; i < MAX_CMDLINECONSOLES; i++)
     {
-        // trace_debug(MODULE, "c = %p", c);
-        // trace_debug(MODULE, "c->name = %s, c->devname = %s", c->name, c->devname);
-        /* Console not yet initialized? */
-        if (!c->name[0] && !c->devname[0])
+        c = &console_cmdline[i];
+        // if (c->name[0] || c->devname[0])
         {
-            continue;
-        }
-        if (c->user_specified != user_specified)
-        {
-            continue;
-        }
-        if (!newcon->match || newcon->match(newcon, c->name, c->index, c->options) != 0)
-        {
-            static_assert(sizeof(c->name) == sizeof(newcon->name));
-            if (strcmp(c->name, newcon->name) != 0)
+            trace_debug(MODULE, "c = %p\n", c);
+            trace_debug(MODULE, "c->name = %s, c->devname = %s\n", c->name, c->devname);
+            /* Console not yet initialized? */
+            if (!c->name[0])
             {
                 continue;
             }
-            if (newcon->index >= 0 && newcon->index != c->index)
+            if (c->user_specified != user_specified)
             {
                 continue;
             }
-            if (newcon->index < 0)
+            if (!newcon->match || newcon->match(newcon, c->name, c->index, c->options) != 0)
             {
-                newcon->index = c->index;
-            }
-            trace_debug(MODULE, "c->index = %u", c->index);
+                static_assert(sizeof(c->name) == sizeof(newcon->name));
+                if (strcmp(c->name, newcon->name) != 0)
+                {
+                    continue;
+                }
+                if (newcon->index >= 0 && newcon->index != c->index)
+                {
+                    continue;
+                }
+                if (newcon->index < 0)
+                {
+                    newcon->index = c->index;
+                }
+                trace_debug(MODULE, "c->index = %u\n", c->index);
 
-            ret = console_call_setup(newcon, c->options);
-            if (ret)
-            {
-                return ret;
+                ret = console_call_setup(newcon, c->options);
+                if (ret)
+                {
+                    return ret;
+                }
             }
-        }
-        newcon->flags |= CON_ENABLED;
-        if (i == preferred_console)
-        {
-            newcon->flags |= CON_CONSDEV;
+            newcon->flags |= CON_ENABLED;
+            if (i == preferred_console)
+            {
+                newcon->flags |= CON_CONSDEV;
+            }
         }
         return KERRNO_SUCCESS;
     }
 
-    KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "");
+    KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "\n");
 }
 
 INTERNAL status_t console_try_enable_default(console_t *newcon)
@@ -776,18 +781,19 @@ INTERNAL status_t __add_preferred_console(const char *name, const short idx, con
     ENTER_FUNC("%s, %u, %s, %s", name, idx, devname, user_specified BOOL_TO_STRING);
     if (!name && !devname)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     if (name && idx < 0)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "");
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "\n");
     }
 
     int i = 0;
     console_cmdline_t *c = console_cmdline;
     for (i = 0; i < MAX_CMDLINECONSOLES; i++)
     {
+        c = &console_cmdline[i];
         if (!c->name[0] && !c->devname[0])
         {
             break;
@@ -798,27 +804,26 @@ INTERNAL status_t __add_preferred_console(const char *name, const short idx, con
             set_user_specified(c, user_specified);
             return KERRNO_SUCCESS;
         }
-        c++;
     }
 
     if (i == MAX_CMDLINECONSOLES)
     {
-        KERRNO_RETURN(KERRNO_BAD_INDEX, "");
+        KERRNO_RETURN(KERRNO_BAD_INDEX, "\n");
     }
 
-    trace_debug(MODULE, "found index = %u", i);
+    trace_debug(MODULE, "found index = %u\n", i);
 
     preferred_console = i;
 
     if (name)
     {
         strscpy(c->name, name, NULL);
-        trace_debug(MODULE, "setting name c->name = %s, name = %s", c->name, name);
+        trace_debug(MODULE, "setting name c->name = %s, name = %s\n", c->name, name);
     }
     if (devname)
     {
         strscpy(c->devname, devname, NULL);
-        trace_debug(MODULE, "setting name c->devname = %s", c->devname);
+        trace_debug(MODULE, "setting name c->devname = %s\n", c->devname);
     }
     set_user_specified(c, user_specified);
 
@@ -922,7 +927,97 @@ bool console_is_registered(const console_t *_con)
 
 static bool printk_time = IS_ENABLED(CONFIG_PRINT_TIME);
 
-static inline void console_caller_id(message_caller_id_t *out_caller_id)
+INTERNAL uint16_t console_sprint(char *text, uint16_t size, console_info_flags_t *flags, const char *fmt, va_list args)
+{
+    uint16_t text_len;
+
+    text_len = vscnprintf(text, size, fmt, args);
+
+    if (text_len && text[text_len - 1] == '\n')
+    {
+        text_len--;
+        *flags |= LOG_NEWLINE;
+    }
+
+    // trace_console(text, text_len);
+
+    return text_len;
+}
+
+status_t _console_store_ctx(console_write_ctx_t *ctx, size_t *out_size, va_list args)
+{
+    bool was_locked = true;
+    if (!IS_LOCKED())
+    {
+        was_locked = false;
+        LOCK();
+    }
+
+    console_info_flags_t flags = 0;
+
+    va_list args2;
+    va_copy(args2, args);
+    char prefix_buf[8];
+    size_t reserve_size = vsnprintf(prefix_buf, sizeof(prefix_buf), ctx->message, args2) + 1;
+    va_end(args2);
+
+    if (reserve_size > CONSOLE_RINGBUF_RECORD_MAX)
+    {
+        reserve_size = CONSOLE_RINGBUF_RECORD_MAX;
+    }
+
+    cons_ringbuf_resv_entry_t resv_entry;
+    cons_record_t record;
+    size_t trunc_msg_len = 0;
+    cons_ringbuf_rec_init_wr(&record, reserve_size);
+    if (cons_ringbuf_reserve(prb, &resv_entry, &record))
+    {
+        truncate_msg(&reserve_size, &trunc_msg_len);
+
+        cons_ringbuf_rec_init_wr(&record, reserve_size + trunc_msg_len);
+        if (cons_ringbuf_reserve(prb, &resv_entry, &record))
+        {
+        }
+    }
+
+    size_t text_len = console_sprint(record.text_buf, reserve_size, &flags, ctx->message, args);
+    if (trunc_msg_len)
+    {
+        memcpy(&record.text_buf[text_len], trunc_msg, trunc_msg_len);
+    }
+    record.info->text_len = text_len + trunc_msg_len;
+    record.info->log_level = ctx->log_level;
+    record.info->level = ctx->level;
+    record.info->flags = flags;
+    record.info->time = ctx->time;
+    record.info->caller_id.cpu_id = ctx->cpu_id;
+    record.info->caller_id.thread_id = ctx->thread_id;
+
+    if (!(flags & LOG_NEWLINE))
+    {
+        cons_ringbuf_commit(&resv_entry);
+    }
+    else
+    {
+        cons_ringbuf_final_commit(&resv_entry);
+    }
+
+    uint64_t next_seq;
+    bool handover;
+    console_flush_all(false, &next_seq, &handover);
+
+    if (out_size)
+    {
+        *out_size = text_len + trunc_msg_len;
+    }
+    if (!was_locked)
+    {
+        UNLOCK();
+    }
+    return KERRNO_SUCCESS;
+}
+
+INTERNAL void console_caller_id(message_caller_id_t *out_caller_id)
 {
     out_caller_id->cpu_id = INVALID_CPU;
     out_caller_id->thread_id = INVALID_TID;
@@ -968,80 +1063,7 @@ static inline void console_caller_id(message_caller_id_t *out_caller_id)
     }
 }
 
-static uint16_t console_sprint(char *text, uint16_t size, const char *fmt, va_list args)
-{
-    uint16_t text_len;
-
-    text_len = vscnprintf(text, size, fmt, args);
-
-    // trace_console(text, text_len);
-
-    return text_len;
-}
-
-status_t _console_store_ctx(console_write_ctx_t *ctx, size_t *out_size, va_list args)
-{
-    bool was_locked = true;
-    if (!IS_LOCKED())
-    {
-        was_locked = false;
-        LOCK();
-    }
-
-    va_list args2;
-    va_copy(args2, args);
-    char prefix_buf[8];
-    size_t reserve_size = vsnprintf(prefix_buf, sizeof(prefix_buf), ctx->message, args2) + 1;
-    va_end(args2);
-
-    if (reserve_size > CONSOLE_RINGBUF_RECORD_MAX)
-    {
-        reserve_size = CONSOLE_RINGBUF_RECORD_MAX;
-    }
-
-    cons_ringbuf_resv_entry_t resv_entry;
-    cons_record_t record;
-    size_t trunc_msg_len = 0;
-    cons_ringbuf_rec_init_wr(&record, reserve_size);
-    if (cons_ringbuf_reserve(prb, &resv_entry, &record))
-    {
-        truncate_msg(&reserve_size, &trunc_msg_len);
-
-        cons_ringbuf_rec_init_wr(&record, reserve_size + trunc_msg_len);
-        if (cons_ringbuf_reserve(prb, &resv_entry, &record))
-        {
-        }
-    }
-
-    size_t text_len = console_sprint(record.text_buf, reserve_size, ctx->message, args);
-    if (trunc_msg_len)
-    {
-        memcpy(&record.text_buf[text_len], trunc_msg, trunc_msg_len);
-    }
-    record.info->text_len = text_len + trunc_msg_len;
-    record.info->log_level = ctx->log_level;
-    record.info->level = ctx->level;
-    record.info->time = ctx->time;
-    record.info->caller_id.cpu_id = ctx->cpu_id;
-    record.info->caller_id.thread_id = ctx->thread_id;
-
-    cons_ringbuf_final_commit(&resv_entry);
-    uint64_t next_seq;
-    bool handover;
-    console_flush_all(false, &next_seq, &handover);
-
-    if (out_size)
-    {
-        *out_size = text_len + trunc_msg_len;
-    }
-    if (!was_locked)
-    {
-        UNLOCK();
-    }
-    return KERRNO_SUCCESS;
-}
-
-status_t console_write_args_full(con_write_level_t write_level, trace_level_t log_level, const char *file, const char *func, uint32_t line, const char *message, va_list args)
+status_t console_write_args_full(console_write_level_t write_level, trace_level_t log_level, const char *file, const char *func, uint32_t line, const char *message, va_list args)
 {
     if (console_list.count == 0)
     {
@@ -1065,6 +1087,16 @@ status_t console_write_args_full(con_write_level_t write_level, trace_level_t lo
         },
         .seq = sequence_number,
     };
+    if (ctx.message[ctx.message_length - 1] != '\n')
+    {
+        log_crit(MODULE, "in %s:%u", file, line);
+        log_crit(MODULE, "in %s()", func);
+        log_crit(MODULE, "there is a missing newline");
+        // while (true)
+        // {
+        //     /* code */
+        // }
+    }
     sequence_number++;
 
     message_caller_id_t caller_ids;
@@ -1077,7 +1109,7 @@ status_t console_write_args_full(con_write_level_t write_level, trace_level_t lo
     return ret;
 }
 
-status_t console_write_full(con_write_level_t write_level, trace_level_t log_level, const char *file, const char *func, uint32_t line, const char *message, ...)
+status_t console_write_full(console_write_level_t write_level, trace_level_t log_level, const char *file, const char *func, uint32_t line, const char *message, ...)
 {
     va_list args;
     va_start(args, message);
@@ -1086,7 +1118,7 @@ status_t console_write_full(con_write_level_t write_level, trace_level_t log_lev
     return ret;
 }
 
-status_t console_write(con_write_level_t write_level, trace_level_t log_level, const char *message, ...)
+status_t console_write(console_write_level_t write_level, trace_level_t log_level, const char *message, ...)
 {
     va_list args;
     va_start(args, message);
@@ -1095,7 +1127,7 @@ status_t console_write(con_write_level_t write_level, trace_level_t log_level, c
     return ret;
 }
 
-status_t console_write_arg(con_write_level_t write_level, trace_level_t log_level, const char *message, va_list args)
+status_t console_write_arg(console_write_level_t write_level, trace_level_t log_level, const char *message, va_list args)
 {
     status_t ret = console_write_args_full(write_level, log_level, NULL, NULL, 0, message, args);
     return ret;
@@ -1105,6 +1137,11 @@ status_t console_register(console_t *newcon)
 {
     ENTER_FUNC("%p", newcon);
     status_t ret = 0;
+
+    if (!newcon->con_write)
+    {
+        KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
+    }
 
     LOCK();
     list_node_t *node = console_list.head;
@@ -1145,6 +1182,11 @@ status_t console_register(console_t *newcon)
         ret = try_enable_preferred_console(newcon, false);
     }
 
+    if (ret == KERRNO_ENTRY_NOT_FOUND && (newcon->flags & CON_ENABLED))
+    {
+        ret = KERRNO_SUCCESS;
+    }
+
     if (ret || newcon->flags & CON_BRL)
     {
         if (newcon->flags & CON_NBCON)
@@ -1165,7 +1207,7 @@ status_t console_register(console_t *newcon)
 
     console_unlock_device(newcon);
 
-    trace_debug(MODULE, "%s%sconsole [%s%d] enabled", (newcon->flags & CON_NBCON) ? "" : "legacy ", (newcon->flags & CON_BOOT) ? "boot" : "", newcon->name, newcon->index);
+    trace_debug(MODULE, "%s%sconsole [%s%d] enabled\n", (newcon->flags & CON_NBCON) ? "" : "legacy ", (newcon->flags & CON_BOOT) ? "boot" : "", newcon->name, newcon->index);
 
 console_unlock:
     UNLOCK();

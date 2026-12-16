@@ -43,7 +43,7 @@ sdt_header_t *table_get_table(uint32_t signature)
 {
     for (int i = 0; i < table_count; i++)
     {
-        trace_info(MODULE, "comparing 0x%04x to 0x%04x", signature_table[i], signature);
+        trace_info(MODULE, "comparing 0x%04x to 0x%04x\n", signature_table[i], signature);
         if (signature_table[i] == signature)
         {
             return tables[i];
@@ -86,8 +86,8 @@ void table_cache_tables(void *table, bool is_xsdt)
         table_header = &rsd_table->header;
         entries = (rsd_table->header.length - sizeof(sdt_header_t)) / 4;
     }
-    trace_info(MODULE, "%u,%u", table_header->length, table_header->creator_revision);
-    trace_info(MODULE, "number of entries = %u", entries);
+    trace_info(MODULE, "%u,%u\n", table_header->length, table_header->creator_revision);
+    trace_info(MODULE, "number of entries = %u\n", entries);
     for (int i = 0; i < entries; i++)
     {
         sdt_header_t *entry;
@@ -103,7 +103,7 @@ void table_cache_tables(void *table, bool is_xsdt)
         if (table_count < CONFIG_ACPI_MAX_TABLES)
         {
             mmu_arch_map_page(&kernel_page, PAGE_ALIGN_DOWN((vaddr_t)entry), PAGE_ALIGN_DOWN((paddr_t)entry), kernel_data_flags, NULL);
-            trace_info(MODULE, "table[%i] sig=%04x/%c%c%c%c addr=%p", i, entry->signature, ((char *)&entry->signature)[0], ((char *)&entry->signature)[1], ((char *)&entry->signature)[2], ((char *)&entry->signature)[3], entry);
+            trace_info(MODULE, "table[%i] sig=%04x/%c%c%c%c addr=%p\n", i, entry->signature, ((char *)&entry->signature)[0], ((char *)&entry->signature)[1], ((char *)&entry->signature)[2], ((char *)&entry->signature)[3], entry);
             signature_table[table_count] = entry->signature;
 
             uint32_t size = entry->length;

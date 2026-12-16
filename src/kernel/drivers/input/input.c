@@ -48,7 +48,7 @@ status_t input_device_removed(device_t *dev)
     return KERRNO_SUCCESS;
 }
 
-static const dev_class_t input_class = {
+const dev_class_t input_class = {
     .name = "input",
     .type = DEVICE_INPUT,
     .device_added = input_device_added,
@@ -129,7 +129,7 @@ key_modifiers_t update_mods(key_event_t *event, input_dev_t *input_dev)
 status_t input_report_key(input_dev_t *input_dev, key_event_t *key)
 {
     key->mods = update_mods(key, input_dev);
-    trace_debug(MODULE, "%p = { 0x%x, 0x%x, 0x%x }", key, key->key, key->action, key->mods);
+    trace_debug(MODULE, "%p = { 0x%x, 0x%x, 0x%x }\n", key, key->key, key->action, key->mods);
     return tty_receive_key(active_tty, key, input_dev->dev.devt);
 }
 

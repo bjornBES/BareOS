@@ -15,24 +15,24 @@
 #define DUMMY_COLUMNS 80
 #define DUMMY_ROWS    25
 
-#define MODULE "dummy-con"
+#define MODULE        "dummy-con"
 
-static status_t dummycon_putc(vc_data_t *vc, vt_cell_t c, uint32_t x, uint32_t y)
+status_t dummycon_putc(vc_data_t *vc, vt_cell_t c, uint32_t x, uint32_t y)
 {
     return KERRNO_SUCCESS;
 }
 
-static status_t dummycon_putcs(vc_data_t *vc, const vt_cell_t *s, size_t count, uint32_t xpos, uint32_t ypos)
+status_t dummycon_putcs(vc_data_t *vc, const vt_cell_t *s, size_t count, uint32_t xpos, uint32_t ypos)
 {
     return KERRNO_SUCCESS;
 }
 
-static status_t dummycon_switch(vc_data_t *vc)
+status_t dummycon_switch(vc_data_t *vc)
 {
     return KERRNO_UNSUCCESS;
 }
 
-static status_t dummycon_init(vc_data_t *vc, bool init)
+status_t dummycon_init(vc_data_t *vc, bool init)
 {
     vc_set_can_color(vc);
     if (init)
@@ -47,18 +47,23 @@ static status_t dummycon_init(vc_data_t *vc, bool init)
     return KERRNO_SUCCESS;
 }
 
-static status_t dummycon_deinit(vc_data_t *vc)
+status_t dummycon_deinit(vc_data_t *vc)
 {
     ENTER_FUNC("%p", vc);
     return KERRNO_SUCCESS;
 }
 
-static status_t dummycon_clear(vc_data_t *vc, const vt_cell_t *blank, uint32_t x, uint32_t y, uint32_t w, uint32_t h)
+status_t dummycon_clear(vc_data_t *vc, const vt_cell_t *blank, uint32_t x, uint32_t y, uint32_t w, uint32_t h)
 {
     return KERRNO_SUCCESS;
 }
 
-static status_t dummycon_cursor(vc_data_t *vc, bool enable)
+status_t dummycon_cursor(vc_data_t *vc, bool enable)
+{
+    return KERRNO_SUCCESS;
+}
+
+status_t dummycon_scroll(vc_data_t *vc, uint32_t top, uint32_t bottom, int dir, uint32_t lines)
 {
     return KERRNO_SUCCESS;
 }
@@ -72,7 +77,7 @@ const virt_con_ops_t dummy_con = {
     .con_putc = dummycon_putc,
     .con_putcs = dummycon_putcs,
     .con_cursor = dummycon_cursor,
-    // .scroll =	dummycon_scroll,
+    .con_scroll = dummycon_scroll,
     .con_switch = dummycon_switch,
     // .blank =	dummycon_blank,
 };

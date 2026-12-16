@@ -34,28 +34,28 @@ NORETURN __init void kernel_entry(boot_params_t *boot_params)
     initcall_t *funcs = (initcall_t *)&__initcall_constr;
     while (*funcs != NULL)
     {
-        trace_debug(MODULE, "init func %p", *funcs);
+        trace_debug(MODULE, "init func %p\n", *funcs);
         status_t ret = (*funcs)();
         if (ret != KERRNO_SUCCESS)
         {
-            KERNEL_PANIC(MODULE, "init function at %p returned non zero", *funcs);
+            KERNEL_PANIC(MODULE, "init function at %p returned non zero\n", *funcs);
         }
         funcs++;
     }
 
     cmdline_early_init(boot_params);
 
-    trace_debug(MODULE, "Hello world");
+    // trace_debug(MODULE, "Hello world");
 
     extern char __initcall_start;
     funcs = (initcall_t *)&__initcall_start;
     while (*funcs != NULL)
     {
-        trace_debug(MODULE, "init func %p", *funcs);
+        trace_debug(MODULE, "init func %p\n", *funcs);
         status_t ret = (*funcs)();
         if (ret != KERRNO_SUCCESS)
         {
-            KERNEL_PANIC(MODULE, "init function at %p returned non zero", *funcs);
+            KERNEL_PANIC(MODULE, "init function at %p returned non zero\n", *funcs);
         }
         funcs++;
     }

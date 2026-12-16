@@ -39,6 +39,6 @@ uint32_t device_id_get_id(device_t *dev)
 
 status_t device_id_print(device_id_t *devt)
 {
-    trace_info(MODULE, "dev_id=%u:%u:%u", devt->major, devt->device, devt->minor);
+    trace_info(MODULE, "dev_id=%u:%u:%u\n", devt->major, devt->device, devt->minor);
     return KERRNO_SUCCESS;
 }

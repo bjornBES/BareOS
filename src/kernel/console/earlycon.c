@@ -27,6 +27,7 @@
 static console_t early_con = {
     .name = "uart",
     .flags = CON_PRINTBUFFER | CON_BOOT,
+    .console_loglevel = CONSOLE_WRITE_LEVEL_ENTER_FUNC | CONSOLE_WRITE_LEVEL_SCHED | CONSOLE_WRITE_LEVEL_DEBUG | CONSOLE_WRITE_LEVEL_NORMAL | CONSOLE_WRITE_LEVEL_EMERGENCY | CONSOLE_WRITE_LEVEL_PANIC,
     .index = 0,
 };
 
@@ -37,7 +38,7 @@ static earlycon_device_t early_console_dev = {
 extern const earlycon_id_t earlycon_table_start[];
 extern const earlycon_id_t earlycon_table_end[];
 
-__init static void *earlycon_map(paddr_t paddr, size_t size)
+__init INTERNAL void *earlycon_map(paddr_t paddr, size_t size)
 {
     /*     void *base;
     #ifdef CONFIG_FIX_EARLYCON_MEM
@@ -56,7 +57,7 @@ __init static void *earlycon_map(paddr_t paddr, size_t size)
         return NULL;
 }
 
-__init static void earlycon_init(earlycon_device_t *device, const char *name)
+__init INTERNAL void earlycon_init(earlycon_device_t *device, const char *name)
 {
     console_t *earlycon = device->con;
     const char *s;
@@ -73,7 +74,7 @@ __init static void earlycon_init(earlycon_device_t *device, const char *name)
     earlycon->data = &early_console_dev;
 }
 
-__init static void earlycon_print_info(earlycon_device_t *device)
+__init INTERNAL void earlycon_print_info(earlycon_device_t *device)
 {
     struct console *earlycon = device->con;
     struct uart_port *port = &device->port;
@@ -81,11 +82,11 @@ __init static void earlycon_print_info(earlycon_device_t *device)
 
     uart_core_get_ioinfos(port, ioinfos, sizeof(ioinfos));
 
-    pr_info("%s %d %s (options '%s')", earlycon->name, earlycon->index, ioinfos, device->options);
-    pr_info("%s %d %s (options '%s')", earlycon->name, earlycon->index, ioinfos, device->options);
+    pr_info("%s %d %s (options '%s')\n", earlycon->name, earlycon->index, ioinfos, device->options);
+    pr_info("%s %d %s (options '%s')\n", earlycon->name, earlycon->index, ioinfos, device->options);
 }
 
-__init static status_t parse_options(earlycon_device_t *device, char *options)
+__init INTERNAL status_t parse_options(earlycon_device_t *device, char *options)
 {
     uart_port_t *port = &device->port;
     int length;
@@ -125,7 +126,7 @@ __init static status_t parse_options(earlycon_device_t *device, char *options)
         uartclk = strchr(options, ',');
         if (uartclk && strtoul(uartclk + 1, 0, &port->uartclk))
         {
-            pr_warn("[%s] unsupported earlycon uart clkrate option", options);
+            pr_warn("[%s] unsupported earlycon uart clkrate option\n", options);
         }
         length = min(strcspn(options, " ") + 1, (size_t)(sizeof(device->options)));
         strncpy(device->options, options, length);
@@ -134,7 +135,7 @@ __init static status_t parse_options(earlycon_device_t *device, char *options)
     return KERRNO_SUCCESS;
 }
 
-static __init status_t register_earlycon(char *buf, const earlycon_id_t *match)
+__init INTERNAL status_t register_earlycon(char *buf, const earlycon_id_t *match)
 {
     status_t err;
     uart_port_t *port = &early_console_dev.port;
@@ -160,7 +161,7 @@ static __init status_t register_earlycon(char *buf, const earlycon_id_t *match)
     {
         return err;
     }
-    if (!early_console_dev.con->write)
+    if (!early_console_dev.con->con_write)
     {
         KERRNO_RETURN_NO_PRINT(ENODEV, "");
     }

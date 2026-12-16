@@ -88,32 +88,32 @@ typedef struct n_tty_data
 
 #define MODULE  "n-tty"
 
-static inline size_t read_cnt(n_tty_data_t *ldata)
+INTERNAL_INLINE size_t read_cnt(n_tty_data_t *ldata)
 {
     return ldata->read_buffer->write_ptr - ldata->read_buffer->read_ptr;
 }
 
-static inline uint8_t read_buf(n_tty_data_t *ldata, size_t i)
+INTERNAL_INLINE uint8_t read_buf(n_tty_data_t *ldata, size_t i)
 {
     return ldata->read_buf[MASK(i)];
 }
 
-static inline uint8_t *read_buf_addr(n_tty_data_t *ldata, size_t i)
+INTERNAL_INLINE uint8_t *read_buf_addr(n_tty_data_t *ldata, size_t i)
 {
     return &ldata->read_buf[MASK(i)];
 }
 
-static inline void put_tty_queue(uint8_t c, n_tty_data_t *ldata)
+INTERNAL_INLINE void put_tty_queue(uint8_t c, n_tty_data_t *ldata)
 {
     ringbuf_write(ldata->read_buffer, &c);
 }
 
-static inline int is_utf8_continuation(uint8_t c)
+INTERNAL_INLINE int is_utf8_continuation(uint8_t c)
 {
     return (c & 0xC0) == 0x80;
 }
 
-static inline int is_continuation(uint8_t c, const tty_struct_t *tty)
+INTERNAL_INLINE int is_continuation(uint8_t c, const tty_struct_t *tty)
 {
     return I_IUTF8(tty) && is_utf8_continuation(c);
 }
@@ -139,7 +139,7 @@ status_t n_tty_linebuf_erase(tty_struct_t *tty, n_tty_data_t *ldata)
     return KERRNO_SUCCESS;
 }
 
-static void n_tty_receive_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c)
+INTERNAL void n_tty_receive_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c)
 {
     // ENTER_FUNC("%p, %p, 0x%x", tty, ldata, c);
     if (tty->flow.stopped && !tty->flow.tco_stopped && I_IXON(tty) && I_IXANY(tty))
@@ -168,7 +168,7 @@ static void n_tty_receive_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c
     KERRNO_CHECK_RETURN(ret);
 }
 
-static void n_tty_receive_char_flagged(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, uint8_t flag)
+INTERNAL void n_tty_receive_char_flagged(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, uint8_t flag)
 {
     switch (flag)
     {
@@ -191,7 +191,7 @@ static void n_tty_receive_char_flagged(tty_struct_t *tty, n_tty_data_t *ldata, u
     }
 }
 
-static void n_tty_receive_char_lnext(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, uint8_t flag)
+INTERNAL void n_tty_receive_char_lnext(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, uint8_t flag)
 {
     ENTER_FUNC("%p, %p, 0x%x, 0x%x", tty, ldata, c, flag);
     ldata->lnext = 0;
@@ -213,7 +213,7 @@ static void n_tty_receive_char_lnext(tty_struct_t *tty, n_tty_data_t *ldata, uin
     }
 }
 
-static void n_tty_receive_signal_char(tty_struct_t *tty, int signal, uint8_t c)
+INTERNAL void n_tty_receive_signal_char(tty_struct_t *tty, int signal, uint8_t c)
 {
     ENTER_FUNC("%p, 0x%x, 0x%x", tty, signal, c);
     FUNC_NOT_IMPLEMENTED();
@@ -233,12 +233,12 @@ static void n_tty_receive_signal_char(tty_struct_t *tty, int signal, uint8_t c)
     }
 }
 
-static bool n_tty_is_char_flow_ctrl(tty_struct_t *tty, uint8_t c)
+INTERNAL bool n_tty_is_char_flow_ctrl(tty_struct_t *tty, uint8_t c)
 {
     return c == START_CHAR(tty) || c == STOP_CHAR(tty);
 }
 
-static bool n_tty_receive_char_flow_ctrl(tty_struct_t *tty, uint8_t c, bool lookahead_done)
+INTERNAL bool n_tty_receive_char_flow_ctrl(tty_struct_t *tty, uint8_t c, bool lookahead_done)
 {
     ENTER_FUNC("%p, 0x%x, %s", tty, c, lookahead_done BOOL_TO_STRING);
     if (!n_tty_is_char_flow_ctrl(tty, c))
@@ -263,7 +263,7 @@ static bool n_tty_receive_char_flow_ctrl(tty_struct_t *tty, uint8_t c, bool look
     return true;
 }
 
-static void n_tty_receive_handle_newline(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c)
+INTERNAL void n_tty_receive_handle_newline(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c)
 {
     ENTER_FUNC("%p, %p, 0x%x", tty, ldata, c);
     SET_BIT(MASK(ldata->read_buffer->write_ptr), ldata->read_flags);
@@ -273,7 +273,7 @@ static void n_tty_receive_handle_newline(tty_struct_t *tty, n_tty_data_t *ldata,
     // wake_up_interruptible_poll(&tty->read_wait, EPOLLIN | EPOLLRDNORM);
 }
 
-static bool n_tty_receive_char_canon(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c)
+INTERNAL bool n_tty_receive_char_canon(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c)
 {
     ENTER_FUNC("%p, %p, 0x%x", tty, ldata, c);
     if (c == ERASE_CHAR(tty) || c == KILL_CHAR(tty) || (c == WERASE_CHAR(tty) && L_IEXTEN(tty)))
@@ -368,7 +368,7 @@ static bool n_tty_receive_char_canon(tty_struct_t *tty, n_tty_data_t *ldata, uin
     return false;
 }
 
-static void n_tty_receive_char_special(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, bool lookahead_done)
+INTERNAL void n_tty_receive_char_special(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, bool lookahead_done)
 {
     ENTER_FUNC("%p, %p, 0x%x, %s", tty, ldata, c, lookahead_done BOOL_TO_STRING);
     if (I_IXON(tty) && n_tty_receive_char_flow_ctrl(tty, c, lookahead_done))
@@ -450,7 +450,7 @@ static void n_tty_receive_char_special(tty_struct_t *tty, n_tty_data_t *ldata, u
     put_tty_queue(c, ldata);
 }
 
-static void n_tty_receive_buf_standard(tty_struct_t *tty, n_tty_data_t *ldata, const uint8_t *cp, const uint8_t *fp, size_t count, bool lookahead_done)
+INTERNAL void n_tty_receive_buf_standard(tty_struct_t *tty, n_tty_data_t *ldata, const uint8_t *cp, const uint8_t *fp, size_t count, bool lookahead_done)
 {
     ENTER_FUNC("%p, %p, %p, %p, 0x%x, %s", tty, ldata, cp, fp, count, lookahead_done BOOL_TO_STRING);
     uint8_t flag = TTY_NORMAL;
@@ -500,7 +500,7 @@ static void n_tty_receive_buf_standard(tty_struct_t *tty, n_tty_data_t *ldata, c
     }
 }
 
-static int do_output_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, int space, int *out_status)
+INTERNAL int do_output_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, int space, int *out_status)
 {
     if (!space)
     {
@@ -590,7 +590,7 @@ static int do_output_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, int
     return KERRNO_SUCCESS;
 }
 
-static status_t process_output(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c)
+INTERNAL status_t process_output(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c)
 {
     mutex_lock(&ldata->output_lock);
     // guard(mutex)(&ldata->output_lock);
@@ -614,7 +614,7 @@ static status_t process_output(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c
     return KERRNO_SUCCESS;
 }
 
-static ssize_t process_output_block(tty_struct_t *tty, n_tty_data_t *ldata, const uint8_t *buf, size_t count)
+INTERNAL ssize_t process_output_block(tty_struct_t *tty, n_tty_data_t *ldata, const uint8_t *buf, size_t count)
 {
     mutex_lock(&ldata->output_lock);
     // guard(mutex)(&ldata->output_lock);
@@ -788,7 +788,7 @@ INTERNAL status_t n_tty_do_set_termios(tty_struct_t *tty, n_tty_data_t *ldata, c
     return KERRNO_SUCCESS;
 }
 
-static bool copy_from_read_buf(const tty_struct_t *tty, n_tty_data_t *ldata, uint8_t **kbp, size_t *nr)
+INTERNAL bool copy_from_read_buf(const tty_struct_t *tty, n_tty_data_t *ldata, uint8_t **kbp, size_t *nr)
 {
     size_t head = ldata->commit_head; // smp_load_acquire(&ldata->commit_head);
     size_t tail = MASK(ldata->read_buffer->read_ptr);
@@ -838,7 +838,7 @@ static bool copy_from_read_buf(const tty_struct_t *tty, n_tty_data_t *ldata, uin
     LOG_RETURN(head != ldata->read_buffer->read_ptr);
 }
 
-static bool canon_copy_from_read_buf(const tty_struct_t *tty, n_tty_data_t *ldata, uint8_t **kbp, size_t *nr)
+INTERNAL bool canon_copy_from_read_buf(const tty_struct_t *tty, n_tty_data_t *ldata, uint8_t **kbp, size_t *nr)
 {
 
     if (!*nr)
@@ -928,7 +928,7 @@ static bool canon_copy_from_read_buf(const tty_struct_t *tty, n_tty_data_t *ldat
     LOG_RETURN(ldata->read_buffer->read_ptr != canon_head);
 }
 
-static inline int input_available_p(const tty_struct_t *tty, n_tty_data_t *ldata, int poll)
+INTERNAL_INLINE int input_available_p(const tty_struct_t *tty, n_tty_data_t *ldata, int poll)
 {
     int amt = poll && !TIME_CHAR(tty) && MIN_CHAR(tty) ? MIN_CHAR(tty) : 1;
 
@@ -942,7 +942,7 @@ static inline int input_available_p(const tty_struct_t *tty, n_tty_data_t *ldata
     }
 }
 
-static status_t n_tty_wait_for_input(tty_struct_t *tty, n_tty_data_t *ldata, vfs_node_t *file, void *wait, long *timeout)
+INTERNAL status_t n_tty_wait_for_input(tty_struct_t *tty, n_tty_data_t *ldata, vfs_node_t *file, void *wait, long *timeout)
 {
     ENTER_FUNC("%p, %p, %p, %p, %p", tty, ldata, file, wait, timeout);
     // if (TEST_BIT(TTY_OTHER_CLOSED, &tty->flags))
@@ -988,7 +988,7 @@ status_t n_tty_open(tty_struct_t *tty)
     ldata = kzmalloc(sizeof(n_tty_data_t));
     if (!ldata)
     {
-        KERRNO_RETURN(ENOMEM, "");
+        KERRNO_RETURN(ENOMEM, "\n");
     }
 
     mutex_init(&ldata->atomic_read_lock);

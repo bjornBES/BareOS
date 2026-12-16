@@ -43,7 +43,7 @@ status_t platform_device_alloc(const char *name, int id, platform_device_t **out
     platform_object_t *pobj = kzmalloc(sizeof(platform_object_t) + strlen(name) + 1);
     if (!pobj)
     {
-        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "");
+        KERRNO_RETURN(KERRNO_ALLOC_FAILED, "\n");
     }
     platform_device_t *pdev = &pobj->pdev;
     strcpy(pobj->name, name);
@@ -128,13 +128,13 @@ status_t platform_device_add(platform_device_t *pdev)
             ret = resource_insert(p, r);
             if (ret)
             {
-                pr_err("failed to claim resource %d: %pR", i, r);
+                pr_err("failed to claim resource %d: %pR\n", i, r);
                 goto failed;
             }
         }
     }
 
-    pr_debug("Registering platform device '%s'. Parent at %s", dev_name(dev), dev_name(dev->parent));
+    pr_debug("Registering platform device '%s'. Parent at %s\n", dev_name(dev), dev_name(dev->parent));
 
     ret = device_add(dev);
     if (ret)
@@ -159,6 +159,7 @@ failed:
 
 status_t platform_device_register(platform_device_t *platform_dev)
 {
+    platform_dev->dev.class = &platform_class;
     platform_dev->dev.bus = &platform_bus_type;
     dev_set_ready_to_probe(&platform_dev->dev);
     return device_register(&platform_dev->dev);

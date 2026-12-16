@@ -41,7 +41,7 @@ status_t ivt_handler(interrupt_vector_t vector, intr_frame_t *frame)
     }
     if (!FLAG_IS_SET(handlers[vector].state, HANDLER_IN_USE))
     {
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "Vector %u's handler has not been set", vector);
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "Vector %u's handler has not been set\n", vector);
     }
 
     if (FLAG_IS_SET(handlers[vector].state, HANDLER_IS_ACTIVE))
@@ -53,13 +53,13 @@ status_t ivt_handler(interrupt_vector_t vector, intr_frame_t *frame)
         }
         else
         {
-            KERRNO_RETURN(ENOSYS, "Handler returned a non 0 value");
+            KERRNO_RETURN(ENOSYS, "Handler returned a non 0 value\n");
         }
     }
     else
     {
-        trace_debug(MODULE, "flags = 0x%x", handlers[vector].state);
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "Vector %u's handler is not active", vector);
+        trace_debug(MODULE, "flags = 0x%x\n", handlers[vector].state);
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "Vector %u's handler is not active\n", vector);
     }
     return KERRNO_SUCCESS;
 }
@@ -75,7 +75,7 @@ EARLY_INITCALL(ivt_init);
 
 status_t ivt_set_handler(interrupt_vector_t vector, interrupt_handler handler)
 {
-    trace_info(MODULE, "Registering IVT handler (%p) on vector 0x%x", handler, vector);
+    trace_info(MODULE, "Registering IVT handler (%p) on vector 0x%x\n", handler, vector);
     handlers[vector].state = 0;
     FLAG_SET(handlers[vector].state, HANDLER_IN_USE);
     handlers[vector].count = 0;
@@ -88,7 +88,7 @@ status_t ivt_enable_vector(interrupt_vector_t vector)
 {
     if (!FLAG_IS_SET(handlers[vector].state, HANDLER_IN_USE))
     {
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "handler not in use", 0);
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "handler not in use\n", 0);
     }
     idt_enable_gate(vector);
     FLAG_SET(handlers[vector].state, HANDLER_IS_ACTIVE);
@@ -99,7 +99,7 @@ status_t ivt_disable_vector(interrupt_vector_t vector)
 {
     if (!FLAG_IS_SET(handlers[vector].state, HANDLER_IN_USE))
     {
-        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "handler not in use", 0);
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "handler not in use\n", 0);
     }
     FLAG_UNSET(handlers[vector].state, HANDLER_IS_ACTIVE);
     idt_disable_gate(vector);

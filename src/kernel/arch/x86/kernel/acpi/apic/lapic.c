@@ -239,16 +239,16 @@ int lapic_timer_set_periodic(timer_source_t *_, uint64_t ns, timer_callback_t cb
     lapic_timer_priv_t *lapic_priv = self->priv;
 
     lapic_priv->callback = cb;
-    trace_debug(MODULE, "setting periodic on cpu %u", cpu->arch_id);
+    trace_debug(MODULE, "setting periodic on cpu %u\n", cpu->arch_id);
 
     uint64_t ticks = (ns * self->caps.freq_hz) >> TIMER_SCALE_SHIFT;
-    trace_debug(MODULE, "firing every 0x%x ticks", ticks);
+    trace_debug(MODULE, "firing every 0x%x ticks\n", ticks);
 
     // periodic mode: set mode bit once, initial count auto-reloads every period
     lapic_write(LAPIC_REG_TIMER_DIVIDE, 0x3);
     lapic_write(LAPIC_REG_TIMER, LAPIC_TIMER_PERIODIC | CPU_TIMER_VECTOR);
     lapic_write(LAPIC_REG_TIMER_INITIAL, ticks);
-    trace_debug(MODULE, "done here");
+    trace_debug(MODULE, "done here\n");
     return 0;
 }
 

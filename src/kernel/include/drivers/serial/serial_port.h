@@ -73,6 +73,11 @@ static inline void uart_port_set_cons(uart_port_t *up, console_t *con)
     __uart_port_unlock_irqrestore(up);
 }
 
+static inline bool uart_port_is_locked(uart_port_t *up)
+{
+    return spinlock_is_locked(&up->lock);
+}
+
 static inline void uart_port_lock_irqsave(uart_port_t *up)
 {
     spinlock_acquire(&up->lock);

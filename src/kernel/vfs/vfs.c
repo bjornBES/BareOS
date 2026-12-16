@@ -94,7 +94,7 @@ status_t vfs_mount(device_t *dev, int flags)
 
     if (!fs->ident_fs)
     {
-        KERRNO_RETURN(KERRNO_UNSUCCESS, "%s dose not have ident_fs set", fs->name);
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "%s dose not have ident_fs set\n", fs->name);
     }
 
     if (dev->class->type != block_class.type)
@@ -106,7 +106,7 @@ status_t vfs_mount(device_t *dev, int flags)
 
     if (fs->ident_fs(dev, &blk_dev->fs_ident) != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_UNSUCCESS, "%s did not identify itself", fs->name);
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "%s did not identify itself\n", fs->name);
     }
 
     // hexdump(&blk_dev->fs_ident, sizeof(fs_ident_t), 16);
@@ -119,7 +119,7 @@ status_t vfs_mount(device_t *dev, int flags)
         return ret;
     }
 
-    trace_debug(MODULE, "vol = %p", vol);
+    // trace_debug(MODULE, "vol = %p", vol);
     char *path = kzmalloc(CONFIG_MAX_VOLUME_LENGTH);
     size_t path_count = 0;
 #if CONFIG_VOLUME_POSTFIX != 0 && CONFIG_VOLUME_PREFIX != 0
@@ -151,15 +151,15 @@ status_t vfs_open_internal(const char *path, int flags, int mode, vfs_node_t **o
     status_t ret = path_lookup(path, &node);
     if (ret != KERRNO_SUCCESS)
     {
-        trace_err(MODULE, "returned %i", ret);
+        trace_err(MODULE, "returned %i\n", ret);
         return ret;
     }
 
     volume_t *vol = node->mountpoint->volume;
     mountpoint_t *mnt = node->mountpoint;
 
-    trace_debug(MODULE, "vol->fs->name = %s", vol->fs->name);
-    trace_debug(MODULE, "vol->fs->open @ %p", vol->fs->open);
+    // trace_debug(MODULE, "vol->fs->name = %s", vol->fs->name);
+    // trace_debug(MODULE, "vol->fs->open @ %p", vol->fs->open);
     ret = vol->fs->open(node, vol->device, mnt);
     KERRNO_CHECK_RETURN(ret);
     if (ret != KERRNO_SUCCESS)
@@ -167,7 +167,7 @@ status_t vfs_open_internal(const char *path, int flags, int mode, vfs_node_t **o
         return ret;
     }
 
-    trace_debug(MODULE, "node = %p", node);
+    // trace_debug(MODULE, "node = %p", node);
 
     node->flags = flags;
     node->opened = true;
@@ -208,11 +208,11 @@ status_t vfs_close(vfs_node_t *node)
 status_t vfs_read(vfs_node_t *node, void *buf, off_t offset, size_t len, ssize_t *out_read)
 {
     mountpoint_t *mount = node->mountpoint;
-    trace_debug(MODULE, "mount = %p", mount);
+    // trace_debug(MODULE, "mount = %p", mount);
     volume_t *volume = mount->volume;
-    trace_debug(MODULE, "volume = %p", volume);
+    // trace_debug(MODULE, "volume = %p", volume);
     device_t *dev = volume->device;
-    trace_debug(MODULE, "dev = %p", dev);
+    // trace_debug(MODULE, "dev = %p", dev);
     if (node->fs->read == NULL)
     {
         return KERRNO_UNSUCCESS;
@@ -227,7 +227,7 @@ status_t vfs_write(vfs_node_t *node, const void *buf, off_t offset, size_t len, 
     device_t *dev = volume->device;
     if (node->fs->write == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "fs \"%s\" doesn't have write", node->fs->name);
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "fs \"%s\" doesn't have write\n", node->fs->name);
     }
     return node->fs->write(node, buf, offset, len, out_read, dev, mount);
 }

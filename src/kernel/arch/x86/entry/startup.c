@@ -49,24 +49,24 @@
 
 status_t breakpoint(intr_frame_t *frame)
 {
-    trace_debug("breakpoint", "breakpoint");
+    trace_debug("breakpoint", "breakpoint\n");
     frame_arch_dump_frame(frame);
     return KERRNO_SUCCESS;
 }
 
 status_t write_registers(intr_frame_t *regs)
 {
-    trace_debug("DEBUG", "======== DEBUG ========");
-    trace_debug(MODULE, "from cpu %d", cpu_arch_get_current());
+    trace_debug("DEBUG", "======== DEBUG ========\n");
+    trace_debug(MODULE, "from cpu %d\n", cpu_arch_get_current());
     frame_arch_dump_frame(regs);
-    trace_debug("DEBUG", "======== DEBUG ========");
+    trace_debug("DEBUG", "======== DEBUG ========\n");
     return KERRNO_SUCCESS;
 }
 
 status_t double_fault(intr_frame_t *regs)
 {
     frame_arch_dump_frame(regs);
-    trace_err("double", "double fault");
+    trace_err("double", "double fault\n");
 
     FUNC_NOT_IMPLEMENTED();
     return ENOSYS;
@@ -74,7 +74,7 @@ status_t double_fault(intr_frame_t *regs)
 
 status_t general_protection_fault(intr_frame_t *frame)
 {
-    trace_err("GPF", "General Protection Fault 0x%x", frame->error);
+    trace_err("GPF", "General Protection Fault 0x%x\n", frame->error);
     frame_arch_dump_frame(frame);
     uint8_t table = BIT_GET_RANGE(frame->error, 1, 2);
     uint16_t selector = frame->error & ~0x3;
@@ -93,7 +93,7 @@ status_t general_protection_fault(intr_frame_t *frame)
     {
         idt_dump_selector(selector);
     }
-    KERNEL_PANIC("GPF", "KERNEL GOT a GPF from %u ss", frame->error);
+    KERNEL_PANIC("GPF", "KERNEL GOT a GPF from %u ss\n", frame->error);
 
     FUNC_NOT_IMPLEMENTED();
     return ENOSYS;
@@ -101,7 +101,7 @@ status_t general_protection_fault(intr_frame_t *frame)
 
 status_t segment_not_present(intr_frame_t *frame)
 {
-    trace_err("SNP", "Segment not present 0x%x", frame->error);
+    trace_err("SNP", "Segment not present 0x%x\n", frame->error);
     frame_arch_dump_frame(frame);
     uint8_t table = BIT_GET_RANGE(frame->error, 1, 2);
     uint16_t selector = frame->error & ~0x3;
@@ -120,7 +120,7 @@ status_t segment_not_present(intr_frame_t *frame)
     {
         idt_dump_selector(selector);
     }
-    KERNEL_PANIC("SNP", "KERNEL GOT a SNP from %u ss", frame->error);
+    KERNEL_PANIC("SNP", "KERNEL GOT a SNP from %u ss\n", frame->error);
 
     FUNC_NOT_IMPLEMENTED();
     return ENOSYS;
@@ -133,12 +133,12 @@ status_t page_fault(intr_frame_t *regs)
     vaddr_t cr2;
     __asm__("mov %0, cr2" : "=rm"(cr2));
 
-    trace_info(MODULE, "========== PAGE FAULT ==========");
+    trace_info(MODULE, "========== PAGE FAULT ==========\n");
     frame_arch_dump_frame(regs);
-    trace_info(MODULE, "\t{ cr2 = %016p }", cr2);
-    trace_info(MODULE, "========== PAGE FAULT ==========");
+    trace_info(MODULE, "\t{ cr2 = %016p }\n", cr2);
+    trace_info(MODULE, "========== PAGE FAULT ==========\n");
 
-    KERNEL_PANIC("PF", "KERNEL GOT a PF at %p", cr2);
+    KERNEL_PANIC("PF", "KERNEL GOT a PF at %p\n", cr2);
     FUNC_NOT_IMPLEMENTED();
     return ENOSYS;
 }
@@ -180,30 +180,30 @@ __init void arch_setup(boot_params_t *boot_params)
 
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_CORE);
 
-    trace_debug(MODULE, "max_phys = 0x%x/%d", arch_runtime_data.paging.max_phys, arch_runtime_data.paging.max_phys);
-    trace_debug(MODULE, "pse = 0x%x", arch_runtime_data.paging.pse);
-    trace_debug(MODULE, "pae = 0x%x", arch_runtime_data.paging.pae);
-    trace_debug(MODULE, "pat = 0x%x", arch_runtime_data.paging.pat);
-    trace_debug(MODULE, "pse_36 = 0x%x", arch_runtime_data.paging.pse_36);
-    trace_debug(MODULE, "paging_64 = 0x%x", arch_runtime_data.paging.paging_64);
-    trace_debug(MODULE, "la47 = 0x%x", arch_runtime_data.paging.la47);
-    trace_debug(MODULE, "huge_pdpt = 0x%x", arch_runtime_data.paging.huge_pdpt);
-    trace_debug(MODULE, "global = 0x%x", arch_runtime_data.paging.global);
-    trace_debug(MODULE, "has_nx = 0x%x", arch_runtime_data.paging.has_nx);
-    trace_debug(MODULE, "has_user_pke = 0x%x", arch_runtime_data.paging.has_user_pke);
-    trace_debug(MODULE, "has_super_pke = 0x%x", arch_runtime_data.paging.has_super_pke);
+    trace_debug(MODULE, "max_phys = 0x%x/%d\n", arch_runtime_data.paging.max_phys, arch_runtime_data.paging.max_phys);
+    trace_debug(MODULE, "pse = 0x%x\n", arch_runtime_data.paging.pse);
+    trace_debug(MODULE, "pae = 0x%x\n", arch_runtime_data.paging.pae);
+    trace_debug(MODULE, "pat = 0x%x\n", arch_runtime_data.paging.pat);
+    trace_debug(MODULE, "pse_36 = 0x%x\n", arch_runtime_data.paging.pse_36);
+    trace_debug(MODULE, "paging_64 = 0x%x\n", arch_runtime_data.paging.paging_64);
+    trace_debug(MODULE, "la47 = 0x%x\n", arch_runtime_data.paging.la47);
+    trace_debug(MODULE, "huge_pdpt = 0x%x\n", arch_runtime_data.paging.huge_pdpt);
+    trace_debug(MODULE, "global = 0x%x\n", arch_runtime_data.paging.global);
+    trace_debug(MODULE, "has_nx = 0x%x\n", arch_runtime_data.paging.has_nx);
+    trace_debug(MODULE, "has_user_pke = 0x%x\n", arch_runtime_data.paging.has_user_pke);
+    trace_debug(MODULE, "has_super_pke = 0x%x\n", arch_runtime_data.paging.has_super_pke);
 
     // trace_debug(MODULE, "max_ext_subleaf = 0x%x", max_ext_subleaf);
 
     {
         bp_arch = kmalloc(sizeof(boot_params_t));
-        trace_debug(MODULE, "bootParams @ %p", bp_arch);
+        trace_debug(MODULE, "bootParams @ %p\n", bp_arch);
         vaddr_t virt_bootParams = ((vaddr_t)boot_params + PAGE_SIZE);
         mmu_map_region(&kernel_page, PAGE_SIZE, 0, sizeof(boot_params_t), kernel_text_flags, NULL);
         memcpy(bp_arch, (void *)virt_bootParams, sizeof(boot_params_t));
         mmu_free_region(&kernel_page, virt_bootParams, sizeof(boot_params_t));
 
-        trace_debug(MODULE, "bootParams @ %p", bp_arch);
+        trace_debug(MODULE, "bootParams @ %p\n", bp_arch);
         pmm_insert_resource(bp_arch);
     }
     bp_arch->arch_runtime_data = &arch_runtime_data;

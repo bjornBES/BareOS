@@ -16,12 +16,12 @@
 
 #define ARCH_CALL          ASMCALL
 
-#define INTERNAL           static
+#define INTERNAL           
 
 #define UNREACHABLE()      __builtin_unreachable()
 
 #define INLINE             inline
-#define INTERNAL_INLINE    static inline
+#define INTERNAL_INLINE    /* static inline */
 #define FORCE_INLINE       static ALWAYS_INLINE
 
 #define inline_asm         __asm__ __volatile__

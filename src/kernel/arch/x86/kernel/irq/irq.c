@@ -72,6 +72,11 @@ void irq_restore(reg_t irq)
 #endif
 }
 
+void irq_arch_breakpoint()
+{
+    inline_asm("int3");
+}
+
 status_t irq_arch_init(const irq_controller_t *controller)
 {
     ENTER_FUNC("");
@@ -105,7 +110,7 @@ status_t irq_arch_allocate_vector(cpu_entry_t *entry, interrupt_vector_t offset,
 {
     if (entry->active_irq_count == MAX_IRQ_VECTORS)
     {
-        KERRNO_RETURN(KERRNO_DEVICE_FULL);
+        KERRNO_RETURN_NO_PRINT(KERRNO_DEVICE_FULL);
     }
     cpu_t *cpu = entry->cpu;
     spinlock_acquire(&cpu->irq_action_lock);
@@ -119,7 +124,7 @@ status_t irq_arch_allocate_vector(cpu_entry_t *entry, interrupt_vector_t offset,
         }
     }
     spinlock_release(&cpu->irq_action_lock);
-    KERRNO_RETURN(KERRNO_IRQ_VECTOR_ALLOC_FAILED, "");
+    KERRNO_RETURN_NO_PRINT(KERRNO_IRQ_VECTOR_ALLOC_FAILED);
 }
 
 status_t irq_arch_free_vector(cpu_entry_t *entry, interrupt_vector_t offset, interrupt_vector_t vector)
@@ -176,13 +181,13 @@ INTERNAL status_t irq_arch_get_vector(cpu_logical_id_t target, interrupt_vector_
             ret = irq_arch_allocate_vector(cpu, offset, &vector);
             if (ret)
             {
-                KERRNO_RETURN(KERRNO_IRQ_ALLOC_FAILED);
+                KERRNO_RETURN_NO_PRINT(KERRNO_IRQ_ALLOC_FAILED);
             }
         }
     }
     if (ret)
     {
-        KERRNO_RETURN(KERRNO_DEVICE_FULL, "didn't find a free cpu handler");
+        KERRNO_RETURN(KERRNO_DEVICE_FULL, "didn't find a free cpu handler\n");
     }
     *vector_out = vector;
     *entry_out = entry; */
@@ -196,7 +201,7 @@ status_t irq_arch_register(irq_controller_t *current, irq_source_t source, cpu_e
     spinlock_acquire(&cpu->irq_action_lock);
     irq_action_t *action = desc->action;
 
-    uint8_t handler_index = action->vector - IRQ_BASE;
+    uint8_t handler_index = desc->id;
 
     cpu->irq_actions[handler_index] = action;
     entry->active_irq_count++;
@@ -218,7 +223,7 @@ status_t irq_arch_register(irq_controller_t *current, irq_source_t source, cpu_e
         if (ret)
         {
             spinlock_release(&cpu->irq_action_lock);
-            KERRNO_RETURN(KERRNO_UNSUCCESS);
+            KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS);
         }
     }
 
