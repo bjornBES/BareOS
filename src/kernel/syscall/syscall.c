@@ -35,7 +35,7 @@
      SYS_BARE)
 
 #define sys_X(nr, name, sysname, sysnameupper, ...) extern status_t sys_##name(syscall_info_t *info, intptr_t *out_val);
-#define X(nr, name, sysname, sysnameupper, ...) extern status_t name(syscall_info_t *info, intptr_t *out_val);
+#define X(nr, name, sysname, sysnameupper, ...)     extern status_t name(syscall_info_t *info, intptr_t *out_val);
 // #if (SYS_BARE & CONFIG_ENABLED_SYS) == SYS_BARE
 #include <syscall/syscall_table_bareos.tbl>
 // #endif
@@ -45,24 +45,24 @@
 #define CHECK_VERSION(_sys, version)                                                    \
     ((((_sys) & CONFIG_ENABLED_SYS) == SYS_BARE && (version) <= CONFIG_BAREOS_VERSION))
 
-#define sys_X(nr, name, sysname, sysnameupper, ret, _pledge, _abi, _sys, version, ...) \
-    [nr] = (syscall_function_info_t) {                                             \
-        .number = nr,                                                              \
-        .call_dose_return = ret,                                                   \
-        .pledge = _pledge,                                                         \
-        .abi = _abi,                                                               \
-        .handler = (CHECK_VERSION(_sys, version))                                  \
-            ? sys_##name                                                                 \
+#define sys_X(nr, name, sysname, sysnameupper, ret, _pledge, _abi, _sys, version) \
+    [nr] = (syscall_function_info_t) {                                            \
+        .number = nr,                                                             \
+        .call_dose_return = ret,                                                  \
+        .pledge = _pledge,                                                        \
+        .abi = _abi,                                                              \
+        .handler = (CHECK_VERSION(_sys, version))                                 \
+            ? sys_##name                                                          \
             : NULL},
 
-#define X(nr, name, sysname, sysnameupper, ret, _pledge, _abi, _sys, version, ...) \
-    [nr] = (syscall_function_info_t) {                                             \
-        .number = nr,                                                              \
-        .call_dose_return = ret,                                                   \
-        .pledge = _pledge,                                                         \
-        .abi = _abi,                                                               \
-        .handler = (CHECK_VERSION(_sys, version))                                  \
-            ? name                                                                 \
+#define X(nr, name, sysname, sysnameupper, ret, _pledge, _abi, _sys, version) \
+    [nr] = (syscall_function_info_t) {                                        \
+        .number = nr,                                                         \
+        .call_dose_return = ret,                                              \
+        .pledge = _pledge,                                                    \
+        .abi = _abi,                                                          \
+        .handler = (CHECK_VERSION(_sys, version))                             \
+            ? name                                                            \
             : NULL},
 
 syscall_function_info_t syscall_table[] = {

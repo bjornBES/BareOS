@@ -55,7 +55,7 @@ typedef union process_exit_code
     uint32_t raw;
 } process_exit_code_t;
 
-typedef struct thread thread_t;
+struct thread;
 
 typedef struct process
 {
@@ -94,7 +94,7 @@ typedef struct process
 
     // threads
     list_t threads;
-    thread_t *main_thread;
+    struct thread *main_thread;
 
     // process
     fd_table_t fd_table;

@@ -15,6 +15,12 @@
 
 #include "debug/debug.h"
 
+#include "mm/memdefs.h"
+
+#include "process/process.h"
+
+#include "memory.h"
+
 #include "align.h"
 
 #define DEF_FLAGS(name, pre, r, w, exec_code, is_user, cac, glo, grow_down) \
@@ -68,6 +74,52 @@ DEFINE_FLAGS_READ_ONLY(rodata_flags, /* exec */ 0, /* user */ 1);
 
 // MMIO
 DEFINE_FLAGS_MMIO(mmio_flags);
+
+status_t mmu_page_fault_handler(intr_frame_t *frame, mmu_fault_info_t *info)
+{
+    if (info->fault_addr <= USER_NULL_ZONE_SIZE)
+    {
+        // Null exception
+        pr_err("NULL pointer dereference\n");
+        pr_err("need signals for this\n");
+        // TODO need signals
+        FUNC_NOT_IMPLEMENTED();
+    }
+    if (info->fault_addr < MEMORY_DIRECT_MAP_VIRT_BASE)
+    {
+        // within user space
+        if (info->user)
+        {
+            // user mode fault
+            return proc_page_fault(info);
+        }
+    }
+    return KERRNO_UNSUCCESS;
+}
+
+spinlock_t page_copy_lock = {0};
+
+void mmu_copy_contents(paddr_t src, paddr_t dst)
+{
+    spinlock_acquire(&page_copy_lock);
+
+    // map src and dst into scratch windows
+    mmu_arch_map_page(&kernel_page, MEMORY_PHYS_COPY_SRC, src, kernel_data_flags, NULL);
+    mmu_arch_map_page(&kernel_page, MEMORY_PHYS_COPY_DST, dst, kernel_data_flags, NULL);
+
+    // flush TLB for both
+    mmu_arch_flush_page(MEMORY_PHYS_COPY_SRC);
+    mmu_arch_flush_page(MEMORY_PHYS_COPY_DST);
+
+    memset((void *)MEMORY_PHYS_COPY_DST, 0, PAGE_SIZE);
+    memcpy((void *)MEMORY_PHYS_COPY_DST, (void *)MEMORY_PHYS_COPY_SRC, PAGE_SIZE);
+
+    // unmap scratch windows
+    mmu_arch_unmap(&kernel_page, MEMORY_PHYS_COPY_SRC, NULL);
+    mmu_arch_unmap(&kernel_page, MEMORY_PHYS_COPY_DST, NULL);
+
+    spinlock_release(&page_copy_lock);
+}
 
 status_t mmu_map_region(page_table_t *table, vaddr_t _virt, paddr_t _phys, size_t size, mmu_flags_t flags, size_t *out_size)
 {

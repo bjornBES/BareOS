@@ -194,4 +194,9 @@ vaddr_t mmu_arch_phys_to_virt(page_table_t *table, paddr_t phys);
 /// @param[in] table The page table to dump 
 void paging_print_tree(page_table_t *table);
 
+/// @brief Check if the addr is within user space.
+/// @param[in] addr The address to check.
+/// @return true if the addr is within user space and false if it isn't.
+bool mmu_arch_is_user(vaddr_t addr);
+
 /// @}

@@ -21,33 +21,33 @@ typedef struct page_table
 typedef struct mmu_flags
 {
     // indicates the entry needs to be present
-    uint8_t present     : 1;
+    uint8_t present : 1;
 
     // indicates the entry needs to be readable
-    uint8_t read        : 1;
+    uint8_t read : 1;
 
     // indicates the entry needs to be writable
-    uint8_t write       : 1;
+    uint8_t write : 1;
 
     // indicates the entry needs to be executable
-    uint8_t exec        : 1;
+    uint8_t exec : 1;
 
     // indicates the entry is a user mode entry
-    uint8_t user        : 1;
+    uint8_t user : 1;
 
     // indicates that the entry shouldn't be cached
-    uint8_t cached      : 1;
+    uint8_t cached : 1;
 
     // indicates that the entry shouldn't be flushed when flushing pages
-    uint8_t global      : 1;
+    uint8_t global : 1;
 
     /* VMA policy */
 
     // indicates that the VMA entry is going down in the address space
-    uint8_t grows_down  : 1;
+    uint8_t grows_down : 1;
 
     // indicates that the entry is marked with copy on write
-    uint8_t cow         : 1;
+    uint8_t cow : 1;
 
     // indicates that the entry is not yet allocate in the pmm
     uint8_t allocatable : 1;
@@ -58,7 +58,7 @@ typedef struct mmu_flags
     // note: Arch-owned: only arch-specific mapping code sets or interprets this. Generic kernel code must always pass this as 0 for kernel mappings.
     uint8_t large : 1;
 
-    uint8_t reserved1    : 5;
+    uint8_t reserved1 : 5;
 } mmu_flags_t;
 
 typedef struct
@@ -94,22 +94,26 @@ typedef struct
     mmu_flags_t entry_flags;
 
     // indicates a write fault
-    uint8_t write     : 1;
+    uint32_t write : 1;
+
+    // indicates a read fault
+    uint32_t read : 1;
 
     // indicates a user fault
-    uint8_t user      : 1;
+    uint32_t user : 1;
+    
+    // indicates a user-space fault
+    uint32_t user_space : 1;
 
-    // page not present vs protection violation
-    uint8_t present   : 1;
+    // page not present
+    uint32_t present : 1;
 
     // indicates a instruction fetch fault
-    uint8_t fetch     : 1;
+    uint32_t fetch : 1;
 
     // indicates if the active page directory is the kernel
-    uint8_t as_kernel : 1;
+    uint32_t as_kernel : 1;
 
     // indicates if the faulting page/vma had cow enabled
-    uint8_t is_cow    : 1;
-
-    uint8_t res       : 2;
-} mmu_fault_info;
+    uint32_t is_cow : 1;
+} mmu_fault_info_t;

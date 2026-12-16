@@ -8,6 +8,7 @@
  * -----
  */
 
+#include "process/process_fork.h"
 #include "process/process.h"
 
 #include "mm/vma/vma.h"
@@ -21,9 +22,8 @@
 
 #define MODULE "process-fork"
 
-INTERNAL status_t proc_clone(process_t *dest, process_t *src)
+status_t proc_clone(process_t *dest, process_t *src)
 {
-    vma_clone(dest->vma, src->vma);
     memcpy(&dest->loader_data, &src->loader_data, sizeof(loader_data_t));
     dest->pledged = src->pledged;
     dest->pledge_mask = src->pledge_mask;
@@ -31,14 +31,29 @@ INTERNAL status_t proc_clone(process_t *dest, process_t *src)
     dest->user = src->user;
     memcpy(dest->path, src->path, CONFIG_MAX_PATH_LENGTH);
     memcpy(dest->volume, src->volume, CONFIG_MAX_VOLUME_LENGTH);
-    memcpy(&dest->fd_table, &src->fd_table, sizeof(fd_table_t));
+    vfs_clone_node(&src->fd_table, &dest->fd_table);
 
+    return KERRNO_SUCCESS;
+}
+
+status_t proc_fork(process_t *parent, process_t *child)
+{
+    vma_allocate(&child->vma);
+    vma_clone(child->vma, parent->vma);
+    
+    proc_clone(child, parent);
+    
+    proc_add(parent, child);
+    
+    vfs_clone_node(&parent->fd_table, &child->fd_table);
+    
+    FUNC_NOT_IMPLEMENTED();
     return KERRNO_SUCCESS;
 }
 
 status_t proc_vfork(process_t *parent, process_t *child)
 {
-    vma_allocate(&child->vma);
+    child->vma = kzmalloc(sizeof(vma_memory_t));
     proc_clone(child, parent);
 
     proc_add(parent, child);
@@ -52,6 +67,7 @@ status_t proc_vfork(process_t *parent, process_t *child)
 status_t proc_spawn(process_t *parent, process_t *child)
 {
     vma_allocate(&child->vma);
+    vma_std_spaces(child->vma);
 
     if (parent)
     {

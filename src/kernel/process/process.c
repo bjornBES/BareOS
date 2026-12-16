@@ -12,6 +12,10 @@
 #include "process/process.h"
 #include "process/pid.h"
 
+#include "mm/pmm/pmm.h"
+
+#include "mm/vma/vma.h"
+
 #include "asm/cpu_arch.h"
 
 #include "sched/sched.h"
@@ -34,6 +38,55 @@ ALWAYS_INLINE INTERNAL void process_unlock(process_t *proc)
 
 #define LOCK_NAME proc_lock
 DEF_LOCK(LOCK_NAME);
+
+status_t proc_page_fault(mmu_fault_info_t *info)
+{
+    process_t *current_proc;
+    status_t ret = process_get_current(&current_proc);
+
+    vma_t *vma;
+    ret = vma_find(current_proc->vma, info->fault_addr, &vma);
+    if (ret)
+    {
+        // no vma
+        pr_err("need signals for this\n");
+        // TODO need signals
+        FUNC_NOT_IMPLEMENTED();
+    }
+
+    paddr_t phys_addr;
+    mmu_arch_virt_to_phys(&info->page_directory, info->fault_addr, &phys_addr);
+
+    if (vma->flags.write)
+    {
+        if (info->write && info->present && info->is_cow)
+        {
+            pr_info("Fault was a COW\n");
+            paddr_t new_phys;
+            pmm_alloc_frame(&new_phys);
+
+            mmu_copy_contents(phys_addr, new_phys);
+            pmm_deref_frame(phys_addr); // decrement old frame's refcount
+            mmu_arch_unmap(current_proc->vma->page_directory, PAGE_ALIGN_DOWN(info->fault_addr), NULL);
+
+            // remap this VA to new_phys with write=1, cow=0
+            mmu_flags_t new_flags = info->entry_flags;
+            new_flags.write = 1;
+            new_flags.cow = 0;
+            new_flags.user = 1;
+            ret = mmu_arch_map_page(current_proc->vma->page_directory, PAGE_ALIGN_DOWN(info->fault_addr), new_phys, new_flags, NULL);
+            mmu_arch_flush_page(info->fault_addr);
+            return ret;
+        }
+        else if (info->read && info->present && info->is_cow)
+        {
+            // no vma
+            KERNEL_PANIC(MODULE, "That should not happen\n");
+        }
+    }
+
+    return KERRNO_UNSUCCESS;
+}
 
 status_t proc_allocate(process_t *parent, process_t **out_proc)
 {

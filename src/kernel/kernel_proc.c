@@ -9,6 +9,8 @@
  */
 
 #include "process/process.h"
+#include "process/process_exec.h"
+#include "process/process_fork.h"
 #include "thread/thread.h"
 
 #include "drivers/tty/tty.h"

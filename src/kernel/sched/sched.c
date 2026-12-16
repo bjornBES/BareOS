@@ -69,12 +69,8 @@ uint8_t sched_init_done;
 
 uint32_t total_threads = 0;
 
-// static uint32_t queue_size = 0;
-
 static thread_t *blocked_queue[CONFIG_SCHED_MAX_THREADS] = {0};
 static uint32_t blocked_queue_size = 0;
-
-// static uint32_t queue_head = 0;
 
 status_t sched_thread_reap(thread_t *t)
 {
@@ -98,11 +94,9 @@ void scheduler_tick(void *_)
     {
         return;
     }
-    // scheduler_wakeup_check();
 
     if (current_thread == NULL)
     {
-        schedule(NULL);
         return;
     }
 
@@ -171,13 +165,12 @@ INTERNAL_INLINE thread_t *sched_next()
     if (thread != NULL)
     {
         total_threads--;
-        // sched_log_debug(MODULE, "thread from cpu %u", entry_me->logical_id);
+        sched_log_debug(MODULE, "thread%u from local core%u\n", thread->tid, entry_me->logical_id);
         // sched_print_thread_info(thread);
         spinlock_release(&entry_me->local_runq_lock);
         return thread;
     }
     spinlock_release(&entry_me->local_runq_lock);
-    // sched_log_debug(MODULE, "next");
 
     // 2. global queue
     spinlock_acquire(&sched_runq.lock);
@@ -185,6 +178,7 @@ INTERNAL_INLINE thread_t *sched_next()
     if (thread != NULL)
     {
         total_threads--;
+        sched_log_debug(MODULE, "thread%u from global\n", thread->tid);
         // sched_print_thread_info(thread);
         spinlock_release(&sched_runq.lock);
         return thread;
@@ -207,6 +201,7 @@ INTERNAL_INLINE thread_t *sched_next()
 
         if (thread != NULL)
         {
+            sched_log_debug(MODULE, "thread%u from other core%u\n", thread->tid, other->logical_id);
             total_threads--;
             return thread;
         }
@@ -257,11 +252,12 @@ spinlock_t schedule_lock = {0};
 
 status_t schedule(intr_frame_t *regs)
 {
+    spinlock_acquire(&schedule_lock);
     irq_arch_disable();
-    // spinlock_acquire(&schedule_lock);
+    sched_log_info(MODULE, "schedule\n");
     if (sched_init_done == 0)
     {
-        // spinlock_release(&schedule_lock);
+        spinlock_release(&schedule_lock);
         if (regs != NULL)
         {
             irq_eoi(regs->interrupt);
@@ -292,7 +288,7 @@ status_t schedule(intr_frame_t *regs)
 
     if (entry->current)
     {
-        // sched_log_debug(MODULE, "current_thread->state = %u", current_thread->state);
+        sched_log_debug(MODULE, "current_thread->state = %u\n", current_thread->state);
         current_thread->last_cpu = entry;
         if (current_thread->is_idle_thread)
         {
@@ -324,25 +320,19 @@ status_t schedule(intr_frame_t *regs)
             // sched_print_thread_info(current_thread);
         }
     }
-    // sched_log_debug(MODULE, "finding next now");
-    // if (cpu->current == NULL)
-    // {
-    //     irq_eoi(0);
-    // irq_arch_enable();
-    //     return RETURN_FAILED;
-    // }
 try_again:
     thread_t *next = sched_next();
-    if (!next->is_idle_thread)
-    {
-        // sched_log_debug(MODULE, "next = %p tid = %u", next, next->tid);
-        // irq_arch_disable();
-    }
-    // sched_print_thread_info(next);
     if (next == NULL)
     {
-        KERNEL_PANIC(MODULE, "sched next gave a NULL thread\n");
+        // This should never happen
+        KERNEL_PANIC(MODULE, "Sched next gave a NULL thread\n");
     }
+
+    if (!next->in_queue && next->state != THREAD_READY)
+    {
+        goto try_again;
+    }
+
     if (next->state == THREAD_REMAINS)
     {
         if (next != current_thread)
@@ -353,65 +343,32 @@ try_again:
         sched_add(next);
         goto try_again;
     }
-    if (!next->in_queue && next->state != THREAD_READY)
-    {
-        goto try_again;
-    }
-    if (next->state != THREAD_READY)
-    {
-        sched_log_debug(MODULE, "thread not ready\n");
-        // goto try_again;
-    }
-
-    /*     if (next->proc && next->proc->state == PROC_STATE_SUSPENDED)
-        {
-            fprintf(VFS_FD_DEBUG, "========== proc is suspended ==========");
-            irq_arch_disable();
-            current_thread->timeslice = current_thread->timeslice_reset; // reload
-            irq_eoi(0);
-            // spinlock_release(&schedule_lock);
-            return RETURN_GOOD;
-        } */
-    if (current_thread && current_thread->state == THREAD_REMAINS)
-    {
-        // sched_log_debug(MODULE, "thread (%u) is gonna die soon", current_thread->tid);
-        sched_add(current_thread);
-    }
-
-    if (regs != NULL && current_thread != NULL)
-    {
-        current_thread->ctx.regs = regs;
-        if (!current_thread->is_idle_thread)
-        {
-        }
-    }
 
     if (current_thread != NULL)
     {
-        // sched_log_debug(MODULE, "current_thread = %p", current_thread);
-        // sched_log_debug(MODULE, "current_thread->proc = %p", current_thread->proc);
-        // sched_log_debug(MODULE, "next->proc = %p", next->proc);
+        if (regs != NULL)
+        {
+            current_thread->ctx.regs = regs;
+        }
+
         if (next->proc != current_thread->proc)
         {
-            if (next->tid == 0 || next->proc == NULL)
+            if (next->is_kernel_thread || next->proc == NULL)
             {
-                // fprintf(VFS_FD_STDOUT, "switch to kernel");
                 mmu_arch_load_table(&kernel_page);
             }
             else
             {
-                // sched_log_debug(MODULE, "next->proc->pid = %u", next->proc->pid);
-                // sched_log_debug(MODULE, "next->proc->vma = %p", next->proc->vma);
-                // fprintf(VFS_FD_STDOUT, "switch to process %u", next->proc->pid);
+                sched_log_debug(MODULE, "next->proc->pid = %u\n", next->proc->pid);
+                sched_log_debug(MODULE, "next->proc->vma = %p\n", next->proc->vma);
                 mmu_arch_copy_from_kernel(next->proc->vma->page_directory);
                 mmu_arch_load_table(next->proc->vma->page_directory);
             }
-            // sched_log_debug(MODULE, "here3");
         }
         current_thread->last_cpu = entry;
     }
 
-    // spinlock_release(&schedule_lock);
+    spinlock_release(&schedule_lock);
     schedule_switch(next, regs);
     return KERRNO_SUCCESS;
 }
@@ -430,11 +387,11 @@ INTERNAL ALWAYS_INLINE void sched_algorithm_enqueue(sched_class_t *class, void *
 status_t sched_add(thread_t *t)
 {
     // ENTER_FUNC("%p", t);
-    // sched_log_debug(MODULE, "adding thread %u/%p", t->tid, t);
+    sched_log_info(MODULE, "adding thread %u/%p\n", t->tid, t);
     // sched_log_debug(MODULE, "total_threads = %u", total_threads);
-    // sched_log_debug(MODULE, "in_queue = %u", t->in_queue);
     if (t->is_idle_thread)
     {
+        sched_log_debug(MODULE, "thread is idle\n");
         // sched_log_debug(MODULE, "ignore %u", t->tid);
         return 1;
     }
@@ -468,7 +425,7 @@ status_t sched_add(thread_t *t)
 
     if (entry_target)
     {
-        // sched_log_debug(MODULE, "in cpu %u", entry_target->arch_id);
+        sched_log_debug(MODULE, "in core%u\n", entry_target->arch_id);
         spinlock_acquire(&entry_target->local_runq_lock);
         sched_algorithm_enqueue(entry_target->sched_class, entry_target->runq_data, t);
         // list_push_tail(&entry_target->local_runq, &t->node);
@@ -486,7 +443,7 @@ status_t sched_add(thread_t *t)
     }
     else
     {
-        // sched_log_debug(MODULE, "in global");
+        sched_log_debug(MODULE, "in global\n");
         spinlock_acquire(&sched_runq.lock);
         sched_algorithm_enqueue(sched_runq.sched_class, sched_runq.threads, t);
         total_threads++;
@@ -503,6 +460,7 @@ status_t sched_has_work(cpu_entry_t *entry)
     spinlock_acquire(&sched_runq.lock);
     if (sched_runq.sched_class->ops.thread_count(sched_runq.threads) > 0)
     {
+        sched_log_info(MODULE, "found work for core%u from global\n", entry->logical_id);
         // sched_thread_info();
         spinlock_release(&sched_runq.lock);
         return KERRNO_SUCCESS;
@@ -511,6 +469,7 @@ status_t sched_has_work(cpu_entry_t *entry)
     spinlock_acquire(&entry->local_runq_lock);
     if (entry->sched_class->ops.thread_count(entry->runq_data) > 0)
     {
+        sched_log_info(MODULE, "found work for core%u from self\n", entry->logical_id);
         // sched_thread_info();
         spinlock_release(&entry->local_runq_lock);
         return KERRNO_SUCCESS;
@@ -550,7 +509,7 @@ status_t sched_preempt()
 
 NORETURN void sched_thread_exit(uintptr_t ret)
 {
-    sched_log_debug(MODULE, "marking t%u as dead\n", current_thread->tid);
+    sched_log_info(MODULE, "marking t%u as dead\n", current_thread->tid);
     current_thread->return_value = ret;
     current_thread->state = THREAD_REMAINS;
     schedule(NULL); // never returns

@@ -276,7 +276,7 @@ INTERNAL const char *const console_level_names[] =
 
 INTERNAL bool suppress_message_printing(console_t *con, console_write_level_t level)
 {
-    // log_debug(MODULE, "con->console_loglevel = 0x%x, level = 0x%x", con->console_loglevel, level);
+    // log_debug(MODULE, "con->console_loglevel = 0x%x, level = 0x%x, == %u", con->console_loglevel, level, FLAG_GET(con->console_loglevel, level) == level);
     return FLAG_GET(con->console_loglevel, level) == level;
 }
 

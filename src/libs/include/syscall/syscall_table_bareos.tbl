@@ -8,9 +8,9 @@
  * -----
  */
 
-// nr,  name,               syscall name,   syscall name upper, return,     pledge,         ABI,        sys,        version,    arg_types
+// nr,      name,               syscall name,   syscall name upper, return,     pledge,         ABI,        sys,        version
 // X(0,    vfs_user_read,  read,           READ,               true,       PLEDGE_STDIO,   SYSV64, SYS_BARE,   0x0010000,  fd_t,   void*,  size_t)
-sys_X(1,   vfs_user_write,  write,          WRITE,              true,       PLEDGE_STDIO,   ABI_SYSV64, SYS_BARE,   0x0001000,  fd_t,   void*,  size_t)
+sys_X(1,    vfs_user_write,     write,          WRITE,              true,       PLEDGE_STDIO,   ABI_SYSV64, SYS_BARE,   0x0001000)
 // X(4,    vfs_user_stat,  stat,           STAT,               true,       PLEDGE_STDIO,   SYSV64, SYS_BARE,   0x0010000,  char *, stat_t *)
 // X(7,    process_waitpid,waitpid,        WAITPID,            true,       PLEDGE_PROC,    SYSV64, SYS_BARE,   0x0010000,  pid_t, int *, int)
 // X(9,    memory_mmap,    mmap,           MMAP,               true,       PLEDGE_MALLOC,  SYSV64, SYS_BARE,   0x0010000,  void*, size_t, int, int, fd_t, off_t)
@@ -25,7 +25,7 @@ sys_X(1,   vfs_user_write,  write,          WRITE,              true,       PLED
 // X(20,   io_writev,      writev,         WRITEV,             false,      PLEDGE_STDIO,   SYSV64, SYS_BARE,   0x0010000,  fd_t, iovec_t *, int)
 // X(24,   sched_yield,    yield,          YIELD,              true,       PLEDGE_PROC,    SYSV64, SYS_BARE,   0x0010000)
 // X(39,   process_get_pid,getpid,         GETPID,             true,       PLEDGE_STDIO,   SYSV64, SYS_BARE,   0x0010000)
-// X(57,   process_fork,   fork,           FORK,               true,       PLEDGE_PROC,    SYSV64, SYS_BARE,   0x0010000)
+sys_X(57,   proc_user_fork,     fork,           FORK,               true,       PLEDGE_PROC,    ABI_SYSV64, SYS_BARE,   0x0001000)
 // X(58,   process_vfork,  vfork,          VFORK,              true,       PLEDGE_PROC,    SYSV64, SYS_BARE,   0x0010000)
 // X(59,   process_execve, execve,         EXECVE,             false,      PLEDGE_EXEC,    SYSV64, SYS_BARE,   0x0010000,  const char*, char*[], char*[])
 // X(60,   exit_exit,      exit,           EXIT,               false,      0,              SYSV64, SYS_BARE,   0x0010000,  uint32_t)
@@ -36,4 +36,4 @@ sys_X(1,   vfs_user_write,  write,          WRITE,              true,       PLED
 // X(110,  proc_get_ppid,  getppid,        GETPPID,            true,       PLEDGE_STDIO,   SYSV64, SYS_BARE,   0x0010000)
 // X(158,  arch_prctl,     arch_prctl,     ARCH_PRCTL,         true,       PLEDGE_STDIO,   SYSV64, SYS_BARE,   0x0010000,  int, uint64_t)
 // X(231,  proc_exit_group,exit_group,     EXIT_GROUP,         true,       PLEDGE_PROC,    SYSV64, SYS_BARE,   0x0010000,  int)
-// X(512,  pledge_pledge,  pledge,         PLEDGE,             true,       0,              SYSV64, SYS_BARE,   0x0010000,  pledge_flags_t)
+sys_X(512,  pledge_user_pledge, pledge,         PLEDGE,             true,       0,              ABI_SYSV64, SYS_BARE,   0x0001000)

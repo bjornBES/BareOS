@@ -1,0 +1,61 @@
+/*
+ * File: memdefs.h
+ * File Created: 16 Dec 2026
+ * Author: BjornBEs
+ * -----
+ * Last Modified: 16 Dec 2026
+ * Modified By: BjornBEs
+ * -----
+ * 
+ */
+
+#pragma once
+
+#include <types.h>
+
+#define MEMORY_MIN (vaddr_t)0x0000000000000000
+#define MEMORY_MAX (vaddr_t)0xFFFFFFFFFFFFFFFFul
+
+#define USER_NULL_ZONE_BASE (vaddr_t)0x0000000000000000u
+#define USER_NULL_ZONE_SIZE (vaddr_t)0x0000000000010000u
+
+// ? (32) or 0x0000200000000000 (64)
+#define USER_HEAP_BASE (vaddr_t)0x0000200000000000ull
+#define USER_HEAP_SIZE (vaddr_t)0x0000100000000000ull
+
+// ? (32) or 0x00003FFFFFFF0000 (64)
+#define USER_VDSO_VIRT   (vaddr_t)0x00003FFFFFFF0000ull
+
+#define MMAP_ARENA_START 0x0000400000000000ull
+#define MMAP_ARENA_END   0x00005FFFFFFFFFFFull
+
+// 0x00000000C0000000 (32) or 0x0000600000000000 (64)
+#ifdef __i686__
+#define USER_STACK_END
+#define USER_STACK_TOP (vaddr_t)0x00000000C0000000ull
+#else
+#define USER_STACK_SIZE (vaddr_t)0x0000200000000000ull
+#define USER_STACK_END  (vaddr_t)0x00007FFFFFFFF000ull
+#define USER_STACK_TOP  (vaddr_t)0x0000600000000000ull
+#endif
+
+// ? (32) or 0xFFFF800000000000 (64)
+#define MEMORY_DIRECT_MAP_VIRT_BASE (vaddr_t)0xFFFF800000000000ull
+
+// ? (32) or 0xFFFFFFF000000000 (64)
+#define MEMORY_MMIO_VIRT_BASE (vaddr_t)0xFFFFFFF000000000ull
+
+// ? (32) or 0xFFFFFFF800000000 (64)
+#define MEMORY_DMA_VIRT_BASE (vaddr_t)0xFFFFFFF800000000ull
+
+#define MEMORY_PHYS_COPY_SRC  (vaddr_t)0xFFFFFFFD00000000ull // scratch window 1
+#define MEMORY_PHYS_COPY_DST  (vaddr_t)0xFFFFFFFD00001000ull // scratch window 2
+
+// ? (32) or 0xFFFFFFFDF0000000 (64)
+#define MEMORY_CPU_STACKS_VIRT_BASE (vaddr_t)0xFFFFFFFDF0000000ull
+
+// ? (32) or 0xFFFFFFFE00000000 (64)
+#define MEMORY_STACKS_VIRT_BASE (vaddr_t)0xFFFFFFFE00000000ull
+
+// ? (32) or 0xFFFFFFFE80000000 (64)
+#define MEMORY_HEAP_VIRT_BASE (vaddr_t)0xFFFFFFFE80000000ull

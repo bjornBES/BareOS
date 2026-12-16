@@ -29,7 +29,7 @@ pid_t getpid()
 
 pid_t fork()
 {
-    return 0; // syscall0(SYS_FORK);
+    return (pid_t)syscall0(SYS_FORK);
 }
 
 void _exit(int status)

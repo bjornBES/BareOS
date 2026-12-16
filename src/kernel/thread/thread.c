@@ -87,7 +87,7 @@ status_t thread_create_user(process_t *proc, vaddr_t ustack, uint32_t flags, thr
     }
 
     // fake iretq frame — CPU pops these on iretq
-    t->kstack = thread_user_arch_ctx_init(t, proc->loader_data.entry, kstack, ustack, 0);
+    t->kstack = thread_arch_user_ctx_init(t, proc->loader_data.entry, kstack, ustack, 0);
     t->tid = get_tid();
     thread_set_priority(t, PRIORITY_NORMAL);
     t->is_user_thread = true;
@@ -95,6 +95,20 @@ status_t thread_create_user(process_t *proc, vaddr_t ustack, uint32_t flags, thr
     t->proc = proc;
 
     *out = t;
+    return KERRNO_SUCCESS;
+}
+
+status_t thread_create_and_copy(thread_t *src, thread_t **out_t)
+{
+    thread_t *t = thread_allocate();
+    *out_t = t;
+    memcpy(t, src, sizeof(thread_t));
+
+    t->proc = NULL;
+    t->tid = get_tid();
+    t->is_main_thread = 0;
+    t->state = THREAD_READY;
+
     return KERRNO_SUCCESS;
 }
 

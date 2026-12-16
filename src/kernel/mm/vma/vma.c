@@ -178,6 +178,22 @@ void vma_insert(vma_memory_t *mm, vma_t *new)
     // trace_debug(MODULE, "vma_insert DONE");
 }
 
+status_t vma_find(vma_memory_t *mm, vaddr_t addr, vma_t **out_vma)
+{
+    ENTER_FUNC("%p, %p", mm, addr);
+    vma_t *vma = mm->mmap;
+    while (vma)
+    {
+        if (addr >= vma->start && addr < vma->end)
+        {
+            *out_vma = vma;
+            return KERRNO_SUCCESS;
+        }
+        vma = vma->next;
+    }
+    KERRNO_RETURN(KERRNO_ADDRESS_NOT_EXIST);
+}
+
 status_t do_mmap(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t type, mmu_flags_t flags, vma_t **out_vma)
 {
     ENTER_FUNC("%p, %p, 0x%x, %u, 0x%x, %p", mm, addr, size, type, flags, out_vma);
@@ -307,7 +323,11 @@ status_t vma_allocate(vma_memory_t **out_vma)
     vma_memory_t *vma_mm = kzmalloc(sizeof(vma_memory_t));
     *out_vma = vma_mm;
     mmu_arch_create_table(&vma_mm->page_directory);
+    return KERRNO_SUCCESS;
+}
 
+status_t vma_std_spaces(vma_memory_t *vma_mm)
+{
     trace_info(MODULE, "mmap stack vma_mm = %p\n", vma_mm);
     vma_t *stack;
     do_mmap_eager(vma_mm, USER_STACK_TOP, PAGE_SIZE * 2, VMA_ANONYMOUS, stack_flags, &stack);

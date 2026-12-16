@@ -56,10 +56,10 @@ vaddr_t thread_arch_ctx_init(thread_t *thread, thread_func_t entry, vaddr_t ksta
     frame->ss = KERNEL_DATA_SELECTOR;
     frame->ds = KERNEL_DATA_SELECTOR;
     frame->es = KERNEL_DATA_SELECTOR;
-// #if CONFIG_ENABLE_SMP == 0
-//     frame->gs = KERNEL_DATA_SELECTOR;
-//     frame->fs = KERNEL_DATA_SELECTOR;
-// #endif
+    // #if CONFIG_ENABLE_SMP == 0
+    //     frame->gs = KERNEL_DATA_SELECTOR;
+    //     frame->fs = KERNEL_DATA_SELECTOR;
+    // #endif
     frame->pc = (vaddr_t)kthread_entry;
 
     frame->flags = X86_EFLAGS_IF | X86_EFLAGS_FIXED;
@@ -75,7 +75,7 @@ vaddr_t thread_arch_ctx_init(thread_t *thread, thread_func_t entry, vaddr_t ksta
     return stack_frame;
 }
 
-vaddr_t thread_user_arch_ctx_init(thread_t *thread, vaddr_t entry, vaddr_t kstack, vaddr_t ustack, uint64_t arg)
+vaddr_t thread_arch_user_ctx_init(thread_t *thread, vaddr_t entry, vaddr_t kstack, vaddr_t ustack, uint64_t arg)
 {
     ENTER_FUNC(MODULE, "%p, %p, %p", thread, entry, arg);
     // carve a fake frame and stack at top of kernel stack
@@ -92,10 +92,10 @@ vaddr_t thread_user_arch_ctx_init(thread_t *thread, vaddr_t entry, vaddr_t kstac
     frame->ss = USER_DATA_SELECTOR | 3;
     frame->ds = USER_DATA_SELECTOR | 3;
     frame->es = USER_DATA_SELECTOR | 3;
-// #if CONFIG_ENABLE_SMP == 0
-//     frame->gs = USER_DATA_SELECTOR | 3;
-//     frame->fs = USER_DATA_SELECTOR | 3;
-// #endif
+    // #if CONFIG_ENABLE_SMP == 0
+    //     frame->gs = USER_DATA_SELECTOR | 3;
+    //     frame->fs = USER_DATA_SELECTOR | 3;
+    // #endif
     frame->pc = (vaddr_t)entry;
 
     frame->flags = X86_EFLAGS_IF | X86_EFLAGS_FIXED;
@@ -107,4 +107,24 @@ vaddr_t thread_user_arch_ctx_init(thread_t *thread, vaddr_t entry, vaddr_t kstac
 
     // frame_arch_dump_frame(frame);
     return stack_frame;
+}
+
+status_t thread_arch_set_frame(thread_t *thread, intr_frame_t *frame)
+{
+    ENTER_FUNC(MODULE, "%p, %p", thread, frame);
+
+    frame->cs = USER_CODE_SELECTOR | 3;
+    frame->ss = USER_DATA_SELECTOR | 3;
+    frame->ds = USER_DATA_SELECTOR | 3;
+    frame->es = USER_DATA_SELECTOR | 3;
+
+    memcpy(thread->ctx.regs, frame, sizeof(intr_frame_t));
+
+    return KERRNO_SUCCESS;
+}
+
+status_t thread_arch_set_return_val(thread_t *thread, reg_t value)
+{
+    thread->ctx.regs->ax = value;
+    return KERRNO_SUCCESS;
 }

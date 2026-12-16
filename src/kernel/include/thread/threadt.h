@@ -39,7 +39,6 @@ typedef enum
 } thread_state_t;
 
 // typedef struct arch_cpu_info cpu_t;
-typedef struct thread thread_t;
 
 typedef struct thread
 {
@@ -84,7 +83,7 @@ typedef struct thread
 
     uintptr_t return_value;
 
-    thread_t *next_runnable;
+    struct thread *next_runnable;
 } thread_t;
 
 #define to_thread(n) container_of(n, thread_t, LIST_ENTRY_NAME);

@@ -47,7 +47,7 @@ extern mmu_flags_t rodata_flags;
 // MMIO
 extern mmu_flags_t mmio_flags;
 
-int mmu_page_fault_handler(intr_frame_t *regs, mmu_fault_info *info);
+status_t mmu_page_fault_handler(intr_frame_t *frame, mmu_fault_info_t *info);
 
 void mmu_copy_contents(paddr_t src, paddr_t dst);
 

@@ -8,6 +8,7 @@
  * -----
  */
 
+#include "process/process_exec.h"
 #include "process/process.h"
 
 #include "asm/mmu_arch.h"
@@ -39,7 +40,7 @@ typedef struct process_args
     size_t str_size;
 } process_args_t;
 
-process_args_t *process_args_save(process_t *proc, char *argv[], char *envp[])
+INTERNAL process_args_t *process_args_save(process_t *proc, char *argv[], char *envp[])
 {
     ENTER_FUNC("%p, %p, %p", proc, argv, envp);
     process_args_t *info = kzmalloc(sizeof(process_args_t));
@@ -95,7 +96,7 @@ process_args_t *process_args_save(process_t *proc, char *argv[], char *envp[])
     return info;
 }
 
-status_t process_args_parse(process_args_t *info, process_t *proc)
+INTERNAL status_t process_args_parse(process_args_t *info, process_t *proc)
 {
     ENTER_FUNC("%p, %p", info, proc);
     int argc = info->argc;
@@ -169,7 +170,7 @@ status_t process_args_parse(process_args_t *info, process_t *proc)
     return argc;
 }
 
-status_t process_load(const char *path, process_t *proc)
+INTERNAL status_t process_load(const char *path, process_t *proc)
 {
     char volume[CONFIG_MAX_VOLUME_LENGTH];
     if (path_split_prefix(path, volume, NULL))
@@ -218,6 +219,7 @@ status_t proc_exec(process_t *proc, const char *path, char *argv[], char *envp[]
         vma_free(proc->vma);
     }
     vma_allocate(&proc->vma);
+    vma_std_spaces(proc->vma);
 
     trace_info(MODULE, "loading program %s\n", path);
     mmu_arch_load_table(proc->vma->page_directory);

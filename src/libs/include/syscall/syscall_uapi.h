@@ -10,8 +10,8 @@
 
 #pragma once
 
-#define sys_X(nr, name, sysname, sysnameupper, ret, pledge, abi, _sys, version, ...) SYS_##sysnameupper = nr,
-#define X(nr, name, sysname, sysnameupper, ret, pledge, abi, _sys, version, ...) SYS_##sysnameupper = nr,
+#define sys_X(nr, name, sysname, sysnameupper, ret, pledge, abi, _sys, version) SYS_##sysnameupper = nr,
+#define X(nr, name, sysname, sysnameupper, ret, pledge, abi, _sys, version) SYS_##sysnameupper = nr,
 
 typedef enum
 {

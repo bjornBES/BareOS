@@ -57,7 +57,7 @@ int mmu_arch_page_fault(intr_frame_t *frame)
 {
     // irq_arch_disable();
     __asm__("cli");
-    mmu_fault_info info;
+    mmu_fault_info_t info;
 
     // pmm_print_info_verbose();
 
@@ -76,29 +76,19 @@ int mmu_arch_page_fault(intr_frame_t *frame)
 
     info.fault_addr = cr2;
 
-    // mmu_flags_t entry_flags;
-#ifdef PAGING_64
-    /*     page_table_entry64 *entry = paging64_get_entry(&info.page_directory, cr2, PAGING_LEVEL_PT, 0, 0);
-        if (!entry)
-        {
-            entry = paging64_get_entry(&info.page_directory, cr2, PAGING_LEVEL_PD, 0, 0);
-        }
-        if (entry)
-        {
-            entry_flags = pte_to_mm_flags(entry->raw & PAGE_FLAGS_MASK);
-            // trace_debug(MODULE, "flags = %x raw = %x", entry_flags, entry->raw & PAGE_FLAGS_MASK);
-        } */
-    paging_print_info(&info.page_directory, cr2);
-#else
-#endif
+    mmu_mapping_t entry;
+    paging_get_entry(&info.page_directory, cr2, &entry);
+
+    // paging_print_info(&info.page_directory, cr2);
 
     info.as_kernel = cr3_is_kernel;
     info.present = BIT_GET(frame->error, 0);
     info.write = BIT_GET(frame->error, 1);
+    info.read = !info.write;
     info.user = BIT_GET(frame->error, 2);
     info.fetch = BIT_GET(frame->error, 4);
-    // info.entry_flags = entry_flags;
-    // info.is_cow = entry_flags.cow;
+    info.entry_flags = entry.flags;
+    info.is_cow = entry.flags.cow;
     info.pc = frame->pc;
     info.sp = frame->sp;
 
@@ -113,10 +103,7 @@ int mmu_arch_page_fault(intr_frame_t *frame)
     trace_info(MODULE, "[Page Fault] HLAT paging %s\n", BIT_GET(frame->error, 7) BOOL_TO_STRING);
     trace_info(MODULE, "[Page Fault] SGX-specific access-control %s\n", BIT_GET(frame->error, 15) BOOL_TO_STRING);
 
-    KERNEL_PANIC(MODULE, "\n");
-
-    // int result = mmu_page_fault_handler(frame, &info);
-    return 1;
+    return mmu_page_fault_handler(frame, &info);
 }
 
 void mmu_arch_init(boot_params_t *bp)
@@ -145,7 +132,6 @@ void mmu_arch_init(boot_params_t *bp)
     {
         KERNEL_PANIC(MODULE, "\n");
     }
-    
 
     size_t pmm_size = ALIGN_2_UP(info->phys_end - info->phys_start, 0x1000000);
     trace_warn(MODULE, "pmm_start = %p pmm_end = %p\n", phys_start, info->phys_end);
