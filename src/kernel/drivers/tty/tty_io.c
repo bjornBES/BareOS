@@ -461,7 +461,8 @@ status_t tty_write_room(tty_struct_t *tty, size_t *out_size)
         }
         return tty->ops->write_room(tty, out_size);
     }
-    return 2048;
+    *out_size = 2048;
+    return KERRNO_SUCCESS;
 }
 
 status_t tty_do_resize(tty_struct_t *tty, winsize_t *ws)

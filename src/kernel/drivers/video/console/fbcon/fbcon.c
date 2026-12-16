@@ -417,7 +417,7 @@ status_t fbcon_putcs(vc_data_t *vc, const vt_cell_t *s, size_t count, uint32_t x
 status_t fbcon_switch(vc_data_t *vc)
 {
     ENTER_FUNC("%p", vc);
-    log_debug(MODULE, "vc = %p, vc->current_font = %p", vc, vc->current_font);
+    // log_debug(MODULE, "vc = %p, vc->current_font = %p", vc, vc->current_font);
     video_framebuffer_t *info = fbcon_info_from_console(vc->vc_index);
     display_device_t *p = fb_display[vc->vc_index];
 
@@ -462,8 +462,8 @@ status_t fbcon_init(vc_data_t *vc, bool do_init)
         // }
         vc->vc_cols = fb->current_mode.mode_x_res / vc->current_font->width;
         vc->vc_rows = fb->current_mode.mode_y_res / vc->current_font->height;
-        log_debug(MODULE, "display_dev->frame_buffer = %ux%ux%u", fb->current_mode.mode_x_res, fb->current_mode.mode_y_res, display_dev->frame_buffer.bpp);
-        log_debug(MODULE, "%ux%u", vc->vc_cols, vc->vc_rows);
+        // log_debug(MODULE, "display_dev->frame_buffer = %ux%ux%u", fb->current_mode.mode_x_res, fb->current_mode.mode_y_res, display_dev->frame_buffer.bpp);
+        // log_debug(MODULE, "%ux%u", vc->vc_cols, vc->vc_rows);
         // 1280/8=160
         // 1024/16=64
     }

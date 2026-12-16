@@ -1,2 +1,2 @@
 load_kernel=boot/kernel.elf
-console=e9 earlycon=e9,io,0xE9 console=tty0 console=ttyS0 serial=0x3F8 serialtype=ports
+console=e9 earlycon=e9,io,0xE9 console=tty0 serial=0x3F8 serialtype=ports

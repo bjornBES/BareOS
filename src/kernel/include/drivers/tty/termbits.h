@@ -47,7 +47,7 @@
 #define OPOST     BIT(0) // Perform output processing
 #define OLCUC     BIT(1) // Map lower case to upper case on output.
 #define ONLCR     BIT(2) // Map NL to CR-NL on output.
-#define OCRNL     BIT(3)
+#define OCRNL     BIT(3) // Map CR to CR-NL on output.
 #define ONOCR     BIT(4)
 #define ONLRET    BIT(5)
 #define OFILL     BIT(6)

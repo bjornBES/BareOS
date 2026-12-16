@@ -226,7 +226,7 @@ status_t list_pop_tail(list_t *list, list_node_t **out)
     if (!curr_node)
     {
         spinlock_release_log(&list->list_lock);
-        return NULL; // empty list
+        KERRNO_RETURN(KERRNO_NOT_ALLOWED, "empty list\n");
     }
 
     list->tail = curr_node->prev;

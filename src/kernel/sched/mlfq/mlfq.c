@@ -77,7 +77,6 @@ status_t mlfq_yield(void *runq_data, thread_t *current)
     {
         KERRNO_RETURN(KERRNO_BAD_VALUE, "current thread is null");
     }
-    (void)runq_data;
     if (current->priority + MLFQ_PROMOTE_STEP <= PRIORITY_L8)
     {
         current->priority = current->priority + MLFQ_PROMOTE_STEP;
@@ -150,7 +149,12 @@ status_t mlfq_enqueue(void *runq_data, thread_t *t)
     t->in_queue = true;
     mlfq_data_t *q = runq_data;
     int b = priority_to_bucket(t->priority);
-    list_push_tail(&q->queues[b], &THIS_NODE(t));
+    status_t ret = list_push_tail(&q->queues[b], &THIS_NODE(t));
+    if (ret)
+    {
+        t->in_queue = false;
+        LOG_RETURN(ret);
+    }
     q->count++;
     return KERRNO_SUCCESS;
 }
@@ -176,7 +180,7 @@ void *mlfq_init(void *runq_data)
         runq_data = kmalloc(sizeof(mlfq_data_t));
         q = runq_data;
     }
-    for (int i = 0; i < MLFQ_NUM_BUCKETS - 1; i++)
+    for (int i = 0; i < MLFQ_NUM_BUCKETS; i++)
     {
         list_initialize(&q->queues[i]);
     }

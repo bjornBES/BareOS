@@ -113,7 +113,7 @@ void scheduler_tick(void *_)
     if (entry->need_resched)
     {
         entry->need_resched = false;
-        sched_yield();
+        sched_preempt();
         return;
     }
 
@@ -127,7 +127,7 @@ void scheduler_tick(void *_)
     {
         if (current_thread->timeslice == 0 || current_thread->priority != level_before)
         {
-            sched_yield();
+            sched_preempt();
             return;
         }
     }
@@ -239,11 +239,11 @@ INTERNAL NORETURN void schedule_switch(thread_t *next, intr_frame_t *frame)
     cpu_arch_set_kernel_stack(cpu_arch_get_current(), (vaddr_t)current_thread->kstack);
     if (!current_thread->is_idle_thread)
     {
-        sched_log_debug(MODULE, "switching to tid %u %p\n", current_thread->tid, current_thread->kstack);
+        sched_log_debug(MODULE, "switching to tid %u %p p %u\n", current_thread->tid, current_thread->kstack, current_thread->priority);
         // frame_arch_dump_frame(current_thread->ctx.regs);
         // frame_arch_dump_frame((intr_frame_t *)current_thread->ctx.sp);
     }
-    
+
     context_arch_switch(current_thread->ctx.sp);
 
     sched_log_debug(MODULE, "something is wrong\n");
@@ -538,13 +538,14 @@ status_t sched_yield()
         return KERRNO_SUCCESS;
     }
     // ENTER_FUNC(MODULE, "", "");
+    sched_preempt();
+    return KERRNO_SUCCESS;
+}
+
+status_t sched_preempt()
+{
     scheduler_arch_yield();
     return KERRNO_SUCCESS;
-    // KERNEL_PANIC(MODULE, "thread didn't yield");
-    // while (true)
-    // {
-    //     ;
-    // }
 }
 
 NORETURN void sched_thread_exit(uintptr_t ret)
@@ -618,7 +619,6 @@ status_t sched_init(thread_t *main_thread)
             }
         }
 
-
         extern uintptr_t THREAD_CALL_FUNC(smp_arch_idle_thread)(uintptr_t _);
         thread_create_kernel(THREAD_CALL_FUNC(smp_arch_idle_thread), 0, 0, &entry->idle);
         thread_set_priority(entry->idle, PRIORITY_MIDDLE_SHORT);
@@ -626,6 +626,7 @@ status_t sched_init(thread_t *main_thread)
 
         entry->sched_class = (sched_class_t *)active_sched_class;
         entry->runq_data = entry->sched_class->ops.init(entry->runq_data);
+        sched_log_debug(MODULE, "done init for cpu%u\n", entry->logical_id);
     }
 
     kfree(args);

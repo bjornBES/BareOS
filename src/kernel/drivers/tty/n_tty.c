@@ -593,7 +593,6 @@ INTERNAL int do_output_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c, i
 INTERNAL status_t process_output(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t c)
 {
     mutex_lock(&ldata->output_lock);
-    // guard(mutex)(&ldata->output_lock);
     
     size_t size = 0;
     status_t ret = tty_write_room(tty, &size);
@@ -646,7 +645,7 @@ INTERNAL ssize_t process_output_block(tty_struct_t *tty, n_tty_data_t *ldata, co
                 }
                 if (O_ONLCR(tty))
                 {
-                    break;
+                    goto do_write;
                 }
                 ldata->canon_column = ldata->column;
                 break;
@@ -1133,7 +1132,7 @@ status_t n_tty_write(tty_struct_t *tty, vfs_node_t *file, const uint8_t *buf, si
             while (count > 0)
             {
                 num = process_output_block(tty, ldata, b, count);
-                // trace_debug(MODULE, "num = %u", num);
+                // log_debug(MODULE, "num = %u", num);
                 if (num < 0)
                 {
                     if (num == KERRNO_WOULD_BLOCK)
@@ -1152,6 +1151,7 @@ status_t n_tty_write(tty_struct_t *tty, vfs_node_t *file, const uint8_t *buf, si
                 }
                 if (process_output(tty, ldata, *b))
                 {
+                    // log_debug(MODULE, "here0");
                     break;
                 }
                 b++;

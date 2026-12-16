@@ -289,10 +289,10 @@ status_t bochs_set_mode(display_device_t *display_dev, const display_mode_t *mod
 
     if ((uint32_64_t)mode->mode_x_res * (uint32_64_t)mode->mode_y_res * (uint32_64_t)framebuffer->bpp / 8 > b->fb_size)
     {
-        log_debug(MODULE, "mode->mode_x_res = 0x%x", mode->mode_x_res);
-        log_debug(MODULE, "mode->mode_y_res = 0x%x", mode->mode_y_res);
-        log_debug(MODULE, "framebuffer->bpp = 0x%x", framebuffer->bpp);
-        log_debug(MODULE, "b->fb_size = 0x%x", b->fb_size);
+        // log_debug(MODULE, "mode->mode_x_res = 0x%x", mode->mode_x_res);
+        // log_debug(MODULE, "mode->mode_y_res = 0x%x", mode->mode_y_res);
+        // log_debug(MODULE, "framebuffer->bpp = 0x%x", framebuffer->bpp);
+        // log_debug(MODULE, "b->fb_size = 0x%x", b->fb_size);
         KERRNO_RETURN(KERRNO_BAD_ARGUMENT, "\n");
     }
 

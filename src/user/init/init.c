@@ -13,9 +13,9 @@
 
 int main()
 {
-    printf("\nHello world!!\n");
-    printf("Hello world!!\n");
-    printf("Hello world!!\n");
+    write(1, (const void*)"\nHello world!!\n", 15);
+    write(1, (const void*)"Hello world!!\n", 14);
+    write(1, (const void*)"Hello world!!\n", 14);
     write(2, (const void*)"Hello world\n", 12);
     while (true)
     {

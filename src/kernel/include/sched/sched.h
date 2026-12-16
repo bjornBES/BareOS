@@ -28,5 +28,6 @@ status_t sched_remove(thread_t *t);
 status_t sched_add(thread_t *t);
 
 status_t sched_yield();
+status_t sched_preempt();
 void sched_thread_exit(uintptr_t ret);
 status_t sched_has_work(cpu_entry_t *entry);

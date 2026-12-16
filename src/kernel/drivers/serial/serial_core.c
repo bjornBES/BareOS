@@ -212,8 +212,14 @@ INTERNAL status_t serial_startup(tty_struct_t *tty, uart_state_t *state)
 
 status_t uart_tty_write(tty_struct_t *tty, const uint8_t *buf, size_t count, ssize_t *size_out)
 {
-    ENTER_FUNC("%p, %p, %p, %p", tty, buf, count, size_out);
+    ENTER_FUNC("%p, %p, %u, %p", tty, buf, count, size_out);
     uart_state_t *state = tty->tty_dev->driver_data;
+
+    if (!count)
+    {
+        *size_out = 0;
+        return KERRNO_SUCCESS;
+    }
 
     uart_port_t *port = uart_port_ref_lock(state);
 

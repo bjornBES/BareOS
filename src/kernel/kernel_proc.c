@@ -51,8 +51,6 @@ status_t kernel_pid0(process_t *process)
     // irq_arch_breakpoint();
     irq_arch_enable();
 
-    sched_yield();
-
     // proc_run(process_pid1);
 
     while (true)
@@ -75,7 +73,7 @@ void kernel_start_pid0()
     process->vma->page_directory = &kernel_page;
 
     vfs_open_file(&process->fd_table, "/@DEVFS/vtty", NULL);
-    vfs_open_file(&process->fd_table, "/@DEVFS/ttyS0", NULL);
+    vfs_open_file(&process->fd_table, "/@DEVFS/vtty", NULL);
     vfs_open_file(&process->fd_table, "/@DEVFS/ttyS0", NULL);
 
     thread_t *main_thread;
