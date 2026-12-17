@@ -30,8 +30,8 @@ status_t fadt_parse()
 
     table_verify_checksum(&fadt->h);
 
-    trace_debug(MODULE, "fadt->dsdt = %p\n", fadt->dsdt);
-    trace_debug(MODULE, "fadt->x_dsdt = %p\n", fadt->x_dsdt);
+    // trace_debug(MODULE, "fadt->dsdt = %p\n", fadt->dsdt);
+    // trace_debug(MODULE, "fadt->x_dsdt = %p\n", fadt->x_dsdt);
 
     // paddr_t dsdt_phys = fadt->dsdt;
     // dsdt_init(dsdt_phys);

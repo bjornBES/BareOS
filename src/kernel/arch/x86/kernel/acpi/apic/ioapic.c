@@ -76,7 +76,7 @@ status_t ioapic_register(uint8_t ioapic_id, paddr_t ioapic_address, uint32_t gsi
     // apic_controller_caps.gsi_end = max(apic_controller_caps.gsi_end, ioapic_table[ioapic_count].gsi_end);
     apic_controller_caps.pin_count = ioapic_table[ioapic_id].ioapic_max_redir + 1;
 
-    trace_debug(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}\n", ioapic_count, ioapic_table[ioapic_count].io_apic_base, ioapic_table[ioapic_count].gsi_base, ioapic_table[ioapic_count].gsi_end, ioapic_table[ioapic_count].ioapic_max_redir);
+    pr_info("IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}\n", ioapic_count, ioapic_table[ioapic_count].io_apic_base, ioapic_table[ioapic_count].gsi_base, ioapic_table[ioapic_count].gsi_end, ioapic_table[ioapic_count].ioapic_max_redir);
     ioapic_table[ioapic_id].redir_entries[2].dont_use = true;
     ioapic_entry_t *entry = &ioapic_table[ioapic_count];
     for (uint32_t i = gsi_base; i < entry->ioapic_max_redir + 1; i++)
@@ -107,7 +107,7 @@ uint8_t ioapic_get_id(gsi_t target_gsi)
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
         ioapic_entry_t *entry = &ioapic_table[i];
-        trace_debug(MODULE, "IOAPIC %u: %u within %u-%u}\n", i, target_gsi, entry->gsi_base, entry->gsi_end);
+        // trace_debug(MODULE, "IOAPIC %u: %u within %u-%u}\n", i, target_gsi, entry->gsi_base, entry->gsi_end);
         if (target_gsi < entry->gsi_base)
         {
             continue;

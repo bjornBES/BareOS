@@ -39,7 +39,7 @@ vaddr_t thread_arch_ctx_init(thread_t *thread, thread_func_t entry, vaddr_t ksta
     vaddr_t stack_frame = kstack & ~0xFull;
     stack_frame -= sizeof(uint64_t);
     *((vaddr_t *)stack_frame) = (uint64_t)(void *)entry;
-    trace_debug(MODULE, "entry = %p\n", *((vaddr_t *)stack_frame));
+    // trace_debug(MODULE, "entry = %p\n", *((vaddr_t *)stack_frame));
 
     stack_frame -= sizeof(uint64_t);
     *((uint64_t *)stack_frame) = arg;
@@ -85,7 +85,7 @@ vaddr_t thread_arch_user_ctx_init(thread_t *thread, vaddr_t entry, vaddr_t kstac
     stack_frame -= sizeof(intr_frame_t);
     intr_frame_t *frame = (intr_frame_t *)stack_frame;
     memset(frame, 0, sizeof(intr_frame_t));
-    trace_debug(MODULE, "stack_frame = %p\n", stack_frame);
+    // trace_debug(MODULE, "stack_frame = %p\n", stack_frame);
 
     frame->sp = ustack;
     frame->cs = USER_CODE_SELECTOR | 3;

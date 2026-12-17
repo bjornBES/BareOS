@@ -49,17 +49,17 @@
 
 status_t breakpoint(intr_frame_t *frame)
 {
-    trace_debug("breakpoint", "breakpoint\n");
+    pr_info("breakpoint\n");
     frame_arch_dump_frame(frame);
     return KERRNO_SUCCESS;
 }
 
 status_t write_registers(intr_frame_t *regs)
 {
-    trace_debug("DEBUG", "======== DEBUG ========\n");
-    trace_debug(MODULE, "from cpu %d\n", cpu_arch_get_current());
+    pr_info("======== DEBUG ========\n");
+    pr_info("from cpu %d\n", cpu_arch_get_current());
     frame_arch_dump_frame(regs);
-    trace_debug("DEBUG", "======== DEBUG ========\n");
+    pr_info("======== DEBUG ========\n");
     return KERRNO_SUCCESS;
 }
 
@@ -180,35 +180,33 @@ __init void arch_setup(boot_params_t *boot_params)
 
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_CORE);
 
-    trace_debug(MODULE, "max_phys = 0x%x/%d\n", arch_runtime_data.paging.max_phys, arch_runtime_data.paging.max_phys);
-    trace_debug(MODULE, "pse = 0x%x\n", arch_runtime_data.paging.pse);
-    trace_debug(MODULE, "pae = 0x%x\n", arch_runtime_data.paging.pae);
-    trace_debug(MODULE, "pat = 0x%x\n", arch_runtime_data.paging.pat);
-    trace_debug(MODULE, "pse_36 = 0x%x\n", arch_runtime_data.paging.pse_36);
-    trace_debug(MODULE, "paging_64 = 0x%x\n", arch_runtime_data.paging.paging_64);
-    trace_debug(MODULE, "la47 = 0x%x\n", arch_runtime_data.paging.la47);
-    trace_debug(MODULE, "huge_pdpt = 0x%x\n", arch_runtime_data.paging.huge_pdpt);
-    trace_debug(MODULE, "global = 0x%x\n", arch_runtime_data.paging.global);
-    trace_debug(MODULE, "has_nx = 0x%x\n", arch_runtime_data.paging.has_nx);
-    trace_debug(MODULE, "has_user_pke = 0x%x\n", arch_runtime_data.paging.has_user_pke);
-    trace_debug(MODULE, "has_super_pke = 0x%x\n", arch_runtime_data.paging.has_super_pke);
+    // trace_debug(MODULE, "max_phys = 0x%x/%d\n", arch_runtime_data.paging.max_phys, arch_runtime_data.paging.max_phys);
+    // trace_debug(MODULE, "pse = 0x%x\n", arch_runtime_data.paging.pse);
+    // trace_debug(MODULE, "pae = 0x%x\n", arch_runtime_data.paging.pae);
+    // trace_debug(MODULE, "pat = 0x%x\n", arch_runtime_data.paging.pat);
+    // trace_debug(MODULE, "pse_36 = 0x%x\n", arch_runtime_data.paging.pse_36);
+    // trace_debug(MODULE, "paging_64 = 0x%x\n", arch_runtime_data.paging.paging_64);
+    // trace_debug(MODULE, "la47 = 0x%x\n", arch_runtime_data.paging.la47);
+    // trace_debug(MODULE, "huge_pdpt = 0x%x\n", arch_runtime_data.paging.huge_pdpt);
+    // trace_debug(MODULE, "global = 0x%x\n", arch_runtime_data.paging.global);
+    // trace_debug(MODULE, "has_nx = 0x%x\n", arch_runtime_data.paging.has_nx);
+    // trace_debug(MODULE, "has_user_pke = 0x%x\n", arch_runtime_data.paging.has_user_pke);
+    // trace_debug(MODULE, "has_super_pke = 0x%x\n", arch_runtime_data.paging.has_super_pke);
 
     // trace_debug(MODULE, "max_ext_subleaf = 0x%x", max_ext_subleaf);
 
     {
         bp_arch = kmalloc(sizeof(boot_params_t));
-        trace_debug(MODULE, "bootParams @ %p\n", bp_arch);
         vaddr_t virt_bootParams = ((vaddr_t)boot_params + PAGE_SIZE);
         mmu_map_region(&kernel_page, PAGE_SIZE, 0, sizeof(boot_params_t), kernel_text_flags, NULL);
         memcpy(bp_arch, (void *)virt_bootParams, sizeof(boot_params_t));
         mmu_free_region(&kernel_page, virt_bootParams, sizeof(boot_params_t));
 
-        trace_debug(MODULE, "bootParams @ %p\n", bp_arch);
         pmm_insert_resource(bp_arch);
     }
     bp_arch->arch_runtime_data = &arch_runtime_data;
 
-    paging_print_tree(&kernel_page);
+    // paging_print_tree(&kernel_page);
     rsdt_parse(bp_arch);
     
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_POSTCORE);

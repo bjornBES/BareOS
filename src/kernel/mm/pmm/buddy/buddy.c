@@ -145,7 +145,7 @@ status_t buddy_setup(allocator_info_t *out, const pmm_zone_info_t *info)
     buddy_t *global_buddy = (buddy_t *)phys_to_virt_auto(phys_buddy);
     memset(global_buddy, 0, sizeof(buddy_t));
 
-    trace_debug(MODULE, "start        = %016llx end      = %016llx\n", info->phys_start, info->phys_end);
+    // trace_debug(MODULE, "start        = %016llx end      = %016llx\n", info->phys_start, info->phys_end);
     size_t total_frames = PAGE_COUNT(info->phys_end - info->phys_start);
     size_t total_bits = 0;
     for (size_t i = 0; i < BUDDY_MAX_ORDER; i++)
@@ -189,8 +189,8 @@ status_t buddy_initialize(allocator_info_t *out, const pmm_zone_info_t *info)
     global_buddy->start = info->phys_start;
     global_buddy->end = info->phys_end;
     global_buddy->free_bitmap = (uint8_t *)phys_to_virt_auto(global_buddy->bitmap_phys);
-    trace_debug(MODULE, "global_buddy->bitmap_phys = %p\n", global_buddy->bitmap_phys);
-    trace_debug(MODULE, "global_buddy->free_bitmap = %p\n", global_buddy->free_bitmap);
+    // trace_debug(MODULE, "global_buddy->bitmap_phys = %p\n", global_buddy->bitmap_phys);
+    // trace_debug(MODULE, "global_buddy->free_bitmap = %p\n", global_buddy->free_bitmap);
     memset(global_buddy->free_bitmap, 0, global_buddy->bitmap_bytes);
 
     // trace_debug(MODULE, "region start=%p end=%p", global_buddy->start, global_buddy->end);
@@ -211,7 +211,7 @@ status_t buddy_initialize(allocator_info_t *out, const pmm_zone_info_t *info)
             order--;
         }
 
-        trace_debug(MODULE, "  inserting addr=%p order=%d\n", addr, order);
+        // trace_debug(MODULE, "  inserting addr=%p order=%d\n", addr, order);
         buddy_free_block(out, addr, order);
         addr += BUDDY_BLOCK_SIZE(order);
     }
@@ -231,13 +231,13 @@ void buddy_print_info_verbose(allocator_info_t *allocator)
             continue;
         }
 
-        trace_debug(MODULE, "  order[%u] blocks:\n", i);
+        pr_info("  order[%u] blocks:\n", i);
         buddy_free_node_t *node = o->free_list;
         size_t j = 0;
         while (node)
         {
             paddr_t addr = virt_to_phys_auto((vaddr_t)node);
-            trace_debug(MODULE, "    [%4zu] %p/%p index=0x%x\n", j, addr, node, buddy_block_index(global_buddy, addr, i));
+            pr_info("    [%4zu] %p/%p index=0x%x\n", j, addr, node, buddy_block_index(global_buddy, addr, i));
             node = node->next;
             j++;
         }
@@ -250,21 +250,21 @@ void buddy_print_info(allocator_info_t *allocator)
     frame_allocator_stats_t st;
     buddy_stats(allocator, &st);
 
-    trace_debug(MODULE, "=== Buddy Allocator Info ===\n");
-    trace_debug(MODULE, "Region: %p..%p (size: %x)\n\n", global_buddy->start, global_buddy->end, (uint32_t)(global_buddy->end - global_buddy->start));
+    pr_info("=== Buddy Allocator Info ===\n");
+    pr_info("Region: %p..%p (size: %x)\n\n", global_buddy->start, global_buddy->end, (uint32_t)(global_buddy->end - global_buddy->start));
 
     for (size_t i = 0; i < BUDDY_MAX_ORDER; i++)
     {
         size_t block_size = BUDDY_BLOCK_SIZE(i);
         size_t free_bytes = st.per_order_count[i] * block_size;
-        trace_debug(MODULE, "  order[%2u] block_size=%8x  count=%5u  free=%x bytes\n", i, block_size, st.per_order_count[i], free_bytes);
+        pr_info("  order[%2u] block_size=%8x  count=%5u  free=%x bytes\n", i, block_size, st.per_order_count[i], free_bytes);
     }
 
-    trace_debug(MODULE, "\n");
+    pr_info("\n");
     size_t total_free_bytes = st.free_frames * PAGE_SIZE;
     size_t total_bytes = st.total_frames * PAGE_SIZE;
-    trace_debug(MODULE, "Total free: %x/%x bytes (%u KiB / %u MiB)\n", total_free_bytes, total_bytes, (uint32_t)(total_free_bytes / 1024), (uint32_t)(total_free_bytes / (1024 * 1024)));
-    trace_debug(MODULE, "============================\n");
+    pr_info("Total free: %x/%x bytes (%u KiB / %u MiB)\n", total_free_bytes, total_bytes, (uint32_t)(total_free_bytes / 1024), (uint32_t)(total_free_bytes / (1024 * 1024)));
+    pr_info("============================\n");
 }
 
 void buddy_stats(allocator_info_t *allocator, frame_allocator_stats_t *out)

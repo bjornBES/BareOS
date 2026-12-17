@@ -175,7 +175,7 @@ void syscall_per_cpu_init(boot_params_t *bp)
 {
     x86_arch_data_t *data = bp->arch_runtime_data;
 #ifdef CONFIG_64BIT
-trace_debug(MODULE, "data->syscall.has_syscall = %u, data->has_msr = %u\n", data->syscall.has_syscall, data->has_msr);
+    // trace_debug(MODULE, "data->syscall.has_syscall = %u, data->has_msr = %u\n", data->syscall.has_syscall, data->has_msr);
     if (data->syscall.has_syscall && data->has_msr)
     {
         uint64_t efer = msr_get_64(MSR_EFER);
@@ -185,7 +185,7 @@ trace_debug(MODULE, "data->syscall.has_syscall = %u, data->has_msr = %u\n", data
         uint64_t star = 0;
         star |= (uint64_t)KERNEL_CODE_SELECTOR << 32;
         star |= (uint64_t)(UNUSED_SELECTOR | 3) << 48;
-        trace_debug(MODULE, "star = %p\n", star);
+        // trace_debug(MODULE, "star = %p\n", star);
         msr_set_64(MSR_STAR, star);
         msr_set_64(MSR_LSTAR, entry_syscall);
         msr_set_64(MSR_SYSCALL_MASK, X86_EFLAGS_AC | X86_EFLAGS_DF | X86_EFLAGS_IF | X86_EFLAGS_TF);

@@ -300,8 +300,8 @@ void timer_set_device_periodic_wrapper(uintptr_t _args)
 {
     ENTER_FUNC("%p", _args);
     periodic_function_args_t *args = (periodic_function_args_t *)_args;
-    trace_debug(MODULE, "source = %p\n", args->source);
-    trace_debug(MODULE, "source->name = %s\n", args->source->name);
-    trace_debug(MODULE, "source->arm_periodic = %p\n", args->source->arm_periodic);
+    // trace_debug(MODULE, "source = %p\n", args->source);
+    // trace_debug(MODULE, "source->name = %s\n", args->source->name);
+    // trace_debug(MODULE, "source->arm_periodic = %p\n", args->source->arm_periodic);
     args->source->arm_periodic(args->source, args->ns, args->cb);
 }

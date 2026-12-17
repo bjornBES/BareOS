@@ -34,7 +34,6 @@ NORETURN __init void kernel_entry(boot_params_t *boot_params)
     initcall_t *funcs = (initcall_t *)&__initcall_constr;
     while (*funcs != NULL)
     {
-        trace_debug(MODULE, "init func %p\n", *funcs);
         status_t ret = (*funcs)();
         if (ret != KERRNO_SUCCESS)
         {
@@ -51,7 +50,6 @@ NORETURN __init void kernel_entry(boot_params_t *boot_params)
     funcs = (initcall_t *)&__initcall_start;
     while (*funcs != NULL)
     {
-        trace_debug(MODULE, "init func %p\n", *funcs);
         status_t ret = (*funcs)();
         if (ret != KERRNO_SUCCESS)
         {

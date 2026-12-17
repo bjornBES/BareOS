@@ -318,7 +318,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
         ret = path_next_segment(rest, seg, &rest);
         if (ret != KERRNO_SUCCESS)
         {
-            trace_debug(MODULE, "path_next_segment returned %i\n", ret);
+            // trace_debug(MODULE, "path_next_segment returned %i\n", ret);
             return ret;
         }
 
@@ -332,7 +332,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
         ret = path_resolve_segment(parent, seg, &next_ino);
         if (ret != KERRNO_SUCCESS)
         {
-            trace_debug(MODULE, "path_resolve_segment returned %i\n", ret);
+            // trace_debug(MODULE, "path_resolve_segment returned %i\n", ret);
             return ret;
         }
         // trace_debug(MODULE, "next_ino = %p", next_ino);
@@ -341,7 +341,7 @@ status_t path_lookup(const char *path, vfs_node_t **node_out)
         ret = dcache_lookup(parent, seg, &parent);
         if (ret != KERRNO_SUCCESS)
         {
-            trace_debug(MODULE, "dcache_lookup returned %i\n", ret);
+            // trace_debug(MODULE, "dcache_lookup returned %i\n", ret);
             return ret;
         }
         ino = next_ino;

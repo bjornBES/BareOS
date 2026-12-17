@@ -131,8 +131,8 @@ status_t paging_create_table(page_table_t *table)
 
     table->page_dir = (vaddr_t)user_table_virt;
     table->page_dir_phys = (paddr_t)user_pml4;
-    trace_debug(MODULE, "table->page_dir_virt = %p\n", table->page_dir);
-    trace_debug(MODULE, "table->page_dir_phys = %p\n", table->page_dir_phys);
+    // trace_debug(MODULE, "table->page_dir_virt = %p\n", table->page_dir);
+    // trace_debug(MODULE, "table->page_dir_phys = %p\n", table->page_dir_phys);
     return KERRNO_SUCCESS;
 }
 
@@ -656,7 +656,7 @@ status_t map(page_table_t *page_table, paddr_t start_phys, vaddr_t start_virt, s
                 }
                 if (!paging_disable_print)
                 {
-                    trace_info(MODULE, "2MiB path: pd[%u] phys=%p virt=%p\n", pd_idx + i, huge_phys, virt + i * 0x200000);
+                    // trace_info(MODULE, "2MiB path: pd[%u] phys=%p virt=%p\n", pd_idx + i, huge_phys, virt + i * 0x200000);
                 }
                 pd_huge_entry64 *huge_pd = (pd_huge_entry64 *)(void *)(&pd->e[pd_idx + i]);
                 huge_pd->raw = 0;
@@ -666,7 +666,7 @@ status_t map(page_table_t *page_table, paddr_t start_phys, vaddr_t start_virt, s
                 huge_pd->addr = (uint64_t)huge_phys >> 21;
                 if (!paging_disable_print)
                 {
-                    trace_info(MODULE, "pml4[%d]->pdpt[%d]->pd[%u] mapping huge entry @ %p = raw=0x%llx addr_field=%llx\n", pml4_idx, pdpt_idx, pd_idx + i, huge_pd, huge_pd->raw, huge_pd->addr);
+                    // trace_info(MODULE, "pml4[%d]->pdpt[%d]->pd[%u] mapping huge entry @ %p = raw=0x%llx addr_field=%llx\n", pml4_idx, pdpt_idx, pd_idx + i, huge_pd, huge_pd->raw, huge_pd->addr);
                 }
             }
         }

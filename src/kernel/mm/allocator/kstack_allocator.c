@@ -97,7 +97,7 @@ void kstack_free(vaddr_t stack_top)
 {
     vaddr_t top = (vaddr_t)stack_top;
     vaddr_t stack_bottom = (top - KERNEL_STACK_SIZE) + PAGE_SIZE;
-    trace_debug(MODULE, "freeing %p bottom @ %p\n", stack_top, stack_bottom);
+    // trace_debug(MODULE, "freeing %p bottom @ %p\n", stack_top, stack_bottom);
 
     paddr_t pa;
     for (vaddr_t va = stack_bottom; va < top; va += PAGE_SIZE)

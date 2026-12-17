@@ -278,7 +278,7 @@ status_t bochs_dispi_write(bochs_device_t *bochs_dev, uint16_t reg, uint16_t val
 status_t bochs_set_mode(display_device_t *display_dev, const display_mode_t *mode)
 {
     ENTER_FUNC("%p, %p", display_dev, mode);
-    trace_debug(MODULE, "mode @ %p, %ix%i\n", mode, mode->mode_x_res, mode->mode_y_res);
+    // trace_debug(MODULE, "mode @ %p, %ix%i\n", mode, mode->mode_x_res, mode->mode_y_res);
     bochs_device_t *b = display_dev->priv;
     video_framebuffer_t *framebuffer = &display_dev->frame_buffer;
 
@@ -384,7 +384,7 @@ status_t bochs_pci_probe(pci_device_t *pci_dev, pci_device_id_t *ent)
         return KERRNO_UNSUCCESS;
     }
 
-    trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p\n", memory_bar.base, memory_bar.is_64bit BOOL_TO_STRING, memory_bar.is_mmio BOOL_TO_STRING, memory_bar.prefetchable BOOL_TO_STRING, memory_bar.size);
+    // trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p\n", memory_bar.base, memory_bar.is_64bit BOOL_TO_STRING, memory_bar.is_mmio BOOL_TO_STRING, memory_bar.prefetchable BOOL_TO_STRING, memory_bar.size);
     resource_request(&mem_space.root, framebuffer, memory_bar.base, memory_bar.base + memory_bar.size, "framebuffer", RES_TYPE_PCI_BAR, RES_FLAG_NONE);
 
     resource_t *bochs_io = resource_create();
@@ -405,7 +405,7 @@ status_t bochs_pci_probe(pci_device_t *pci_dev, pci_device_id_t *ent)
     ret = pci_get_bar(pci_dev, 2, &io_bar);
     if (ret == KERRNO_SUCCESS)
     {
-        trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p\n", io_bar.base, io_bar.is_64bit BOOL_TO_STRING, io_bar.is_mmio BOOL_TO_STRING, io_bar.prefetchable BOOL_TO_STRING, io_bar.size);
+        // trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p\n", io_bar.base, io_bar.is_64bit BOOL_TO_STRING, io_bar.is_mmio BOOL_TO_STRING, io_bar.prefetchable BOOL_TO_STRING, io_bar.size);
         resource_request(&mem_space.root, &pci_dev->driver_exclusive_resource, io_bar.base, io_bar.base + io_bar.size, "mmio", RES_TYPE_PCI_BAR, RES_FLAG_NONE);
         ret = ioremap(io_bar.base, io_bar.size, &bochs_dev->mmio);
         KERRNO_CHECK_AND_RETURN(ret);

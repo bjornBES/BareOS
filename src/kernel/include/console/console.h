@@ -19,6 +19,9 @@
 #define pr_fmt(fmt) fmt
 #endif
 
+#define pr_crit(fmt, ...)                                                                                                \
+    console_write_full(CONSOLE_WRITE_LEVEL_EMERGENCY, TRACE_LEVEL_CRITICAL, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
+
 #define pr_err(fmt, ...)                                                                                                \
     console_write_full(CONSOLE_WRITE_LEVEL_NORMAL, TRACE_LEVEL_ERROR, __FILE__, __FUNCTION__, __LINE__, pr_fmt(fmt), ##__VA_ARGS__)
 

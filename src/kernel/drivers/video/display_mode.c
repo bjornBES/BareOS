@@ -154,7 +154,6 @@ status_t display_mode_find_best_mode(display_device_t *d, framebuffer_screen_inf
 
 void display_mode_videomode_to_screen_info(framebuffer_screen_info_t *screen_info, display_mode_t *mode)
 {
-    log_info(MODULE, "enter %s", __FUNCTION__);
     screen_info->scr_info_x_res = mode->mode_x_res;
     screen_info->scr_info_y_res = mode->mode_y_res;
     screen_info->scr_info_x_res_virt = mode->mode_x_res;

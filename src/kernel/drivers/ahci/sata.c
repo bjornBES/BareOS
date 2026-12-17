@@ -38,7 +38,6 @@ typedef struct
 
 typedef struct ahci_port
 {
-    sata_cmd_ctx_t cmds[32];
     hba_mem_t *abar;
     ahci_port_priv_t *ahci_port;
 } sata_port_t;
@@ -179,7 +178,7 @@ status_t sata_init_port(pci_device_t *pci_dev, ahci_host_priv_t *host, ahci_port
 
     aport->drive = host->ahci_devices_count;
 
-    trace_debug(MODULE, "getting name\n");
+    // trace_debug(MODULE, "getting name\n");
     char *name = (char *)kzmalloc(41);
     for (int i = 0; i < 40; i += 2)
     {

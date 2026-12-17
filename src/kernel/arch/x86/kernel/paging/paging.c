@@ -71,9 +71,6 @@ int mmu_arch_page_fault(intr_frame_t *frame)
     info.page_directory.page_dir = phys_to_virt_auto(cr3);
     info.page_directory.page_dir_phys = (paddr_t)cr3;
 
-    frame_arch_dump_frame(frame);
-    trace_info(MODULE, "CR2: 0x%016llx CR3: 0x%016llx\n", cr2, cr3);
-
     info.fault_addr = cr2;
 
     mmu_mapping_t entry;
@@ -92,18 +89,25 @@ int mmu_arch_page_fault(intr_frame_t *frame)
     info.pc = frame->pc;
     info.sp = frame->sp;
 
-    trace_info(MODULE, "[Page Fault] present %s\n", info.present BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] write %s\n", info.write BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] user %s\n", info.user BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] exec %s\n", info.fetch BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] is cow page %s\n", info.is_cow BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] reserved bit violation %s\n", BIT_GET(frame->error, 3) BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] protection keys %s\n", BIT_GET(frame->error, 5) BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] shadow-stack access %s\n", BIT_GET(frame->error, 6) BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] HLAT paging %s\n", BIT_GET(frame->error, 7) BOOL_TO_STRING);
-    trace_info(MODULE, "[Page Fault] SGX-specific access-control %s\n", BIT_GET(frame->error, 15) BOOL_TO_STRING);
+    status_t ret = mmu_page_fault_handler(frame, &info);
+    if (ret)
+    {
+        frame_arch_dump_frame(frame);
+        trace_info(MODULE, "CR2: 0x%016llx CR3: 0x%016llx\n", cr2, cr3);
 
-    return mmu_page_fault_handler(frame, &info);
+        trace_info(MODULE, "[Page Fault] present %s\n", info.present BOOL_TO_STRING);
+        trace_info(MODULE, "[Page Fault] write %s\n", info.write BOOL_TO_STRING);
+        trace_info(MODULE, "[Page Fault] user %s\n", info.user BOOL_TO_STRING);
+        trace_info(MODULE, "[Page Fault] exec %s\n", info.fetch BOOL_TO_STRING);
+        trace_info(MODULE, "[Page Fault] is cow page %s\n", info.is_cow BOOL_TO_STRING);
+        trace_info(MODULE, "[Page Fault] reserved bit violation %s\n", BIT_GET(frame->error, 3) BOOL_TO_STRING);
+        trace_info(MODULE, "[Page Fault] protection keys %s\n", BIT_GET(frame->error, 5) BOOL_TO_STRING);
+        trace_info(MODULE, "[Page Fault] shadow-stack access %s\n", BIT_GET(frame->error, 6) BOOL_TO_STRING);
+        trace_info(MODULE, "[Page Fault] HLAT paging %s\n", BIT_GET(frame->error, 7) BOOL_TO_STRING);
+        trace_info(MODULE, "[Page Fault] SGX-specific access-control %s\n", BIT_GET(frame->error, 15) BOOL_TO_STRING);
+        KERNEL_PANIC(MODULE, "Page fault");
+    }
+    return ret;
 }
 
 void mmu_arch_init(boot_params_t *bp)
@@ -142,7 +146,7 @@ void mmu_arch_init(boot_params_t *bp)
         KERNEL_PANIC(MODULE, "\n");
     }
 
-    trace_debug(MODULE, "setting cr3\n");
+    // trace_debug(MODULE, "setting cr3\n");
     inline_asm("mov cr3, %0" : : "r"(kernel_page.page_dir_phys));
     // trace_debug(MODULE, "kernel_page @%p", &kernel_page);
 
@@ -153,9 +157,9 @@ void mmu_arch_init(boot_params_t *bp)
         KERNEL_PANIC(MODULE, "\n");
     }
 
-    pmm_print_info_verbose();
+    // pmm_print_info_verbose();
 
-    paging_print_tree(&kernel_page);
+    // paging_print_tree(&kernel_page);
 }
 
 status_t mmu_arch_create_table(page_table_t **out_table)

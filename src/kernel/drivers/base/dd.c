@@ -123,7 +123,7 @@ status_t device_attach(device_t *dev)
     status_t ret = bus_for_each_driver(dev->bus, drv, &data, device_try_attach_driver);
     if (ret != KERRNO_SUCCESS)
     {
-        KERRNO_RETURN(KERRNO_ENTRY_NOT_FOUND, "couldn't find a driver for %p\n", dev);
+        KERRNO_RETURN_NO_PRINT(KERRNO_ENTRY_NOT_FOUND, "couldn't find a driver for %p\n", dev);
     }
 
     return ret;

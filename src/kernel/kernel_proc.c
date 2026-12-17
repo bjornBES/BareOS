@@ -33,13 +33,17 @@ status_t kernel_pid0(process_t *process)
 {
     ENTER_FUNC("%p", process);
     process_t *process_pid1;
-    proc_allocate(process, &process_pid1);
+    status_t ret = proc_allocate(process, &process_pid1);
     proc_spawn(process, process_pid1);
-    trace_debug(MODULE, "process_pid1 = %p, pid1 = %u\n", process_pid1, process_pid1->pid);
+    // trace_debug(MODULE, "process_pid1 = %p, pid1 = %u\n", process_pid1, process_pid1->pid);
 
     char *argv[2] = {"/@USER/bin/INIT.ELF", NULL};
     thread_t *t;
-    proc_kernel_execve(process_pid1, "/@USER/bin/INIT.ELF", argv, NULL, &t);
+    ret = proc_kernel_execve(process_pid1, "/@USER/bin/INIT.ELF", argv, NULL, &t);
+    if (ret)
+    {
+        KERNEL_PANIC(MODULE, "Could not find /@USER/bin/INIT.ELF\n");
+    }
 
     thread_t *curr = thread_get_current();
     curr->timeslice = curr->timeslice_reset;

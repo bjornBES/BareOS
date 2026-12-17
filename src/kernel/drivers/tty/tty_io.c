@@ -353,7 +353,7 @@ status_t tty_process_key_event(key_event_t *ev, wchar_t *char_out, tty_action_t 
         tty_action_raw_t raw = action_map[i];
         if (raw.id == action_id)
         {
-            trace_debug(MODULE, "raw.id 0x%llx == id 0x%llx\n", raw.id, action_id);
+            // trace_debug(MODULE, "raw.id 0x%llx == id 0x%llx\n", raw.id, action_id);
             *action_out = &raw.action;
             return KERRNO_SUCCESS;
         }

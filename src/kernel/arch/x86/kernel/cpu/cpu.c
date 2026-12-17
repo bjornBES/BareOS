@@ -39,7 +39,7 @@ cpu_t *bsp_cpu = NULL;
 void cpu_set_gsbase(cpu_t *cpu)
 {
     uint64_t addr = (uint64_t)cpu;
-    trace_debug(MODULE, "setting GS base to %p\n", addr);
+    // trace_debug(MODULE, "setting GS base to %p\n", addr);
     msr_set_64(MSR_KERNEL_GS_BASE, addr);
     msr_set_64(MSR_GS_BASE, addr);
 }

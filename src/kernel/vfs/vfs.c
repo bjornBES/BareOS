@@ -58,7 +58,7 @@ status_t vfs_mount_label(const char *path, device_t *dev, int flags)
     path_split_prefix(path, volume_path, NULL);
     filesystem_t *fs;
     status_t ret = vfs_fs_probe(dev, &fs);
-    KERRNO_CHECK_RETURN(ret);
+    // KERRNO_CHECK_RETURN(ret);
     if (ret != KERRNO_SUCCESS)
     {
         return ret;

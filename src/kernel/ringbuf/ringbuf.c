@@ -44,7 +44,7 @@ status_t ringbuf_read(ringbuf_t *ring_buffer, void *buf, size_t *size_out)
 {
     if (ring_buffer == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "ring_buffer is null\n");
+        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_VALUE, "ring_buffer is null\n");
     }
 
     if (ring_buffer->read_ptr == ring_buffer->count)
@@ -65,7 +65,7 @@ status_t ringbuf_read(ringbuf_t *ring_buffer, void *buf, size_t *size_out)
         {
             *size_out = 0;
         }
-        KERRNO_RETURN(KERRNO_BUFFER_IS_EMPTY, "buffer is, empty\n");
+        KERRNO_RETURN_NO_PRINT(KERRNO_BUFFER_IS_EMPTY, "buffer is, empty\n");
     }
 
     ringbuf_read_one(ring_buffer, buf, size_out);
@@ -78,7 +78,7 @@ status_t ringbuf_write(ringbuf_t *ring_buffer, void *buf)
     // ENTER_FUNC("%p, %p", ring_buffer, buf);
     if (ring_buffer == NULL || buf == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "ring_buffer or buf is null\n");
+        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_VALUE, "ring_buffer or buf is null\n");
     }
 
     if (ring_buffer->write_ptr == ring_buffer->count)
@@ -88,7 +88,7 @@ status_t ringbuf_write(ringbuf_t *ring_buffer, void *buf)
 
     if (ring_buffer->read_ptr == (ring_buffer->write_ptr + 1))
     {
-        KERRNO_RETURN(KERRNO_BUFFER_OVERFLOW, "buffer full, drop\n");
+        KERRNO_RETURN_NO_PRINT(KERRNO_BUFFER_OVERFLOW, "buffer full, drop\n");
     }
 
     off_t write_offset = ring_buffer->write_ptr * ring_buffer->object_size;
@@ -102,7 +102,7 @@ status_t ringbuf_erase(ringbuf_t *ring_buffer)
     // ENTER_FUNC(MODULE, "%p", ring_buffer,);
     if (ring_buffer == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "ring_buffer is null\n");
+        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_VALUE, "ring_buffer is null\n");
     }
 
     if (ring_buffer->read_ptr == ring_buffer->write_ptr)
@@ -122,7 +122,7 @@ status_t ringbuf_read_buffer(ringbuf_t *ring_buffer, void *buf, size_t *size_out
 {
     if (ring_buffer == NULL)
     {
-        KERRNO_RETURN(KERRNO_BAD_VALUE, "ring_buffer is null\n");
+        KERRNO_RETURN_NO_PRINT(KERRNO_BAD_VALUE, "ring_buffer is null\n");
     }
 
     return ringbuf_read_one(ring_buffer, buf, size_out);

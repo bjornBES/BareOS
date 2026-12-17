@@ -77,17 +77,17 @@ CORE_INITCALL(allocator_init);
 
 void allocator_print_status()
 {
-	trace_debug(MODULE, "Memory used: %d bytes\n", memory_used);
-	trace_debug(MODULE, "Memory free: %d bytes\n", heap_end - heap_begin - memory_used);
-	trace_debug(MODULE, "Heap size: %d bytes\n", heap_end - heap_begin);
-	trace_debug(MODULE, "Heap start: %p\n", heap_begin);
-	trace_debug(MODULE, "Heap end: %p\n", heap_end);
-	trace_debug(MODULE, "last_alloc: %p\n", last_alloc);
+	pr_info("Memory used: %d bytes\n", memory_used);
+	pr_info("Memory free: %d bytes\n", heap_end - heap_begin - memory_used);
+	pr_info("Heap size: %d bytes\n", heap_end - heap_begin);
+	pr_info("Heap start: %p\n", heap_begin);
+	pr_info("Heap end: %p\n", heap_end);
+	pr_info("last_alloc: %p\n", last_alloc);
 }
 
 void allocator_print_blocks()
 {
-	trace_debug(MODULE, "=== Heap Blocks ===\n");
+	pr_info(MODULE, "=== Heap Blocks ===\n");
 	vaddr_t mem = heap_begin;
 	int block_index = 0;
 
@@ -98,7 +98,7 @@ void allocator_print_blocks()
 		if (!a->size)
 			break; // no more blocks
 
-		trace_debug(MODULE, "Block %d: addr=%p size=%u status=%s(%08b)\n",
+		pr_info(MODULE, "Block %d: addr=%p size=%u status=%s(%08b)\n",
 				  block_index, (mem + sizeof(alloc_header_t)),
 				  a->size, a->status ? "allocated" : "free", a->status);
 
@@ -109,7 +109,7 @@ void allocator_print_blocks()
 		mem += 0x10;
 		block_index++;
 	}
-	trace_debug(MODULE, "=== End of Blocks ===\n");
+	pr_info(MODULE, "=== End of Blocks ===\n");
 }
 
 status_t kfree(void *mem)

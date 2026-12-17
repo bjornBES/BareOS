@@ -127,7 +127,7 @@ status_t pci_get_bar(pci_device_t *pci_dev, uint8_t bar_index, pci_bar_t *out)
 {
     ENTER_FUNC("%p, %u, %p", pci_dev, bar_index, out);
     pci_int_decode_bar(pci_dev, bar_index * 4 + 0x10, bar_index, &pci_dev->bars[bar_index]);
-    trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p\n", pci_dev->bars[bar_index].base, pci_dev->bars[bar_index].is_64bit BOOL_TO_STRING, pci_dev->bars[bar_index].is_mmio BOOL_TO_STRING, pci_dev->bars[bar_index].prefetchable BOOL_TO_STRING, pci_dev->bars[bar_index].size);
+    // trace_debug(MODULE, "%p, is 64: %s, is mmio: %s, pre: %s, size: %p\n", pci_dev->bars[bar_index].base, pci_dev->bars[bar_index].is_64bit BOOL_TO_STRING, pci_dev->bars[bar_index].is_mmio BOOL_TO_STRING, pci_dev->bars[bar_index].prefetchable BOOL_TO_STRING, pci_dev->bars[bar_index].size);
     memcpy(out, &pci_dev->bars[bar_index], sizeof(pci_bar_t));
     return KERRNO_SUCCESS;
 }
@@ -157,7 +157,7 @@ status_t pci_find_capability(pci_device_t *pci_dev, uint8_t cap_id, uint16_t *ou
         {
             return KERRNO_UNSUCCESS;
         }
-        trace_debug(MODULE, "conf_id = 0x%x, conf = 0x%x\n", conf_id, conf);
+        // trace_debug(MODULE, "conf_id = 0x%x, conf = 0x%x\n", conf_id, conf);
 
         uint8_t id = (uint8_t)(conf & PCI_CAP_ID_MASK);
         if (id == 0xFF)
@@ -366,12 +366,12 @@ bool pci_check_bus(uint32_t bus, uint32_t slot, uint8_t func, pci_device_t *pci_
     {
         if (pci_dev->header_type == PCI_HEADER_TYPE_CARDBUS)
         {
-            trace_debug(MODULE, "header_type = card bus\n");
+            // trace_debug(MODULE, "header_type = card bus\n");
             pci_config_read8(pci_dev, PCI_HEADER_CB_CAPABILITY_LIST, &pci_dev->config_ptr);
         }
         else
         {
-            trace_debug(MODULE, "header_type = 0 or 1\n");
+            // trace_debug(MODULE, "header_type = 0 or 1\n");
             pci_config_read8(pci_dev, PCI_HEADER_CAPABILITY_LIST, &pci_dev->config_ptr);
         }
 
@@ -501,7 +501,7 @@ INTERNAL void pci_register_dev(pci_device_t *pci_dev)
     trace_info(MODULE, "status: 0x%x, command: 0x%x\n", pci_dev->status, pci_dev->command);
     trace_info(MODULE, "class_code: 0x%x, sub_class: 0x%x, prog_if: 0x%x, revision: 0x%x\n", pci_dev->class_code, pci_dev->sub_class, pci_dev->prog_if, pci_dev->revision);
     trace_info(MODULE, "bist: 0x%x, header_type: 0x%x, latency_timer: 0x%x, cache_line_size: 0x%x\n", pci_dev->bist, pci_dev->header_type, pci_dev->latency_timer, pci_dev->cache_line_size);
-    device_set_name(dev, "dev_%x:%x:%x\n", pci_dev->bdf.bus, pci_dev->bdf.device, pci_dev->bdf.function);
+    device_set_name(dev, "dev_%x:%x:%x", pci_dev->bdf.bus, pci_dev->bdf.device, pci_dev->bdf.function);
     device_register(dev);
    
 }
@@ -571,7 +571,7 @@ status_t pci_initialize()
     pci_device_count = 0;
     pci_capacity = 16;
     pci_devices = (pci_device_t **)kmalloc(sizeof(pci_device_t *) * 16);
-    trace_debug(MODULE, "pci_devices = %p\n", pci_devices);
+    // trace_debug(MODULE, "pci_devices = %p\n", pci_devices);
     if (mcfg_parse() != KERRNO_SUCCESS)
     {
     }

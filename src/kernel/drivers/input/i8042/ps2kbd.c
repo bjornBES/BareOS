@@ -292,12 +292,12 @@ status_t i8042_kbd_probe(i8042_port_t *port)
             if (true)
             {
                 uint8_t data = i8042_read(I8042_DATA_REG);
-                uint8_t data2 = 0;
+                // uint8_t data2 = 0;
 
                 // Some devices send a second ID byte, not always.
                 if (i8042_first_channel_wait_for_response())
                 {
-                    data2 = i8042_read(I8042_DATA_REG);
+                    // data2 = i8042_read(I8042_DATA_REG);
                 }
 
                 if (data == 0xAA || data == 0xAB || data == 0xAC)
@@ -325,7 +325,7 @@ status_t i8042_kbd_probe(i8042_port_t *port)
                     conf |= (1 << 0); // enable interrupts
                 }
 
-                trace_debug(MODULE, "First channel device ID: %x %x\n", data, data2);
+                // trace_debug(MODULE, "First channel device ID: %x %x\n", data, data2);
             }
             else
             {

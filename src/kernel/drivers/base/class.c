@@ -34,7 +34,7 @@ status_t class_register(const dev_class_t *class)
     ENTER_FUNC("%p (%s)", class, class->name);
     if (!class->device_added || !class->device_removed)
     {
-        trace_debug(MODULE, "device_added = %p, device_removed = %p\n", class->device_added, class->device_removed);
+        // trace_debug(MODULE, "device_added = %p, device_removed = %p\n", class->device_added, class->device_removed);
         KERRNO_RETURN(KERRNO_BAD_VALUE, "'%s' class isn't set correctly\n", class->name);
     }
     status_t ret = hash_insert(classes, (char *)class->name, &class);
@@ -95,7 +95,7 @@ status_t class_add_device(device_t *dev)
     ENTER_FUNC("%p", dev);
 
     dev_class_t *class = (dev_class_t *)dev->class;
-    trace_debug(MODULE, "class = %p, class->devices = %p\n", class, &class->devices);
+    // trace_debug(MODULE, "class = %p, class->devices = %p\n", class, &class->devices);
     status_t ret = ADD_THIS_TO_LIST(class->devices, dev);
     KERRNO_CHECK_RETURN(ret);
     if (ret)
@@ -128,7 +128,7 @@ status_t class_remove_device(device_t *dev)
 {
     ENTER_FUNC("%p", dev);
     dev_class_t *class = (dev_class_t *)dev->class;
-    trace_debug(MODULE, "class = %p, class->devices = %p\n", class, &class->devices);
+    // trace_debug(MODULE, "class = %p, class->devices = %p\n", class, &class->devices);
     status_t ret = 0;
 
     ret = list_remove(&class->devices, &THIS_NODE(dev));
@@ -154,7 +154,7 @@ status_t class_release_device(device_t *dev)
 {
     ENTER_FUNC("%p", dev);
     dev_class_t *class = (dev_class_t *)dev->class;
-    trace_debug(MODULE, "class = %p, class->devices = %p\n", class, &class->devices);
+    // trace_debug(MODULE, "class = %p, class->devices = %p\n", class, &class->devices);
     status_t ret = 0;
 
     if (!class->release_dev)

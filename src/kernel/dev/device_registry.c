@@ -157,7 +157,7 @@ status_t device_register_id(device_t *dev, device_info_t *info)
 
     if (info->parent)
     {
-        trace_debug(MODULE, "parent = %p\n", info->parent);
+        // trace_debug(MODULE, "parent = %p\n", info->parent);
         ret = class_find_device_by_devt(info->parent->class, info->parent->devt.id, NULL);
         KERRNO_CHECK_AND_RETURN(ret);
     }

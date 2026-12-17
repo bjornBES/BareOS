@@ -15,11 +15,12 @@
 #include "dev/devicet.h"
 
 #include <types.h>
+#include <config.h>
 
 #define MAX_CONSOLE_DRIVER          8
 
 #define MIN_CONSOLES                1
-#define MAX_CONSOLES                8
+#define MAX_CONSOLES                CONFIG_MAX_VT
 
 #define CUR_MAKE(size, change, set) ((size) | ((change) << 8) | ((set) << 16))
 #define CUR_SIZE(c)                 ((c) & 0x00000F)

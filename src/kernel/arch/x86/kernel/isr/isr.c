@@ -85,7 +85,7 @@ void stack_trace(uint32_t max_frames)
 
     stack_frame_t *frame = (stack_frame_t *)bp;
 
-    trace_debug(MODULE, "Stack trace:\n");
+    pr_info("Stack trace:\n");
     cpu_t *cpu = cpu_arch_get_current();
     for (uint32_t i = 0; i < max_frames; i++)
     {
@@ -110,7 +110,7 @@ void stack_trace(uint32_t max_frames)
             break;
         }
 
-        trace_debug(MODULE, "  [%u] ip = %p, bp = %p\n", i, frame->ip, frame->bp);
+        pr_info("  [%u] ip = %p, bp = %p\n", i, frame->ip, frame->bp);
         frame = (stack_frame_t *)frame->bp;
     }
 }

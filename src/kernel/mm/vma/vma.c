@@ -416,12 +416,12 @@ status_t vma_clone(vma_memory_t *dest, vma_memory_t *src)
                 if (current->end == USER_STACK_TOP && dest->stack_vma == NULL)
                 {
                     dest->stack_vma = new_vma;
-                    trace_debug(MODULE, "===== STACK HERE\n");
+                    // trace_debug(MODULE, "===== STACK HERE\n");
                 }
                 if (current->top == USER_HEAP_BASE && dest->heap_vma == NULL)
                 {
                     dest->heap_vma = new_vma;
-                    trace_debug(MODULE, "===== HEAP HERE\n");
+                    // trace_debug(MODULE, "===== HEAP HERE\n");
                 }
             }
             mmu_arch_map_page(dest->page_directory, va, src_phys, new_flags, NULL);

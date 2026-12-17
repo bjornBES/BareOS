@@ -58,7 +58,7 @@ status_t ivt_handler(interrupt_vector_t vector, intr_frame_t *frame)
     }
     else
     {
-        trace_debug(MODULE, "flags = 0x%x\n", handlers[vector].state);
+        // trace_debug(MODULE, "flags = 0x%x\n", handlers[vector].state);
         KERRNO_RETURN(KERRNO_NOT_ALLOWED, "Vector %u's handler is not active\n", vector);
     }
     return KERRNO_SUCCESS;

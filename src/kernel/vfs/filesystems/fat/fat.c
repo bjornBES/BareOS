@@ -104,7 +104,7 @@ status_t fat_mount(device_t *dev, mountpoint_t *mnt)
     ssize_t sector_read = 0;
     dev->ops.read(dev, buffer, 1, 0, &sector_read);
 
-    hexdump(buffer, 512, 16);
+    // hexdump(buffer, 512, 16);
 
     fat_priv->bytes_per_sector = bpb->bytes_per_sector;
     fat_priv->sectors_per_cluster = bpb->sectors_per_cluster;
@@ -185,7 +185,7 @@ status_t fat_probe(device_t *dev)
     ssize_t sectors_read = 0;
     dev->ops.read(dev, buffer, 1, 0, &sectors_read);
 
-    hexdump(bpb, sizeof(fat_boot_sector_t), 16);
+    // hexdump(bpb, sizeof(fat_boot_sector_t), 16);
 
     uint16_t sig = *(uint16_t *)(buffer + 510);
     if (sig != 0xAA55)

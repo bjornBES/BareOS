@@ -200,7 +200,7 @@ status_t proc_exec(process_t *proc, const char *path, char *argv[], char *envp[]
     ENTER_FUNC(MODULE, "%p, %s, %p, %p", proc, path, argv, envp);
 
     page_table_t current_page;
-    mmu_arch_current_table(&current_page);
+    status_t ret =mmu_arch_current_table(&current_page);
 
     process_args_t *info = process_args_save(proc, argv, envp);
 
@@ -223,7 +223,12 @@ status_t proc_exec(process_t *proc, const char *path, char *argv[], char *envp[]
 
     trace_info(MODULE, "loading program %s\n", path);
     mmu_arch_load_table(proc->vma->page_directory);
-    process_load(path, proc);
+    ret = process_load(path, proc);
+    if (ret)
+    {
+        return ret;
+    }
+    
 
     trace_info(MODULE, "loading args\n");
     process_args_parse(info, proc); // shit with args

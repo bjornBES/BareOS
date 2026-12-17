@@ -89,8 +89,8 @@ status_t pmm_early_init(boot_params_t *bp)
     kernel_virt_base = bp->kernel_virt_base;
     kernel_phys_base = bp->kernel_phys_base;
 
-    trace_debug(MODULE, "pmm_early_init(%p)\n", bp);
-    trace_debug(MODULE, "count = %u entries =%p\n", entry_count, memory);
+    // trace_debug(MODULE, "pmm_early_init(%p)\n", bp);
+    // trace_debug(MODULE, "count = %u entries =%p\n", entry_count, memory);
     for (size_t i = 0; i < entry_count; i++)
     {
         entry = &memory[i];
@@ -272,11 +272,11 @@ status_t pmm_init()
             continue;
         }
         info->allocator->initialize(&info->allocator_info, info);
-        info->allocator->ops.print_stat_verbose(&info->allocator_info);
+        // info->allocator->ops.print_stat_verbose(&info->allocator_info);
     }
 
     pmm_frame_count = mem_size / PAGE_SIZE;
-    trace_debug(MODULE, "pmm_frame_count = %u\n", pmm_frame_count);
+    // trace_debug(MODULE, "pmm_frame_count = %u\n", pmm_frame_count);
     paddr_t pmm_refcounts_addr = 0;
     status_t ret = pmm_alloc_frames_contiguous(PAGE_ALIGN_UP(pmm_frame_count * sizeof(uint16_t)) / PAGE_SIZE, &pmm_refcounts_addr);
     if (ret)
@@ -430,7 +430,7 @@ status_t pmm_alloc_frame_at_size(size_t nframes, paddr_t *out_addr)
 
 status_t pmm_ref_frame(paddr_t phys)
 {
-    trace_debug(MODULE, "phys = %p\n", phys);
+    // trace_debug(MODULE, "phys = %p\n", phys);
     size_t idx = pmm_frame_idx(phys);
     ASSERT(idx < pmm_frame_count, "idx = %u, pmm_frame_count = %u\n", idx, pmm_frame_count);
     pmm_refcounts[idx]++;

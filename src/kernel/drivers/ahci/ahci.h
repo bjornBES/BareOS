@@ -23,7 +23,7 @@
 // 32 slots × 256 bytes each = 8KB total (2 pages)
 // 256 gives room for CFIS(128) + 8 PRDTs(128) with alignment headroom
 #define CTBA_SLOT_SIZE    256
-#define MAX_TRANSFER_SIZE 1024 * 128
+#define MAX_TRANSFER_SIZE 1024 * CONFIG_MAX_TRANSFER_SIZE_IN_KB
 
 typedef struct hba_port
 {

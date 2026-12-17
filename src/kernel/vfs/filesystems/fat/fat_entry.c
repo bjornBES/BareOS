@@ -58,7 +58,7 @@ int fat_read_directory(fat_inode_t *directory, fat_directory_t *out, int entry_c
         if (byte_count > directory->base.size)
         {
             trace_warn(MODULE, "reading more then directory size\n");
-            trace_debug(MODULE, "reading %u bytes instead of %u\n", byte_count, directory->base.size);
+            // trace_debug(MODULE, "reading %u bytes instead of %u\n", byte_count, directory->base.size);
         }
     }
     cluster_t cluster_count = byte_count / sb->bytes_per_cluster;

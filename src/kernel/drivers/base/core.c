@@ -49,8 +49,8 @@ status_t device_create_groups_vargs(const dev_class_t *class, device_info_t *inf
     if (dev_offset >= 0)
     {
         device_t *dev_field = ((void *)t_dev + dev_offset);
-        trace_debug(MODULE, "t_dev = %p\n", t_dev);
-        trace_debug(MODULE, "dev_field = %p\n", dev_field);
+        // trace_debug(MODULE, "t_dev = %p\n", t_dev);
+        // trace_debug(MODULE, "dev_field = %p\n", dev_field);
         dev = dev_field;
     }
 

@@ -81,7 +81,7 @@ status_t driver_next(driver_t *current_drv, bus_type_t *bus, driver_t **out_drv)
     if (!current_drv->node.next)
     {
         spinlock_release(&driver_registry.list_lock);
-        KERRNO_RETURN(KERRNO_PERMISSION_DENIED, "next driver is null\n");
+        KERRNO_RETURN_NO_PRINT(KERRNO_PERMISSION_DENIED, "next driver is null\n");
     }
 
     list_node_t *curr = current_drv->node.next;
@@ -98,7 +98,7 @@ status_t driver_next(driver_t *current_drv, bus_type_t *bus, driver_t **out_drv)
     if (!curr)
     {
         spinlock_release(&driver_registry.list_lock);
-        KERRNO_RETURN(KERRNO_PERMISSION_DENIED, "next driver is null\n");
+        KERRNO_RETURN_NO_PRINT(KERRNO_PERMISSION_DENIED, "next driver is null\n");
     }
 
     *out_drv = current_drv;

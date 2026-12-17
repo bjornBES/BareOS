@@ -120,7 +120,7 @@ int pci_msi_vec_count(pci_device_t *pci_dev)
     }
 
     msi_pci_read16(pci_dev, PCI_MSI_FLAGS, &msgctl);
-    trace_debug(MODULE, "msgctl = 0x%x\n", msgctl);
+    // trace_debug(MODULE, "msgctl = 0x%x\n", msgctl);
     ret = 1 << FLAG_GET(msgctl, PCI_MSI_FLAGS_QMASK);
 
     return ret;
@@ -135,7 +135,7 @@ status_t pci_enable_msi_range(pci_device_t *pci_dev, size_t min_vecs, size_t max
     }
 
     int count = pci_msi_vec_count(pci_dev);
-    trace_debug(MODULE, "count = %u\n", count);
+    // trace_debug(MODULE, "count = %u\n", count);
 
     // irq_range_t range = {.first = min_vecs, .last = max_vecs};
     // irq_pick_free_range_size(range, count, IRQ_SOURCE_MSI, ANY_CPU, &pci_dev->kernel_irq);

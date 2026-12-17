@@ -710,7 +710,7 @@ status_t vc_allocate(uint32_t currcons)
         KERRNO_NO_RETURN(ret, "");
         goto err_free;
     }
-    trace_debug(MODULE, "vc->size = { %ux%u }, vc->vc_screenbuf_cells = %u\n", vc->vc_cols, vc->vc_rows, vc->vc_screenbuf_cells);
+    // trace_debug(MODULE, "vc->size = { %ux%u }, vc->vc_screenbuf_cells = %u\n", vc->vc_cols, vc->vc_rows, vc->vc_screenbuf_cells);
 
     if (vc->vc_cols > VC_MAXCOL || vc->vc_rows > VC_MAXROW || !vc->vc_screenbuf_cells)
     {
@@ -845,13 +845,13 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
 
     // vc_update_attr(vc);
 
-    trace_debug(MODULE, "newscreen = %p\n", newscreen);
-    trace_debug(MODULE, "new_origin = %p, old_origin = %p\n", new_origin, old_origin);
-    trace_debug(MODULE, "end = %p\n", end);
-    trace_debug(MODULE, "new_row_size = %u, old_row_size = %u\n", new_row_size, old_row_size);
-    trace_debug(MODULE, "new_cols = %u, old_cols = %u\n", new_cols, old_cols);
-    trace_debug(MODULE, "new_rows = %u, old_rows = %u\n", new_rows, old_rows);
-    trace_debug(MODULE, "rlth = %u, rrem = %u\n", rlth, rrem);
+    // trace_debug(MODULE, "newscreen = %p\n", newscreen);
+    // trace_debug(MODULE, "new_origin = %p, old_origin = %p\n", new_origin, old_origin);
+    // trace_debug(MODULE, "end = %p\n", end);
+    // trace_debug(MODULE, "new_row_size = %u, old_row_size = %u\n", new_row_size, old_row_size);
+    // trace_debug(MODULE, "new_cols = %u, old_cols = %u\n", new_cols, old_cols);
+    // trace_debug(MODULE, "new_rows = %u, old_rows = %u\n", new_rows, old_rows);
+    // trace_debug(MODULE, "rlth = %u, rrem = %u\n", rlth, rrem);
     while (old_origin < end)
     {
         memcpy((vt_cell_t *)new_origin, (vt_cell_t *)old_origin, rlth);
@@ -863,7 +863,7 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
         old_origin += 1;
         new_origin += 1;
     }
-    trace_debug(MODULE, "new_origin = %p, new_scr_end = %p, old_origin = %p, new_scr_end - new_origin = %p\n", new_origin, new_scr_end, old_origin, new_scr_end - new_origin);
+    // trace_debug(MODULE, "new_origin = %p, new_scr_end = %p, old_origin = %p, new_scr_end - new_origin = %p\n", new_origin, new_scr_end, old_origin, new_scr_end - new_origin);
     if (new_scr_end > new_origin)
     {
         scr_memsetw((void *)new_origin, vc->vc_video_erase_char, (vaddr_t)new_scr_end - (vaddr_t)new_origin);
@@ -872,7 +872,7 @@ INTERNAL status_t vc_do_resize(tty_struct_t *tty, vc_data_t *vc, uint32_t cols, 
     vc->vc_screenbuf = newscreen;
     vc->vc_screenbuf_cells = new_screen_size;
     vc_set_origin(vc);
-    trace_debug(MODULE, "oldscreen = %p\n", oldscreen);
+    // trace_debug(MODULE, "oldscreen = %p\n", oldscreen);
     kfree(oldscreen);
 
     /* do part of a vc_reset_terminal() */
@@ -1486,7 +1486,7 @@ status_t vt_do_con_write(tty_struct_t *tty, const uint8_t *buf, size_t count, si
 {
     ENTER_FUNC("%p, %p, %u, %p", tty, buf, count, size_out);
     vc_data_t *vc = tty->tty_dev->driver_data;
-    trace_debug(MODULE, "vc = %p\n", vc);
+    // trace_debug(MODULE, "vc = %p\n", vc);
     vc_draw_region_t draw = {
         .x = -1,
     };
@@ -1571,8 +1571,8 @@ status_t con_vc_install(tty_driver_t *driver, tty_struct_t *tty)
         KERRNO_RETURN(KERRNO_INTERRUPTED, "\n");
     }
 
-    trace_debug(MODULE, "tty = %p\n", tty);
-    trace_debug(MODULE, "tty->tty_dev = %p\n", tty->tty_dev);
+    // trace_debug(MODULE, "tty = %p\n", tty);
+    // trace_debug(MODULE, "tty->tty_dev = %p\n", tty->tty_dev);
     tty->tty_dev->driver_data = vc;
     vc->vc_tty = tty;
 
@@ -1918,7 +1918,7 @@ INTERNAL int vc_do_bind_con_driver(const virt_con_ops_t *csw, int first, int las
     if (deflt)
     {
         conswitchp = (virt_con_ops_t *)csw;
-        trace_debug(MODULE, "conswitchp = %p\n", conswitchp);
+        // trace_debug(MODULE, "conswitchp = %p\n", conswitchp);
     }
 
     first = max(first, con_driver->first);

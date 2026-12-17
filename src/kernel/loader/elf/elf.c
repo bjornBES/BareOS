@@ -253,7 +253,7 @@ status_t elf_probe(uint8_t *buffer, loader_t *loader)
 {
     elf32_header_t *header = (elf32_header_t *)buffer;
 
-    trace_debug(MODULE, "probe with %02x%c%c%c\n", header->magic[0], header->magic[1], header->magic[2], header->magic[3]);
+    // trace_debug(MODULE, "probe with %02x%c%c%c\n", header->magic[0], header->magic[1], header->magic[2], header->magic[3]);
 
     if ((uint64_t)header->magic == ELF_MAGIC)
     {

@@ -66,7 +66,7 @@ status_t apic_initialize()
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
         ioapic_entry_t *entry = ioapic_get_entry(i);
-        trace_debug(MODULE, "entry = %p\n", entry);
+        // trace_debug(MODULE, "entry = %p\n", entry);
         trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}\n", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
 
         for (uint8_t irq_index = entry->gsi_base; irq_index < entry->ioapic_max_redir + 1; irq_index++)
@@ -167,7 +167,7 @@ status_t apic_irq_alloc_pin(irq_controller_t *c, gsi_t allowed_gsis, arch_irq_pi
     for (uint8_t i = 0; i < ioapic_count; i++)
     {
         ioapic_entry_t *entry = ioapic_get_entry(i);
-        trace_debug(MODULE, "entry = %p\n", entry);
+        // trace_debug(MODULE, "entry = %p\n", entry);
         trace_info(MODULE, "IOAPIC %u = {base: %p, gsi range: %u-%u, redir limit: %u}\n", i, entry->io_apic_base, entry->gsi_base, entry->gsi_end, entry->ioapic_max_redir);
 
         for (gsi_t gsi = 0; gsi < entry->ioapic_max_redir; gsi++)

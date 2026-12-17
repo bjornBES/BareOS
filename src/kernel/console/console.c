@@ -697,8 +697,8 @@ INTERNAL status_t try_enable_preferred_console(console_t *newcon, bool user_spec
         c = &console_cmdline[i];
         // if (c->name[0] || c->devname[0])
         {
-            trace_debug(MODULE, "c = %p\n", c);
-            trace_debug(MODULE, "c->name = %s, c->devname = %s\n", c->name, c->devname);
+            // trace_debug(MODULE, "c = %p\n", c);
+            // trace_debug(MODULE, "c->name = %s, c->devname = %s\n", c->name, c->devname);
             /* Console not yet initialized? */
             if (!c->name[0])
             {
@@ -723,7 +723,7 @@ INTERNAL status_t try_enable_preferred_console(console_t *newcon, bool user_spec
                 {
                     newcon->index = c->index;
                 }
-                trace_debug(MODULE, "c->index = %u\n", c->index);
+                // trace_debug(MODULE, "c->index = %u\n", c->index);
 
                 ret = console_call_setup(newcon, c->options);
                 if (ret)
@@ -811,19 +811,19 @@ INTERNAL status_t __add_preferred_console(const char *name, const short idx, con
         KERRNO_RETURN(KERRNO_BAD_INDEX, "\n");
     }
 
-    trace_debug(MODULE, "found index = %u\n", i);
+    // trace_debug(MODULE, "found index = %u\n", i);
 
     preferred_console = i;
 
     if (name)
     {
         strscpy(c->name, name, NULL);
-        trace_debug(MODULE, "setting name c->name = %s, name = %s\n", c->name, name);
+        // trace_debug(MODULE, "setting name c->name = %s, name = %s\n", c->name, name);
     }
     if (devname)
     {
         strscpy(c->devname, devname, NULL);
-        trace_debug(MODULE, "setting name c->devname = %s\n", c->devname);
+        // trace_debug(MODULE, "setting name c->devname = %s\n", c->devname);
     }
     set_user_specified(c, user_specified);
 
@@ -899,7 +899,7 @@ CMDLINE_PARAM("console", console_setup, 1);
 status_t keep_bootcon_setup(const char *str)
 {
     keep_bootcon = 1;
-    trace_debug(MODULE, "debug: skip boot console de-registration.");
+    // trace_debug(MODULE, "debug: skip boot console de-registration.");
 
     return KERRNO_SUCCESS;
 }
@@ -1208,7 +1208,7 @@ status_t console_register(console_t *newcon)
 
     console_unlock_device(newcon);
 
-    trace_debug(MODULE, "%s%sconsole [%s%d] enabled\n", (newcon->flags & CON_NBCON) ? "" : "legacy ", (newcon->flags & CON_BOOT) ? "boot" : "", newcon->name, newcon->index);
+    pr_info("%s%sconsole [%s%d] enabled\n", (newcon->flags & CON_NBCON) ? "" : "legacy ", (newcon->flags & CON_BOOT) ? "boot" : "", newcon->name, newcon->index);
 
 console_unlock:
     UNLOCK();

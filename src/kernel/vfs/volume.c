@@ -83,7 +83,7 @@ status_t volume_do_register(const char *volume_id, device_t *dev, filesystem_t *
     }
 
     *out = vol;
-    trace_debug(MODULE, "*out = %p\n", *out);
+    // trace_debug(MODULE, "*out = %p\n", *out);
     return KERRNO_SUCCESS;
 }
 

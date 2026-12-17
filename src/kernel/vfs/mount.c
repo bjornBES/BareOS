@@ -57,7 +57,7 @@ status_t mount_create(volume_t *vol, const char *path, uint32_t flags, mountpoin
         KERRNO_RETURN(KERRNO_NAME_IN_USE, "path '%s' already has a mountpoint\n", path);
     }
 
-    trace_debug(MODULE, "vol->fs = %p\n", vol->fs);
+    // trace_debug(MODULE, "vol->fs = %p\n", vol->fs);
 
     if (vol->fs->mount == NULL)
     {
@@ -87,7 +87,7 @@ status_t mount_create(volume_t *vol, const char *path, uint32_t flags, mountpoin
 
     inode_t *root_ino;
     dentry_t *root_dentry;
-    trace_debug(MODULE, "vol->flags = 0x%x, vol->device = %p\n", vol->flags, vol->device);
+    // trace_debug(MODULE, "vol->flags = 0x%x, vol->device = %p\n", vol->flags, vol->device);
     if (vol->device != NULL)
     {
         // allocate root inode — driver fills it in via alloc_inode
@@ -211,7 +211,7 @@ INTERNAL status_t mount_int_find(const char *mount_path, volume_t *volume, mount
     size_t best_length = 0;
     size_t path_length = strlen(mount_path);
 
-    trace_debug(MODULE, "volume->mountpoints = %p\n", volume->mountpoints);
+    // trace_debug(MODULE, "volume->mountpoints = %p\n", volume->mountpoints);
     list_node_t *node = volume->mountpoints.tail;
     if (!node)
     {
@@ -220,10 +220,10 @@ INTERNAL status_t mount_int_find(const char *mount_path, volume_t *volume, mount
     while (node)
     {
         mountpoint_t *mnt = container_of(node, mountpoint_t, LIST_ENTRY_NAME);
-        trace_debug(MODULE, "mnt = %p, mount_path = %s\n", mnt, mount_path);
+        // trace_debug(MODULE, "mnt = %p, mount_path = %s\n", mnt, mount_path);
         size_t length = strlen(mnt->path); // max(path_length, strlen(mnt->path));
 
-        trace_debug(MODULE, "mnt->path = \"%s\", mount_path = \"%s\" length = %u\n", mnt->path, mount_path, length);
+        // trace_debug(MODULE, "mnt->path = \"%s\", mount_path = \"%s\" length = %u\n", mnt->path, mount_path, length);
 
         if (strncmp(mnt->path, mount_path, length) == 0 && length > best_length)
         {

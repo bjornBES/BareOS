@@ -56,7 +56,7 @@ int irq_handler(intr_frame_t *regs)
 
     irq_descriptor_t *desc;
     irq_desc_get_desc_from_vector(vector, &desc);
-    irq_print_descriptor(desc);
+    // irq_print_descriptor(desc);
     // irq_debug();
     irq_action_t *action;
     // trace_debug(MODULE, "action->handler = %p, desc->id = 0x%x", action->handler, desc->id);
@@ -304,7 +304,7 @@ status_t irq_pick_core(irq_pick_reg_t *r, kernel_irq_t *out)
             continue;
         }
 
-        irq_print_descriptor(entry);
+        // irq_print_descriptor(entry);
 
         entry->is_reserved = 1;
 
@@ -313,7 +313,7 @@ status_t irq_pick_core(irq_pick_reg_t *r, kernel_irq_t *out)
             first = i;
         }
         count--;
-        trace_debug(MODULE, "count = %u\n", count);
+        // trace_debug(MODULE, "count = %u\n", count);
 
         if (count == 0)
         {
@@ -567,7 +567,7 @@ status_t irq_register_handler(kernel_irq_t irq, irq_source_t source, irq_handler
     ret = irq_desc_get_desc(irq, &descriptor);
     if (FLAG_IS_SET(descriptor->flags, HANDLER_IN_USE))
     {
-        irq_print_descriptor(descriptor);
+        // irq_print_descriptor(descriptor);
         KERRNO_RETURN(KERRNO_ENTRY_IN_USE, "TODO\n");
     }
     descriptor->id = irq;

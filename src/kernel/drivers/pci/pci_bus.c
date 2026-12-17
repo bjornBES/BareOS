@@ -53,8 +53,8 @@ pci_device_id_t *pci_do_match_id(pci_device_id_t *pci_ids, pci_device_id_t *pci_
 
         if (pci_match_one_id(pci_ids, pci_dev_id) != NULL)
         {
-            trace_debug(MODULE, "pci_ids[%u] = 0x%04x:%04x, %06x\n", index, pci_ids->vendor, pci_ids->device, pci_ids->class);
-            trace_debug(MODULE, "pci_dev_id = 0x%04x:%04x, %06x\n", pci_dev_id->vendor, pci_dev_id->device, pci_dev_id->class);
+            // trace_debug(MODULE, "pci_ids[%u] = 0x%04x:%04x, %06x\n", index, pci_ids->vendor, pci_ids->device, pci_ids->class);
+            // trace_debug(MODULE, "pci_dev_id = 0x%04x:%04x, %06x\n", pci_dev_id->vendor, pci_dev_id->device, pci_dev_id->class);
             return pci_ids;
         }
 

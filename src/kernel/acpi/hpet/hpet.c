@@ -167,7 +167,7 @@ status_t hpet_cancel(timer_source_t *dev)
 
 status_t hpet_irq_handler(intr_frame_t *regs, void *ctx)
 {
-    trace_debug(MODULE, "comparator IRQ fired");
+    // trace_debug(MODULE, "comparator IRQ fired");
     hpet_comparator_t *comp = (hpet_comparator_t *)ctx;
     hpet_arch_write(HPET_REG_CONFIG, 1 << comp->index);
     if (comp->callback)
@@ -321,23 +321,23 @@ status_t hpet_parse()
 
     // enumerate comparators
     comparator_count = BIT_GET_RANGE(caps, 8, 12);
-    trace_debug(MODULE, "hpet->comparator_count = %u\n", hpet->comparator_count);
-    trace_debug(MODULE, "comparator_count = %u\n", comparator_count);
+    // trace_debug(MODULE, "hpet->comparator_count = %u\n", hpet->comparator_count);
+    // trace_debug(MODULE, "comparator_count = %u\n", comparator_count);
     comparators = kcalloc(comparator_count, sizeof(hpet_comparator_t));
     for (int i = 0; i < comparator_count; i++)
     {
         uint64_t timer_cfg = hpet_arch_read(0x100 + 0x20 * i);
-        trace_debug(MODULE, "comparator %u cfg = 0x%llx\n", i, timer_cfg);
+        // trace_debug(MODULE, "comparator %u cfg = 0x%llx\n", i, timer_cfg);
         uint32_t irq_mask = BIT_GET_RANGE(timer_cfg, 32, 63);
 
-        trace_debug(MODULE, "comparator has mask 0x%x\n", irq_mask);
+        // trace_debug(MODULE, "comparator has mask 0x%x\n", irq_mask);
         gsi_t gsi;
         status_t ret = irq_pick_free_gsi(irq_mask, &gsi);
         if (ret)
         {
-            trace_crit(MODULE, "irq_pick_free_gsi returned 0x%x\n", ret);
+            pr_crit("irq_pick_free_gsi returned 0x%x\n", ret);
         }
-        trace_debug(MODULE, "comparator %u got irq%u\n", i, gsi);
+        // trace_debug(MODULE, "comparator %u got irq%u\n", i, gsi);
 
         comparators[i].index = i;
         comparators[i].gsi = gsi;
@@ -346,8 +346,6 @@ status_t hpet_parse()
         // route comparator to IRQ
         uint64_t expected_value = hpet_arch_read(HPET_TIMER_CONFIG(i)) | (gsi << 9);
         hpet_arch_write(HPET_TIMER_CONFIG(i), expected_value);
-
-        trace_debug(MODULE, "%x == %x\n", BIT_GET_RANGE(hpet_arch_read(HPET_TIMER_CONFIG(i)), 9, 13), gsi);
 
         irq_request(gsi, IRQ_SOURCE_GSI, hpet_irq_handler, INT_FLAG_EDGE | INT_FLAG_HIGH, "hpet", &comparators[i], &comparators[i].irq);
 

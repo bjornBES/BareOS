@@ -57,14 +57,14 @@ status_t sched_algorithm_get_algorithm(sched_class_t algorithms[CONFIG_MAX_SCHED
             KERRNO_RETURN(KERRNO_BAD_INDEX, "registry didn't have enough space\n");
         }
         sched_class_t func;
-        trace_debug(MODULE, "table[%u] @ %p, &func @ %p\n", i, algorithms[i], &func);
+        // trace_debug(MODULE, "table[%u] @ %p, &func @ %p\n", i, algorithms[i], &func);
         int state = algorithm_table[i](&func);
         if (state != KERRNO_SUCCESS)
         {
             KERRNO_RETURN(KERRNO_NO_INIT, "setup failed\n");
             return state;
         }
-        trace_debug(MODULE, "table[%u] @ %p, &func @ %p\n", i, algorithms[i], &func);
+        // trace_debug(MODULE, "table[%u] @ %p, &func @ %p\n", i, algorithms[i], &func);
         memcpy(&algorithms[i], &func, sizeof(sched_class_t));
     }
 

@@ -139,7 +139,7 @@ status_t smp_arch_boot_ap(cpu_entry_t *entry, vaddr_t trampoline)
 void smp_arch_idle_thread()
 {
     cpu_t *cpu = cpu_arch_get_current();
-    trace_debug(MODULE, "cpu %u is going idle\n", cpu->arch_id);
+    pr_debug("cpu %u is going idle\n", cpu->arch_id);
     while (true)
     {
         // if (sched_has_work(cpu) == KERRNO_SUCCESSES)
