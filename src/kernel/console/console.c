@@ -992,6 +992,7 @@ status_t _console_store_ctx(console_write_ctx_t *ctx, size_t *out_size, va_list 
     record.info->time = ctx->time;
     record.info->caller_id.cpu_id = ctx->cpu_id;
     record.info->caller_id.thread_id = ctx->thread_id;
+    record.info->caller_id.process_id = ctx->process_id;
 
     if (!(flags & LOG_NEWLINE))
     {

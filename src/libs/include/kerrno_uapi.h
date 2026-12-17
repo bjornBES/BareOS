@@ -50,6 +50,8 @@
 #define KERRNO_NOT_ALLOWED                       (KERRNO_POSIX_ERROR_BASE + EPERM)        /* Operation is not allowed */
 #define KERRNO_SYSCALL_WAS_INVALID               (KERRNO_POSIX_ERROR_BASE + ENOSYS)       /* Invalid system call number */
 
+#define KERRNO_CHILD_NOT_FOUND                   (KERRNO_POSIX_ERROR_BASE + ECHILD)       /* Required child process is unavailable */
+
 #define KERRNO_BAD_ADDRESS                       (KERRNO_POSIX_ERROR_BASE + EFAULT)       /* Address is invalid */
 #define KERRNO_NOT_AN_EXECUTABLE                 (KERRNO_POSIX_ERROR_BASE + ENOEXEC)      /* File is not executable */
 
@@ -133,6 +135,10 @@
 #define KERRNO_PAGETABLE_NOT_PRESENT             (KERRNO_OS_ERROR_BASE + 0x504) /* A Page table (or entry) is not present */
 
 #define KERRNO_PROBE_DEFER                       (KERRNO_OS_ERROR_BASE + 0x600) /* Driver requests probe retry */
+
+#define KERRNO_BAD_PID                           (KERRNO_OS_ERROR_BASE + 0x620) /* Process ID is invalid */
+#define KERRNO_UNEXPECTED_PID                    (KERRNO_OS_ERROR_BASE + 0x621) /* Returned an unexpected process ID */
+#define KERRNO_NO_CHILDREN                       (KERRNO_OS_ERROR_BASE + 0x622) /* Has no children */
 
 #define KERRNO_IRQ_VECTOR_ALLOC_FAILED           (KERRNO_OS_ERROR_BASE + 0x700) /* Couldn't allocate a free vector */
 #define KERRNO_IRQ_DECS_ALLOC_FAILED             (KERRNO_OS_ERROR_BASE + 0x701) /* Couldn't allocate a free irq desc */
@@ -243,8 +249,6 @@
 #define KERRNO_DEV_INVALID_PIPE                  (KERRNO_DEVICE_ERROR_BASE + 20) /* Device pipe is invalid */
 #define KERRNO_DEV_CRC_ERROR                     (KERRNO_DEVICE_ERROR_BASE + 21) /* Device reported a CRC error */
 #define KERRNO_DEV_STALLED                       (KERRNO_DEVICE_ERROR_BASE + 22) /* Device transfer stalled */
-#define KERRNO_DEV_BAD_PID                       (KERRNO_DEVICE_ERROR_BASE + 23) /* Device process ID is invalid */
-#define KERRNO_DEV_UNEXPECTED_PID                (KERRNO_DEVICE_ERROR_BASE + 24) /* Device returned an unexpected process ID */
 #define KERRNO_DEV_DATA_OVERRUN                  (KERRNO_DEVICE_ERROR_BASE + 25) /* Device data overrun */
 #define KERRNO_DEV_DATA_UNDERRUN                 (KERRNO_DEVICE_ERROR_BASE + 26) /* Device data underrun */
 #define KERRNO_DEV_FIFO_OVERRUN                  (KERRNO_DEVICE_ERROR_BASE + 27) /* Device FIFO overrun */

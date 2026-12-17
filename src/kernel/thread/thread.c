@@ -98,11 +98,22 @@ status_t thread_create_user(process_t *proc, vaddr_t ustack, uint32_t flags, thr
     return KERRNO_SUCCESS;
 }
 
-status_t thread_create_and_copy(thread_t *src, thread_t **out_t)
+status_t thread_create_and_copy(thread_t *src, process_t *proc, thread_t **out_t)
 {
     thread_t *t = thread_allocate();
     *out_t = t;
     memcpy(t, src, sizeof(thread_t));
+
+    vaddr_t kstack;
+    status_t ret = kstack_alloc(&t->kernel_stack, &kstack);
+    if (ret)
+    {
+        kfree(t);
+        LOG_RETURN(ret);
+    }
+
+    // fake iretq frame — CPU pops these on iretq
+    t->kstack = thread_arch_user_ctx_init(t, proc->loader_data.entry, kstack, proc->vma->start_stack, 0);
 
     t->proc = NULL;
     t->tid = get_tid();

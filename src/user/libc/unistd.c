@@ -12,6 +12,7 @@
 
 #include "syscall.h"
 
+
 ssize_t read(fd_t fd, void *buf, size_t len)
 {
     return 0; /* syscall3(SYS_READ, (uintptr_t)fd, (uintptr_t)buf, (uintptr_t)len); */
@@ -34,7 +35,7 @@ pid_t fork()
 
 void _exit(int status)
 {
-    // syscall1(SYS_EXIT, (uintptr_t)status);
+    syscall1(SYS_EXIT, (uintptr_t)status);
     __builtin_unreachable();
 }
 
@@ -43,7 +44,7 @@ int execve(const char *filename, const char *argv[], const char *envp[])
     return 0; // syscall3(SYS_EXECVE, (uintptr_t)filename, (uintptr_t)argv, (uintptr_t)envp);
 }
 
-void pledge(uint32_t pledge_mask)
+void pledge(pledge_flags_t pledge_mask)
 {
-    // syscall1(SYS_PLEDGE, (uintptr_t)pledge_mask);
+    syscall1(SYS_PLEDGE, (uintptr_t)pledge_mask);
 }

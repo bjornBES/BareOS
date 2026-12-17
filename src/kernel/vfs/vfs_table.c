@@ -83,6 +83,30 @@ status_t vfs_open_file(fd_table_t *table, const char *path, fd_t *out_fd)
     return KERRNO_SUCCESS;
 }
 
+status_t vfs_close_file(fd_table_t *table, fd_t fd)
+{
+    ENTER_FUNC("%p, %u", table, fd);
+    fd_entry_t *entry = table->entries[fd];
+    if (entry == NULL)
+    {
+        return KERRNO_SUCCESS;
+    }
+    entry->refcount--;
+    if (entry->refcount == 0)
+    {
+        status_t ret = vfs_close(entry->node);
+        KERRNO_CHECK_RETURN(ret);
+        if (ret)
+        {
+            return ret;
+        }
+        
+        kfree(entry);
+        table->entries[fd] = NULL;
+    }
+    return KERRNO_SUCCESS;
+}
+
 status_t vfs_open_dev(fd_table_t *table, device_t *dev, fd_t *out_fd)
 {
     return KERRNO_SUCCESS;

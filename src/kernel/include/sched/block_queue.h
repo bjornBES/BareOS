@@ -10,11 +10,10 @@
 
 #pragma once
 
+#include "block_queuet.h"
+
 #include "sync/spinlock.h"
 #include "lists/list_node.h"
 
-typedef struct block_queue
-{
-    list_t queue;
-    spinlock_t lock;
-} block_queue_t;
+status_t sched_block(block_queue_t *queue);
+void sched_wake_one(block_queue_t *queue);

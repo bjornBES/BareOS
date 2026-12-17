@@ -11,20 +11,30 @@
 #include <stdio.h>
 #include <unistd.h>
 
+#include <sys/wait.h>
+
 int main()
 {
-    // write(1, (const void *)"\nHello world!!\n", 15);
-    // write(1, (const void *)"Hello world!!\n", 14);
-    // write(1, (const void *)"Hello world!!\n", 14);
-    // write(2, (const void *)"Hello world\n", 12);
+    pledge(PLEDGE_PROC | PLEDGE_STDIO);
+
     pid_t child = fork();
     if (child == 0)
     {
         write(2, (const void *)"Hello world from child\n", 24);
+        
+        _exit(10);
+
+        write(2, (const void *)"This should not happen\n", 24);
         while (true)
         {
         }
     }
+    
+    write(2, (const void *)"Waiting for child\n", 19);
+
+    int code;
+    waitpid(child, &code, 0);
+
     write(2, (const void *)"Hello world from parent\n", 25);
     while (true)
     {

@@ -9,6 +9,7 @@
  */
 
 #include "sched/sched.h"
+#include "sched/sched_internet.h"
 #include "sched/sched_console.h"
 #include "sched/sched_algorithm.h"
 
@@ -235,6 +236,7 @@ INTERNAL NORETURN void schedule_switch(thread_t *next, intr_frame_t *frame)
     if (!current_thread->is_idle_thread)
     {
         sched_log_debug(MODULE, "switching to tid %u %p p %u\n", current_thread->tid, current_thread->kstack, current_thread->priority);
+        sched_log_debug(MODULE, "frame @ %p\n", current_thread->ctx.regs);
         // frame_arch_dump_frame(current_thread->ctx.regs);
         // frame_arch_dump_frame((intr_frame_t *)current_thread->ctx.sp);
     }
@@ -285,8 +287,9 @@ status_t schedule(intr_frame_t *regs)
         // ENTER_FUNC("%p", regs);
     }
     cpu_entry_t *entry = THIS_CPU_ENTRY();
+    sched_log_info(MODULE, "current_thread = t%u\n", current_thread->tid);
 
-    if (entry->current)
+    // if (entry->current)
     {
         sched_log_debug(MODULE, "current_thread->state = %u\n", current_thread->state);
         current_thread->last_cpu = entry;
@@ -348,6 +351,7 @@ try_again:
     {
         if (regs != NULL)
         {
+            sched_log_debug(MODULE, "setting new frame from %p to %p\n", current_thread->ctx.regs, regs);
             current_thread->ctx.regs = regs;
         }
 
@@ -392,6 +396,13 @@ status_t sched_add(thread_t *t)
     if (t->is_idle_thread)
     {
         sched_log_debug(MODULE, "thread is idle\n");
+        // sched_log_debug(MODULE, "ignore %u", t->tid);
+        return 1;
+    }
+
+    if (t->state == THREAD_BLOCKED)
+    {
+        sched_log_debug(MODULE, "thread is blocked\n");
         // sched_log_debug(MODULE, "ignore %u", t->tid);
         return 1;
     }
@@ -503,6 +514,7 @@ status_t sched_yield()
 
 status_t sched_preempt()
 {
+    ENTER_FUNC("");
     scheduler_arch_yield();
     return KERRNO_SUCCESS;
 }

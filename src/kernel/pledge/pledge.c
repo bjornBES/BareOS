@@ -14,20 +14,22 @@
 
 #include "kerrno.h"
 
+#define MODULE "pledge"
+
 status_t pledge_check(pledge_flags_t function_pledge)
 {
     process_t *current_process;
     process_get_current(&current_process);
     if (!current_process->pledged)
     {
-        return KERRNO_UNSUCCESS;
+        KERRNO_RETURN(KERRNO_UNSUCCESS, "proc%u has not pledged\n", current_process->pid);
     }
     if ((current_process->pledge_mask & function_pledge) == function_pledge)
     {
         return KERRNO_SUCCESS;
     }
-
-    return KERRNO_UNSUCCESS;
+    
+    KERRNO_RETURN(KERRNO_UNSUCCESS, "proc%u doesn't have the right pledges\n", current_process->pid);
 }
 
 char *pledge_get_missing(pledge_flags_t function_pledge)

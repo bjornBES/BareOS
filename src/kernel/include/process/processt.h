@@ -20,11 +20,13 @@
 #include "mm/vma/vmat.h"
 #include "mm/mmu.h"
 
+#include "sched/block_queuet.h"
+
 #include <config.h>
 #include <types.h>
 #include <pledge/pledget.h>
 
-#define INVALID_PID (pid_t)-1
+#define INVALID_PID ((pid_t)~1)
 
 typedef enum process_state
 {
@@ -78,6 +80,9 @@ typedef struct process
 
     uid_t user;
     process_state_t state;
+
+    pid_t wait_for;
+    block_queue_t wait_queue;
 
     // memory
     vma_memory_t *vma;

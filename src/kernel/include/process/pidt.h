@@ -18,7 +18,7 @@
 
 #define RESERVED_PIDS 300
 
-typedef struct process process_t;
+struct process;
 
 typedef struct pid_block
 {
@@ -26,6 +26,6 @@ typedef struct pid_block
     uint32_t allocated;
     uint32_t hint;                       // cyclic search start
     long bitmap[BITS_TO_LONGS(PID_MAX)]; // PID_MAX bits
-    process_t **procs;                   // slot -> process
+    struct process **procs;                   // slot -> process
     spinlock_t block_lock;
 } pid_block_t;

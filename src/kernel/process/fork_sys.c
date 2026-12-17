@@ -40,6 +40,8 @@ status_t proc_user_fork(intptr_t *out_val, syscall_info_t *info)
     // The child process shall have a different parent process ID, which shall be the process ID of the calling process.
     // The child process values of tms_utime, tms_stime, tms_cutime, and tms_cstime shall be set to 0.
     proc_allocate(parent_proc, &child_proc);
+    
+    proc_add(parent_proc, child_proc);
 
     // The child process shall have its own copy of the parent's file descriptors, except for those whose FD_CLOFORK flag is set (see fcntl()). Each of the child's file descriptors shall refer to the same open file description with the corresponding file descriptor of the parent.
     // The child process shall have its own copy of the parent's open directory streams. Each open directory stream in the child process may share directory stream positioning with the corresponding directory stream of the parent.
@@ -65,7 +67,7 @@ status_t proc_user_fork(intptr_t *out_val, syscall_info_t *info)
     // The initial value of the CPU-time clock of the single thread of the child process shall be set to zero.
     // A process shall be created with a single thread. If a multi-threaded process calls fork(), the new process shall contain a replica of the calling thread and its entire address space, possibly including the states of mutexes and other resources. Consequently, the application shall ensure that the child process only executes async-signal-safe operations until such time as one of the exec functions is successful.
     thread_t *child_proc_thread;
-    thread_create_and_copy(calling_thread, &child_proc_thread);
+    thread_create_and_copy(calling_thread, child_proc, &child_proc_thread);
 
     thread_arch_set_frame(child_proc_thread, info->regs);
     thread_arch_set_return_val(child_proc_thread, 0);

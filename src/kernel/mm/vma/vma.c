@@ -303,6 +303,7 @@ status_t do_mmap_eager(vma_memory_t *mm, vaddr_t addr, size_t size, vma_type_t t
 status_t vma_free(vma_memory_t *mm)
 {
     ENTER_FUNC("%p", mm);
+    mmu_arch_load_table(&kernel_page);
     vma_t *cur = mm->mmap;
     while (cur)
     {
@@ -315,6 +316,17 @@ status_t vma_free(vma_memory_t *mm)
         // trace_debug(MODULE, "done here");
         kfree(current_map);
     }
+    return KERRNO_SUCCESS;
+}
+
+status_t vma_release(vma_memory_t *mm)
+{
+    ENTER_FUNC("%p", mm);
+
+    mmu_arch_destroy_table(mm->page_directory);
+
+    kfree(mm);
+
     return KERRNO_SUCCESS;
 }
 

@@ -106,10 +106,13 @@ status_t syscall_handler_func(syscall_info_t *info, syscall_function_info_t *fun
 
     thread_t *current_thread = thread_get_current();
 
-    if (!func_info->pledge && pledge_check(func_info->pledge))
+    if (func_info->pledge)
     {
-        process_t *current = current_thread->proc;
-        KERRNO_RETURN(KERRNO_SYSCALL_WAS_INVALID, "[%u]: pledge \"%s\", syscall %u", current->pid, pledge_get_missing(func_info->pledge), nr);
+        if (pledge_check(func_info->pledge))
+        {
+            process_t *current = current_thread->proc;
+            KERRNO_RETURN(KERRNO_SYSCALL_WAS_INVALID, "[%u]: pledge \"%s\", syscall %u\n", current->pid, pledge_get_missing(func_info->pledge), nr);
+        }
     }
 
     intptr_t ret_val = 0;

@@ -169,6 +169,13 @@ status_t mmu_arch_create_table(page_table_t **out_table)
     return paging_copy_con_entries(result, &kernel_page);
 }
 
+status_t mmu_arch_destroy_table(page_table_t *table)
+{
+    pmm_free_frame(table->page_dir_phys);
+    kfree(table);
+    return KERRNO_SUCCESS;
+}
+
 status_t mmu_arch_load_table(page_table_t *table)
 {
     // ENTER_FUNC("%p", table);

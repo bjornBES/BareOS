@@ -29,14 +29,13 @@
 #ifdef __x86_64__
 typedef long long int32_64_t;
 typedef unsigned long long uint32_64_t;
-typedef unsigned long long reg_t;
 #define _NSIG_BPW 64
 #else
 typedef int int32_64_t;
 typedef unsigned int uint32_64_t;
-typedef unsigned int reg_t;
 #define _NSIG_BPW 32
 #endif
+typedef uint32_64_t reg_t;
 typedef uint8_t interrupt_vector_t;
 typedef uint8_t arch_irq_t;
 typedef uint8_t arch_irq_pin_t;

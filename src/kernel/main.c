@@ -64,7 +64,7 @@ NORETURN void kernel_main()
 
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_PREUSER);
 
-    device_debug();
+    // device_debug();
 
     resource_dump(&mem_space.root);
     resource_dump(&io_space.root);

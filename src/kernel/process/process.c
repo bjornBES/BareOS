@@ -12,6 +12,8 @@
 #include "process/process.h"
 #include "process/pid.h"
 
+#include "thread/thread.h"
+
 #include "mm/pmm/pmm.h"
 
 #include "mm/vma/vma.h"
@@ -88,6 +90,34 @@ status_t proc_page_fault(mmu_fault_info_t *info)
     return KERRNO_UNSUCCESS;
 }
 
+status_t process_find_child(process_t *parent, pid_t child_pid, process_t **out_proc)
+{
+    list_node_t *child_node = parent->children.head;
+    if (!child_node)
+    {
+        KERRNO_RETURN(KERRNO_NO_CHILDREN, "\n");
+    }
+    while (child_node)
+    {
+        process_t *next = to_process(child_node);
+        if (next->pid == child_pid)
+        {
+            *out_proc = next;
+            return KERRNO_SUCCESS;
+        }
+        if (next->children.count)
+        {
+            status_t ret = process_find_child(next, child_pid, out_proc);
+            if (!ret)
+            {
+                return KERRNO_SUCCESS;
+            }
+        }
+        child_node = child_node->next;
+    }
+    KERRNO_RETURN(KERRNO_CHILD_NOT_FOUND, "\n");
+}
+
 status_t proc_allocate(process_t *parent, process_t **out_proc)
 {
     ENTER_FUNC("%p, %p", parent, out_proc);
@@ -102,9 +132,104 @@ status_t proc_allocate(process_t *parent, process_t **out_proc)
     KERRNO_CHECK_RETURN(ret);
     list_initialize(&proc->children);
     list_initialize(&proc->threads);
+    list_initialize(&proc->wait_queue.queue);
     return ret;
     // sched_add(main_thread);
 }
+
+NORETURN void process_terminate(process_t *proc, int32_t suberror)
+{
+    process_lock(proc);
+
+    status_t ret = 0;
+
+    thread_t *calling_t = thread_get_current();
+    list_node_t *curr;
+    while (!list_is_empty(&proc->threads))
+    {
+        ret = list_pop_head(&proc->threads, &curr);
+        if (ret)
+        {
+            break;
+        }
+        thread_t *t = to_thread(curr);
+        if (t == calling_t)
+        {
+            // the scheduler will release
+            calling_t->state = THREAD_REMAINS;
+            continue;
+        }
+        sched_thread_reap(t);
+    }
+
+    for (size_t i = 0; i < CONFIG_PROCESS_MAX_OPEN_FD; i++)
+    {
+        vfs_close_file(&proc->fd_table, (fd_t)i);
+    }
+
+    vma_free(proc->vma);
+    vma_release(proc->vma);
+
+    process_t *parent = proc->parent;
+    while (!list_is_empty(&proc->children))
+    {
+        ret = list_pop_head(&proc->children, &curr);
+        if (ret)
+        {
+            break;
+        }
+        process_t *child = to_process(curr);
+
+        proc_add(parent, child);
+    }
+
+    if (parent->wait_for == proc->pid || parent->wait_for == -1)
+    {
+        sched_wake_one(&parent->wait_queue);
+        if (parent->state == PROC_STATE_SUSPENDED)
+        {
+            parent->state = PROC_STATE_READY;
+        }
+        // todo waiting for signals
+        // signal_send_group(parent, SIGCHLD, suberror);
+    }
+
+    // we should also not unlock the process lock
+    // bc no one will be using it after this point.
+
+    // dont care about the stack frame bc the threads are all dead
+    schedule(NULL);
+
+    while (true)
+    {
+    }
+}
+
+// status_t process_reap(process_t *proc)
+// {
+// }
+
+// status_t process_release(process_t *proc)
+// {
+//     process_lock(proc);
+
+//     thread_t *calling_t = thread_get_current();
+
+//     proc->state = PROC_STATE_ZOMBIE;
+
+//     list_node_t *curr;
+//     do
+//     {
+//         curr = proc->children.head;
+//         thread_t *t = to_thread(curr);
+//         if (t == calling_t)
+//         {
+//             continue;
+//         }
+//         list_pop_head(&proc->children, NULL);
+//         sched_thread_reap(t);
+//     } while (curr);
+// }
 
 status_t proc_add_thread(process_t *proc, thread_t *t)
 {

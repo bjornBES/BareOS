@@ -36,7 +36,7 @@ typedef struct file_ref
     spinlock_t lock;   // protects refcount inc/dec across concurrent faults + fork
 } file_ref_t;
 
-typedef struct vma vma_t;
+struct vma;
 
 typedef struct vma
 {
@@ -53,8 +53,8 @@ typedef struct vma
 
     uint32_t type;    // type
 
-    vma_t *next;
-    vma_t *prev;
+    struct vma *next;
+    struct vma *prev;
 } vma_t;
 
 typedef struct vma_memory
