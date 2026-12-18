@@ -51,7 +51,7 @@ static INLINE void *memset64(void *s, long long c, size_t n)
 }
 #endif
 
-static INLINE int memcmp(const char *cs, const char *ct, size_t num)
+static INLINE int memcmp(const void *cs, const void *ct, size_t num)
 {
     int ret;
     __asm__(

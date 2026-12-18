@@ -48,7 +48,7 @@ static INLINE void *memset64(void *s, long long c, size_t n)
 }
 #endif
 
-WEAK int memcmp(const char *cs, const char *ct, size_t num)
+WEAK int memcmp(const void *cs, const void *ct, size_t num)
 {
     int ret = 0;
     return ret;

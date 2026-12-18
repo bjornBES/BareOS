@@ -21,7 +21,7 @@ void *memset32(void *s, int c, size_t n);
 #ifdef CONFIG_64BIT
 static INLINE void *memset64(void *s, long long c, size_t n);
 #endif
-int memcmp(const char *cs, const char *ct, size_t num);
+int memcmp(const void *cs, const void *ct, size_t num);
 void *memmove(void *dest, const void *src, size_t n);
 void *memchr(const char *s, int c, size_t count);
 void *memscan(void *s, int c, size_t size);
