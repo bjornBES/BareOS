@@ -232,7 +232,7 @@ status_t apic_irq_to_gsi(irq_controller_t *c, kernel_irq_t irq, gsi_t *out_gsi)
     KERRNO_RETURN_NO_PRINT(KERRNO_UNSUCCESS);
 }
 
-status_t apic_irq_eoi(irq_controller_t *c, arch_irq_pin_t pin, interrupt_vector_t vector)
+status_t apic_irq_eoi(irq_controller_t *c, gsi_t gsi, interrupt_vector_t vector)
 {
     lapic_eoi();
     return KERRNO_SUCCESS;

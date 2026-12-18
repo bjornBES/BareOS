@@ -70,7 +70,7 @@ status_t core_8250_initcall()
 
 ARCHDONE_INITCALL(core_8250_initcall);
 
-status_t serial8250_interrupt(intr_frame_t *frame, void *dev_id)
+status_t serial8250_interrupt(intr_frame_t *frame, kernel_irq_t irq, void *dev_id)
 {
     ENTER_FUNC("%p, %p", frame, dev_id);
     irq_info_t *i = dev_id;
@@ -105,7 +105,7 @@ status_t serial8250_interrupt(intr_frame_t *frame, void *dev_id)
     }
 
     spinlock_release(&i->lock);
-    irq_eoi(0);
+    irq_eoi(irq);
     return KERRNO_IRQ_HANDLED;
 }
 

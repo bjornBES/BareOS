@@ -71,9 +71,9 @@ int irq_handler(intr_frame_t *regs)
     }
 
     // trace_debug(MODULE, "action->handler = %p", action->handler);
-    status_t ret = action->handler(regs, action->ctx);
+    status_t ret = action->handler(regs, irq, action->ctx);
     // trace_debug(MODULE, "action->handler = %p", action->handler);
-    if (ret != KERRNO_IRQ_HANDLED || ret == KERRNO_IRQ_UNHANDLED)
+    if (ret != KERRNO_IRQ_HANDLED)
     {
         trace_err(MODULE, "Unhandled IRQ %d base was %u\n", irq, regs->interrupt);
         return KERRNO_SUCCESS;
@@ -678,9 +678,14 @@ bool irq_is_masked(kernel_irq_t irq)
 
 status_t irq_eoi(kernel_irq_t irq)
 {
-    irq_controller_send_eoi(current, 0, 0);
-    // current->send_eoi(irq);
-    return KERRNO_SUCCESS;
+    status_t ret;
+    irq_descriptor_t *descriptor;
+    ret = irq_desc_get_desc(irq, &descriptor);
+    gsi_t gsi;
+    ret = irq_controller_irq_to_gsi(current, irq, &gsi);
+
+    ret = irq_controller_send_eoi(current, gsi, descriptor->vector);
+    return ret;
 }
 
 status_t irq_pick_free_entry(irq_mask_t *allowed_mask, irq_source_t source, cpu_logical_id_t target, kernel_irq_t *out)

@@ -165,7 +165,7 @@ status_t hpet_cancel(timer_source_t *dev)
     return KERRNO_SUCCESS;
 }
 
-status_t hpet_irq_handler(intr_frame_t *regs, void *ctx)
+status_t hpet_irq_handler(intr_frame_t *regs, kernel_irq_t irq, void *ctx)
 {
     // trace_debug(MODULE, "comparator IRQ fired");
     hpet_comparator_t *comp = (hpet_comparator_t *)ctx;
@@ -175,7 +175,7 @@ status_t hpet_irq_handler(intr_frame_t *regs, void *ctx)
         comp->callback(NULL);
     }
     comp->in_use = false;
-    irq_eoi(comp->gsi);
+    irq_eoi(irq);
     return KERRNO_IRQ_HANDLED;
 }
 

@@ -9,9 +9,11 @@
  */
 
 #include "i8042.h"
+#include "ps2kbd.h"
 
 #include "drivers/platform/platform.h"
 #include "drivers/input/serio/serio.h"
+#include "drivers/input/input_dev.h"
 
 #include "drivers/base/class.h"
 
@@ -39,15 +41,20 @@ static mutex_t i8042_mutex;
 
 static i8042_port_t i8042_ports[I8042_NUM_PORTS];
 
-status_t i8042_interrupt(intr_frame_t *frame, void *dev_id)
+status_t i8042_interrupt(intr_frame_t *frame, kernel_irq_t irq, void *ctx)
 {
+    ENTER_FUNC("%p, %p", frame, ctx);
+
+    i8042_port_t *port = ctx;
+    input_dev_t *input_dev = to_input_dev(port->dev);
+
+    i8042_kbd_handler(input_dev);
     // if (unlikely(!i8042_handle_data(irq))) {
     // 	dbg("Interrupt %d, without any data\n", irq);
     // 	return IRQ_NONE;
     // }
 
-    // return IRQ_HANDLED;
-    irq_eoi(0);
+    irq_eoi(irq);
     return KERRNO_IRQ_HANDLED;
 }
 
@@ -80,10 +87,10 @@ INTERNAL status_t i8042_setup_kbd(platform_device_t *platform_dev)
     status_t ret = i8042_create_kbd_port(platform_dev);
     KERRNO_CHECK_AND_RETURN(ret);
 
-    ret = irq_request(I8042_KBD_IRQ, IRQ_SOURCE_IRQ, i8042_interrupt, INT_FLAG_HIGH | INT_FLAG_EDGE | INT_FLAG_DEV_SHARE, "i8042", platform_dev, NULL);
+    i8042_port_t *port = &i8042_ports[I8042_KBD_PORT_NO];
+    ret = irq_request(I8042_KBD_IRQ, IRQ_SOURCE_IRQ, i8042_interrupt, INT_FLAG_HIGH | INT_FLAG_EDGE | INT_FLAG_DEV_SHARE, "i8042", port, NULL);
     KERRNO_CHECK_AND_RETURN(ret);
 
-    i8042_port_t *port = &i8042_ports[I8042_KBD_PORT_NO];
     ret = i8042_kbd_probe(port);
     KERRNO_CHECK_RETURN(ret);
     return KERRNO_SUCCESS;

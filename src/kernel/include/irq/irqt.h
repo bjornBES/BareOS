@@ -19,7 +19,7 @@
 #include <types.h>
 #include <config.h>
 
-typedef status_t (*irq_handler_func_t)(intr_frame_t *frame, void *ctx);
+typedef status_t (*irq_handler_func_t)(intr_frame_t *frame, kernel_irq_t irq, void *ctx);
 
 #define ACTION_UNUSED   NULL
 #define ACTION_RESERVED ((void *)-1l)

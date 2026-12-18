@@ -126,7 +126,7 @@ typedef struct irq_controller
     
     status_t (*irq_to_gsi)(struct irq_controller *c, kernel_irq_t irq, gsi_t *out_gsi);
 
-    status_t (*eoi)(struct irq_controller *c, arch_irq_pin_t pin, interrupt_vector_t vector);
+    status_t (*eoi)(struct irq_controller *c, gsi_t gsi, interrupt_vector_t vector);
 
     status_t (*is_spurious)(struct irq_controller *c, interrupt_vector_t vector);
 

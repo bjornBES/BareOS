@@ -36,6 +36,10 @@ int main()
     waitpid(child, &code, 0);
 
     write(2, (const void *)"Hello world from parent\n", 25);
+    
+    char buf[128];
+    ssize_t len = read(0, buf, 127);
+    write(2, (const void *)buf, len);
     while (true)
     {
     }

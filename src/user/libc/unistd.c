@@ -15,7 +15,7 @@
 
 ssize_t read(fd_t fd, void *buf, size_t len)
 {
-    return 0; /* syscall3(SYS_READ, (uintptr_t)fd, (uintptr_t)buf, (uintptr_t)len); */
+    return syscall3(SYS_READ, (uintptr_t)fd, (uintptr_t)buf, (uintptr_t)len);
 }
 
 ssize_t write(fd_t fd, const void *buf, size_t len)

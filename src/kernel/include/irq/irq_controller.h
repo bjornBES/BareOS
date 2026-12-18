@@ -34,7 +34,7 @@ status_t irq_controller_set_type(irq_controller_t *c, arch_irq_pin_t pin, irq_tr
 status_t irq_controller_bind(irq_controller_t *c, gsi_t gsi, kernel_irq_t irq);
 status_t irq_controller_unbind(irq_controller_t *c, gsi_t gsi);
 status_t irq_controller_irq_to_gsi(irq_controller_t *c, kernel_irq_t irq, gsi_t *out_gsi);
-status_t irq_controller_send_eoi(irq_controller_t *c, arch_irq_pin_t pin, interrupt_vector_t vector);
+status_t irq_controller_send_eoi(irq_controller_t *c, gsi_t gsi, interrupt_vector_t vector);
 status_t irq_controller_is_spurious(irq_controller_t *c, interrupt_vector_t vector);
 
 /// @brief 

@@ -69,7 +69,7 @@ int __init early_e9_setup(earlycon_device_t *device, const char *options)
 
     device->con->con_write = early_e9_write;
 
-    device->con->console_loglevel = /* CONSOLE_WRITE_LEVEL_ENTER_FUNC | */ CONSOLE_WRITE_LEVEL_SCHED | CONSOLE_WRITE_LEVEL_DEBUG | CONSOLE_WRITE_LEVEL_NORMAL | CONSOLE_WRITE_LEVEL_EMERGENCY | CONSOLE_WRITE_LEVEL_PANIC;
+    device->con->console_loglevel = CONSOLE_WRITE_LEVEL_ENTER_FUNC | CONSOLE_WRITE_LEVEL_SCHED | CONSOLE_WRITE_LEVEL_DEBUG | CONSOLE_WRITE_LEVEL_NORMAL | CONSOLE_WRITE_LEVEL_EMERGENCY | CONSOLE_WRITE_LEVEL_PANIC;
 
     return KERRNO_SUCCESS;
 }

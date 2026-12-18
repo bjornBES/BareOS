@@ -239,7 +239,10 @@ status_t uart_tty_write(tty_struct_t *tty, const uint8_t *buf, size_t count, ssi
 
     uart_port_unlock_deref(port);
 
-    *size_out = bytes;
+    if (size_out)
+    {
+        *size_out = bytes;
+    }
     return KERRNO_SUCCESS;
 }
 

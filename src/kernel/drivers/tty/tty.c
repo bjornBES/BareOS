@@ -103,8 +103,8 @@ status_t tty_devfs_dev_open(device_t *dev, int flags, vfs_node_t *out_file)
 status_t tty_devfs_dev_read(device_t *dev, void *buf, size_t len, off_t off, ssize_t *size_out)
 {
     ENTER_FUNC("%p, %p, 0x%x, 0x%x, %p", dev, buf, len, off, size_out);
-    FUNC_NOT_IMPLEMENTED();
-    // tty_write(active_tty, buf, len, size_out);
+    // FUNC_NOT_IMPLEMENTED();
+    tty_read(active_tty, (uint8_t *)buf, len, size_out);
     return KERRNO_SUCCESS;
 }
 

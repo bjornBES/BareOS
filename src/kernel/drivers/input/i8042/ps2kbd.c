@@ -8,6 +8,7 @@
  * -----
  */
 
+#include "ps2kbd.h"
 #include "i8042.h"
 
 #include "dev/device.h"
@@ -345,11 +346,8 @@ status_t i8042_kbd_probe(i8042_port_t *port)
     input_dev_t *input_dev = input_create_device();
     input_dev->ops.irq_handler = i8042_kbd_handler;
 
-    irq_range_t range = { .first = 4, .last = 16 };
-    irq_pick_free_range_size(range, 1, IRQ_SOURCE_IRQ, ANY_CPU, &input_dev->irq);
-
     port->dev = &input_dev->dev;
     dev_set_no_driver(port->dev);
-    port->dev->drv_data = port;
+    input_dev->dev.drv_data = port;
     return device_register_with_name(port->dev, "i8042-kbd");
 }

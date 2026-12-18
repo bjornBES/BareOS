@@ -48,12 +48,12 @@ status_t msi_pci_write32(pci_device_t *pci_dev, uint16_t offset, uint32_t val)
     return pci_config_write32(pci_dev, pci_dev->msi_cap + offset, val);
 }
 
-status_t msi_handler(intr_frame_t *frame, void *ctx)
+status_t msi_handler(intr_frame_t *frame, kernel_irq_t irq, void *ctx)
 {
     ENTER_FUNC("%p, %p", frame, ctx);
     pci_device_t *pci_dev = ctx;
     status_t ret = pci_dev->ops.handler(pci_dev);
-    irq_eoi(0);
+    irq_eoi(irq);
     if (ret)
     {
         return KERRNO_IRQ_UNHANDLED;

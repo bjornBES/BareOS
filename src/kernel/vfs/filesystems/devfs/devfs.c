@@ -92,6 +92,25 @@ status_t devfs_open(vfs_node_t *node, device_t *dev, mountpoint_t *mnt)
     return target_dev->ops.open(target_dev, dev_ino->base.flags, node);
 }
 
+status_t devfs_read_file(vfs_node_t *node, void *buf, off_t offset, size_t len, ssize_t *len_out, device_t *dev, mountpoint_t *mnt)
+{
+    ENTER_FUNC("%p, %p, 0x%x, 0x%x, %p, %p, %p", node, buf, offset, len, len_out, dev, mnt);
+    dev_inode_t *dev_ino = (dev_inode_t *)node->inode;
+    device_t *target_dev;
+    status_t ret = device_get_device(&dev_ino->dev_id, &target_dev);
+    KERRNO_CHECK_RETURN(ret);
+    if (ret)
+    {
+        device_id_print(&dev_ino->dev_id);
+        KERRNO_RETURN(KERRNO_DEV_NOT_FOUND, "device was not found\n");
+    }
+    if (!target_dev->ops.read)
+    {
+        KERRNO_RETURN(KERRNO_BAD_VALUE, "device \"%s\" doesn't have read\n", target_dev->name);
+    }
+    return target_dev->ops.read(target_dev, buf, len, offset, len_out);
+}
+
 status_t devfs_write(vfs_node_t *node, const void *buf, off_t offset, size_t len, ssize_t *len_out, device_t *dev, mountpoint_t *mnt)
 {
     ENTER_FUNC("%p, %p, 0x%x, 0x%x, %p, %p, %p", node, buf, offset, len, len_out, dev, mnt);
@@ -139,7 +158,7 @@ filesystem_t dev_fs = {
 
     .open = devfs_open,
     // .close = devfs_close,
-    // .read = devfs_read_file,
+    .read = devfs_read_file,
     .write = devfs_write,
 
     .alloc_inode = devfs_alloc_inode,

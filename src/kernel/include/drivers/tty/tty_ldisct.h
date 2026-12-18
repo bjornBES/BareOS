@@ -27,37 +27,37 @@ typedef struct tty_ldisc_ops
     int num;
 
     /// @brief
-    status_t (*open)(struct tty_struct *tty);
+    status_t (*ldisc_open)(struct tty_struct *tty);
 
     /// @brief
-    status_t (*close)(struct tty_struct *tty);
+    status_t (*ldisc_close)(struct tty_struct *tty);
 
     /// @brief
-    status_t (*flush_buffer)(struct tty_struct *tty);
+    status_t (*ldisc_flush_buffer)(struct tty_struct *tty);
 
     /// @brief
-    status_t (*receive)(struct tty_struct *tty, wchar_t ch);
+    status_t (*ldisc_receive)(struct tty_struct *tty, wchar_t ch);
 
     /// @brief
-    status_t (*read)(struct tty_struct *tty, vfs_node_t *file, uint8_t *buf, size_t count, ssize_t *out_size);
+    status_t (*ldisc_read)(struct tty_struct *tty, vfs_node_t *file, uint8_t *buf, size_t count, ssize_t *out_size);
 
     /// @brief
-    status_t (*write)(struct tty_struct *tty, vfs_node_t *file, const uint8_t *buf, size_t count, ssize_t *out_size);
+    status_t (*ldisc_write)(struct tty_struct *tty, vfs_node_t *file, const uint8_t *buf, size_t count, ssize_t *out_size);
 
     /// @brief
-    status_t (*write_wakeup)(struct tty_struct *tty);
+    status_t (*ldisc_write_wakeup)(struct tty_struct *tty);
 
     /// @brief
-    status_t (*set_termios)(struct tty_struct *tty, const termios_t *old);
+    status_t (*ldisc_set_termios)(struct tty_struct *tty, const termios_t *old);
 
     /// @brief
-    status_t (*flush)(struct tty_struct *tty);
+    status_t (*ldisc_flush)(struct tty_struct *tty);
     
     /// @brief
-    status_t (*hangup)(struct tty_struct *tty);
+    status_t (*ldisc_hangup)(struct tty_struct *tty);
     
     /// @brief
-    status_t (*poll)(struct tty_struct *tty, vfs_node_t *file, uint32_t *mask_out);
+    status_t (*ldisc_poll)(struct tty_struct *tty, vfs_node_t *file, uint32_t *mask_out);
 
     /*
      * The following routines are called from below.

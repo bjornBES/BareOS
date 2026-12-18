@@ -85,5 +85,3 @@ status_t i8042_second_channel_wait_for_ack();
 bool i8042_second_channel_wait_for_response();
 
 // ps2kbd.c
-
-status_t i8042_kbd_probe(i8042_port_t *port);

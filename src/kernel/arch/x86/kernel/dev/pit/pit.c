@@ -139,9 +139,9 @@ uint64_t pit_ticks_to_ns(timer_source_t *self, uint64_t ticks)
     return (ticks * 1000000000ull) / PIT_BASE_FREQ;
 }
 
-status_t pit_irq_handler(intr_frame_t *frame, void *ctx)
+status_t pit_irq_handler(intr_frame_t *frame, kernel_irq_t irq, void *ctx)
 {
-    irq_eoi(0);
+    irq_eoi(irq);
     return KERRNO_IRQ_HANDLED;
 }
 

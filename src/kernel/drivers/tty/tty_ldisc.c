@@ -85,10 +85,10 @@ INTERNAL status_t tty_ldisc_get(tty_struct_t *tty, int disc, tty_ldisc_t **out_l
 INTERNAL status_t tty_ldisc_open(tty_struct_t *tty, tty_ldisc_t *ld)
 {
     WARN_ON(TEST_AND_SET_BIT(TTY_LDISC_OPEN, &tty->flags));
-    if (ld->ops->open)
+    if (ld->ops->ldisc_open)
     {
         status_t ret;
-        ret = ld->ops->open(tty);
+        ret = ld->ops->ldisc_open(tty);
         if (ret)
         {
             CLEAR_BIT(TTY_LDISC_OPEN, &tty->flags);
@@ -102,9 +102,9 @@ INTERNAL void tty_ldisc_close(tty_struct_t *tty, tty_ldisc_t *ld)
 {
     WARN_ON(!TEST_BIT(TTY_LDISC_OPEN, &tty->flags));
     CLEAR_BIT(TTY_LDISC_OPEN, &tty->flags);
-    if (ld->ops->close)
+    if (ld->ops->ldisc_close)
     {
-        ld->ops->close(tty);
+        ld->ops->ldisc_close(tty);
     }
 }
 

@@ -9,7 +9,7 @@
  */
 
 // nr,      name,               syscall name,   syscall name upper, return,     pledge,         ABI,        sys,        version
-// X(0,    vfs_user_read,  read,           READ,               true,       PLEDGE_STDIO,   SYSV64, SYS_BARE,   0x0010000,  fd_t,   void*,  size_t)
+sys_X(0,    vfs_user_read,      read,           READ,               true,       PLEDGE_STDIO,   ABI_SYSV64, SYS_BARE,   0x0001000)
 sys_X(1,    vfs_user_write,     write,          WRITE,              true,       PLEDGE_STDIO,   ABI_SYSV64, SYS_BARE,   0x0001000)
 // X(4,    vfs_user_stat,  stat,           STAT,               true,       PLEDGE_STDIO,   SYSV64, SYS_BARE,   0x0010000,  char *, stat_t *)
 sys_X(7,    proc_user_waitpid,  waitpid,        WAITPID,            true,       PLEDGE_PROC,    ABI_SYSV64, SYS_BARE,   0x0001000)

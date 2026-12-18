@@ -62,9 +62,11 @@ NORETURN void kernel_main()
     platform_dev->dev.class = &platform_class;
     platform_device_register(platform_dev);
 
+    irq_arch_enable();
+
     CALL_INITCALL_FUNCTIONS(INITCALL_LVL_PREUSER);
 
-    // device_debug();
+    device_debug();
 
     resource_dump(&mem_space.root);
     resource_dump(&io_space.root);

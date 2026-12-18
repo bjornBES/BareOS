@@ -12,6 +12,8 @@
 #include "drivers/tty/tty_buffer.h"
 #include "drivers/tty/tty_ldisct.h"
 
+#include "irq/irq.h"
+
 #include "sync/mutex.h"
 
 #include "ringbuf/ringbuf.h"
@@ -120,6 +122,11 @@ INTERNAL_INLINE int is_continuation(uint8_t c, const tty_struct_t *tty)
 
 // --- line buffer ---
 
+status_t echo_char(char c, tty_struct_t *tty)
+{
+    return tty->ops->tty_write(tty, (const uint8_t *)&c, 1, NULL);
+}
+
 // push a byte into the line buffer
 status_t n_tty_linebuf_push(n_tty_data_t *ldata, uint8_t byte)
 {
@@ -155,7 +162,7 @@ INTERNAL void n_tty_receive_char(tty_struct_t *tty, n_tty_data_t *ldata, uint8_t
         {
             // echo_set_canon_col(ldata);
         }
-        // echo_char(c, tty);
+        echo_char(c, tty);
         // commit_echoes(tty);
     }
     status_t ret = 0;
@@ -224,7 +231,7 @@ INTERNAL void n_tty_receive_signal_char(tty_struct_t *tty, int signal, uint8_t c
     }
     if (L_ECHO(tty))
     {
-        // echo_char(c, tty);
+        echo_char(c, tty);
         // commit_echoes(tty);
     }
     else
@@ -306,11 +313,11 @@ INTERNAL bool n_tty_receive_char_canon(tty_struct_t *tty, n_tty_data_t *ldata, u
         size_t tail = ldata->canon_head;
 
         // finish_erasing(ldata);
-        // echo_char(c, tty);
+        echo_char(c, tty);
         // echo_char_raw('\n', ldata);
         while (MASK(tail) != MASK(ldata->read_head))
         {
-            // echo_char(read_buf(ldata, tail), tty);
+            echo_char(read_buf(ldata, tail), tty);
             tail++;
         }
         // commit_echoes(tty);
@@ -348,7 +355,7 @@ INTERNAL bool n_tty_receive_char_canon(tty_struct_t *tty, n_tty_data_t *ldata, u
             {
                 // echo_set_canon_col(ldata);
             }
-            // echo_char(c, tty);
+            echo_char(c, tty);
             // commit_echoes(tty);
         }
         /*
@@ -436,7 +443,7 @@ INTERNAL void n_tty_receive_char_special(tty_struct_t *tty, n_tty_data_t *ldata,
             {
                 // echo_set_canon_col(ldata);
             }
-            // echo_char(c, tty);
+            echo_char(c, tty);
         }
         // commit_echoes(tty);
     }
@@ -1056,6 +1063,7 @@ status_t n_tty_read(tty_struct_t *tty, vfs_node_t *file, uint8_t *kbuf, size_t c
         }
     }
 
+    irq_arch_enable();
     status_t ret = KERRNO_SUCCESS;
     while (count)
     {
@@ -1180,13 +1188,13 @@ status_t n_tty_write(tty_struct_t *tty, vfs_node_t *file, const uint8_t *buf, si
 const tty_ldisc_ops_t n_tty_ops = {
     .num = N_TTY,
     .name = "n_tty",
-    .open = n_tty_open,
+    .ldisc_open = n_tty_open,
     // .close = n_tty_close,
     // .flush_buffer = n_tty_flush_buffer,
-    .receive = n_tty_receive,
-    .read = n_tty_read,
-    .write = n_tty_write,
-    .set_termios = n_tty_set_termios,
+    .ldisc_receive = n_tty_receive,
+    .ldisc_read = n_tty_read,
+    .ldisc_write = n_tty_write,
+    .ldisc_set_termios = n_tty_set_termios,
     // .poll = n_tty_poll,
     // .receive_buf = n_tty_receive_buf,
     // .write_wakeup = n_tty_write_wakeup,

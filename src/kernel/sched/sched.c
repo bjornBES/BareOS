@@ -252,32 +252,32 @@ spinlock_t schedule_lock = {0};
 
 status_t schedule(intr_frame_t *regs)
 {
-    spinlock_acquire(&schedule_lock);
     irq_arch_disable();
-    sched_log_info(MODULE, "schedule\n");
+    spinlock_acquire(&schedule_lock);
+    // sched_log_info(MODULE, "schedule\n");
     if (sched_init_done == 0)
     {
-        spinlock_release(&schedule_lock);
         if (regs != NULL)
         {
             irq_eoi(regs->interrupt);
         }
         else
         {
-            irq_eoi(0);
+            // irq_eoi(0);
         }
-        irq_arch_enable();
+        spinlock_release(&schedule_lock);
         return KERRNO_SUCCESS;
     }
     if (THISCPU()->disable)
     {
-        irq_eoi(0);
+        // irq_eoi(0);
+        spinlock_release(&schedule_lock);
         return KERRNO_SUCCESS;
     }
     if (total_threads == 0)
     {
-        irq_eoi(0);
-        irq_arch_enable();
+        // irq_eoi(0);
+        spinlock_release(&schedule_lock);
         return KERRNO_SUCCESS;
     }
     if (current_thread != NULL && !current_thread->is_idle_thread)
@@ -285,11 +285,11 @@ status_t schedule(intr_frame_t *regs)
         // ENTER_FUNC("%p", regs);
     }
     cpu_entry_t *entry = THIS_CPU_ENTRY();
-    sched_log_info(MODULE, "current_thread = t%u\n", current_thread->tid);
+    // sched_log_info(MODULE, "current_thread = t%u\n", current_thread->tid);
 
     // if (entry->current)
     {
-        sched_log_debug(MODULE, "current_thread->state = %u\n", current_thread->state);
+        // sched_log_debug(MODULE, "current_thread->state = %u\n", current_thread->state);
         current_thread->last_cpu = entry;
         if (current_thread->is_idle_thread)
         {
@@ -512,7 +512,7 @@ status_t sched_yield()
 
 status_t sched_preempt()
 {
-    ENTER_FUNC("");
+    // ENTER_FUNC("");
     scheduler_arch_yield();
     return KERRNO_SUCCESS;
 }

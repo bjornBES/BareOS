@@ -397,14 +397,14 @@ status_t tty_echo_erase(tty_struct_t *tty)
 
 status_t tty_receive(tty_struct_t *tty, wchar_t ch)
 {
-    return tty->ldisc->ops->receive(tty, ch);
+    return tty->ldisc->ops->ldisc_receive(tty, ch);
 }
 
 status_t tty_read(tty_struct_t *tty, uint8_t *ch, size_t count, ssize_t *out_size)
 {
     ENTER_FUNC("%p, %p, %u, %p", tty, ch, count, out_size);
     ssize_t size;
-    status_t ret = tty->ldisc->ops->read(tty, NULL, ch, count, &size);
+    status_t ret = tty->ldisc->ops->ldisc_read(tty, NULL, ch, count, &size);
     if (out_size)
     {
         *out_size = size;
@@ -418,7 +418,7 @@ status_t tty_write(tty_struct_t *tty, const uint8_t *ch, size_t count, ssize_t *
     // trace_debug(MODULE, "tty tty_dev = %p", tty->tty_dev);
     // trace_debug(MODULE, "tty dev = %p", &tty->tty_dev->dev);
     ssize_t size;
-    status_t ret = tty->ldisc->ops->write(tty, NULL, ch, count, &size);
+    status_t ret = tty->ldisc->ops->ldisc_write(tty, NULL, ch, count, &size);
     if (out_size)
     {
         *out_size = size;

@@ -20,7 +20,6 @@ spinlock_arch_acquire:
     pushfq
     pop rax
     cli
-    mov eax, 1
     ; mov ebx, 1
 .retry:
     ; Compare EAX with [rdi]. If equal, ZF is set and ebx is loaded into [rdi]. Else, clear ZF and load [rdi] into EAX.
