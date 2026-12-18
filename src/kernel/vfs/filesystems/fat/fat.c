@@ -118,8 +118,8 @@ status_t fat_mount(device_t *dev, mountpoint_t *mnt)
         fat_priv->sectors_per_fat = bpb->ebr32.sectors_per_fat;
     }
 
-    // trace_debug(MODULE, "root_entry_count = %u", root_entry_count);
-    // trace_debug(MODULE, "fat_priv->bytes_per_sector = %u", fat_priv->bytes_per_sector);
+    // trace_debug(MODULE, "root_entry_count = %u\n", root_entry_count);
+    // trace_debug(MODULE, "fat_priv->bytes_per_sector = %u\n", fat_priv->bytes_per_sector);
     uint32_t root_sectors = (root_entry_count * 32 + fat_priv->bytes_per_sector - 1) / fat_priv->bytes_per_sector;
 
     uint32_t fat_start = fat_priv->reserved_sectors;

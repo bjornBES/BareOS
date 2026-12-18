@@ -368,13 +368,15 @@ int ahci_check_type(hba_port_t *port)
 status_t ahci_init_abar(pci_device_t *pci_dev, ahci_host_priv_t *host)
 {
     ENTER_FUNC("%p, %p", pci_dev, host);
-
+    // irq_arch_breakpoint();
+    
     if (pci_dev->msi_cap != 0)
     {
     }
-
+    
     uint32_t pi = host->abar->pi;
-    host->abar->ghc.IE = 1;
+    host->abar->ghc.ghc |= BIT(1);
+    // irq_arch_breakpoint();
 
     // trace_debug(MODULE, "host_priv->nports = %u", host->nports);
 
@@ -554,12 +556,14 @@ status_t ahci_init_one(pci_device_t *pci_dev, pci_device_id_t *id)
 
     device_set_name(&pci_dev->dev, "AHCI");
 
+    // irq_arch_breakpoint();
     ahci_init_irq(pci_dev, host_priv);
 
     interrupt_vector_t vector;
     kernel_irq_t irq;
     ret = pci_get_irq(pci_dev, &vector, &irq);
     pci_dev->ops.handler = ahci_handler;
+    // irq_arch_breakpoint();
 
     return ahci_init_abar(pci_dev, host_priv);
 }

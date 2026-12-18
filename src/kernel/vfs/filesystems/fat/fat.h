@@ -93,7 +93,7 @@ typedef union fat_entry
 {
     fat_directory_entry_t entry;
     fat_long_directory_entry_t long_entry;
-} fat_entry_t;
+} PACKED fat_entry_t;
 
 typedef struct fat_directory
 {

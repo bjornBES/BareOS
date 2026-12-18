@@ -146,6 +146,7 @@ typedef struct hba_mem
             uint32_t IE : 1;
             uint32_t HR : 1;
         };
+        uint32_t ghc;
     } PACKED ghc; // 0x04, Global host control
 
     uint32_t is;  // 0x08, Interrupt status
