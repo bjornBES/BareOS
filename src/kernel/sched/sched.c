@@ -44,8 +44,6 @@
 
 #define current_thread    (cpu_get_current()->current)
 
-sched_class_t algorithms_table[CONFIG_MAX_SCHED_ALGORITHMS];
-
 const sched_class_t *sched_algorithms[1];
 const sched_class_t *active_sched_class;
 
@@ -537,12 +535,11 @@ status_t sched_init(thread_t *main_thread)
 {
     sched_init_done = 0;
     int active_sched_index = 0;
-    if (sched_algorithm_get_algorithm(algorithms_table, &active_sched_index) != KERRNO_SUCCESS)
+    if (sched_algorithm_get_algorithm(&active_sched_class) != KERRNO_SUCCESS)
     {
         KERRNO_NO_RETURN(KERRNO_NOT_ALLOWED, "Can't get an algorithm for the scheduler\n");
         KERNEL_PANIC(MODULE, "Can't get an algorithm\n");
     }
-    active_sched_class = &algorithms_table[active_sched_index];
     sched_runq.sched_class = (sched_class_t *)active_sched_class;
     sched_runq.threads = sched_runq.sched_class->ops.init(sched_runq.threads);
     sleep_queue.count = 0;

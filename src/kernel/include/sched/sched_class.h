@@ -29,7 +29,7 @@ typedef struct sched_algorithm_ops
 
 typedef struct sched_class
 {
-    char *name;
+    const char *name;
     int max_level;
     sched_algorithm_ops_t ops;
 } sched_class_t;

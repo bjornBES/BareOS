@@ -25,7 +25,7 @@
 #define MLFQ_DEMOTE_STEP  32 // how much priority drops on full-slice-used
 #define MLFQ_PROMOTE_STEP 32 // how much priority rises on early yield
 
-#define MODULE "MLFQ"
+#define MODULE            "MLFQ"
 
 typedef struct
 {
@@ -145,7 +145,7 @@ status_t mlfq_enqueue(void *runq_data, thread_t *t)
     {
         KERRNO_RETURN(KERRNO_PERMISSION_DENIED, "thread is already in a queue");
     }
-    
+
     t->in_queue = true;
     mlfq_data_t *q = runq_data;
     int b = priority_to_bucket(t->priority);
@@ -188,20 +188,22 @@ void *mlfq_init(void *runq_data)
     return q;
 }
 
-status_t mlfq_setup(sched_class_t *class)
-{
-    class->name = "MLFQ";
-    class->max_level = MLFQ_NUM_BUCKETS - 1;
-    class->ops.init = mlfq_init;
-    class->ops.get_head = mlfq_get_first;
-    class->ops.thread_count = mlfq_thread_count;
-    class->ops.enqueue = mlfq_enqueue;
-    class->ops.pick_next = mlfq_pick_next;
-    class->ops.tick = mlfq_tick;
-    class->ops.yield = mlfq_yield;
-    class->ops.should_preempt = mlfq_should_preempt;
-    class->ops.steal_one = mlfq_steal_one;
-    return KERRNO_SUCCESS;
-}
+const sched_class_t mlfq_algo = {
+    .name = "MLFQ",
+    .max_level = MLFQ_NUM_BUCKETS - 1,
+    .ops = {
+        .init = mlfq_init,
+        .get_head = mlfq_get_first,
+        .thread_count = mlfq_thread_count,
+        .enqueue = mlfq_enqueue,
+        .pick_next = mlfq_pick_next,
+        .tick = mlfq_tick,
+        .yield = mlfq_yield,
+        .should_preempt = mlfq_should_preempt,
+        .steal_one = mlfq_steal_one,
+    },
+};
+
+SCHED_ALGO_REGISTER(mlfq_algo)
 
 #endif

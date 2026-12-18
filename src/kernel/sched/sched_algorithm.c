@@ -14,58 +14,51 @@
 
 #include "memory.h"
 
+#include "init.h"
+
+#include <array.h>
+
 #include <config.h>
 
-#define MODULE         "sched-algorithm"
+#define MODULE "sched-algorithm"
 
-#define REGISTER(name) extern int name##_setup();
-#include "sched_algorithms.tbl"
-#undef REGISTER
+int algorithms_table_index = 0;
+const sched_class_t *algorithms_table[CONFIG_MAX_SCHED_ALGORITHMS];
 
-#define REGISTER(name) ALGORITHM_##name,
-
-typedef enum algorithm_index
+status_t sched_algorithm_register(const sched_class_t *class)
 {
-
-#include "sched_algorithms.tbl"
-    ALGORITHM_COUNT,
-} algorithm_index_t;
-
-#undef REGISTER
-
-typedef int (*algorithm_setup_func)(sched_class_t *);
-
-typedef struct sched_algorithm_funcs
-{
-    algorithm_setup_func setup;
-} sched_algorithm_funcs_t;
-
-#define REGISTER(func)                 \
-    [ALGORITHM_##func] = func##_setup,
-static algorithm_setup_func algorithm_table[] = {
-#include "sched_algorithms.tbl"
-};
-#undef REGISTER
-
-status_t sched_algorithm_get_algorithm(sched_class_t algorithms[CONFIG_MAX_SCHED_ALGORITHMS], int *out_index)
-{
-    *out_index = CONCAT(ALGORITHM_, CONFIG_SCHED_ALGORITHM);
-    for (size_t i = 0; i < ALGORITHM_COUNT; i++)
+    if (algorithms_table_index >= ARRAY_SIZE(algorithms_table))
     {
-        if (i >= CONFIG_MAX_SCHED_ALGORITHMS)
+        KERRNO_RETURN(KERRNO_BAD_INDEX, "registry didn't have enough space\n");
+    }
+    algorithms_table[algorithms_table_index] = class;
+    algorithms_table_index++;
+
+    return KERRNO_SUCCESS;
+}
+
+status_t sched_algorithm_get_algorithm(const sched_class_t **out_algo)
+{
+    // CALL_INITCALL_FUNCTIONS(INITCALL_LVL_SCHED);
+    {
+        extern char CONCAT(initcall, CONCAT(INITCALL_LVL_SCHED, _start));
+        initcall_t *funcs = (initcall_t *)&CONCAT(initcall, CONCAT(INITCALL_LVL_SCHED, _start));
+        while (*funcs)
         {
-            KERRNO_RETURN(KERRNO_BAD_INDEX, "registry didn't have enough space\n");
+            status_t ret = (*funcs)();
+            if (ret)
+            {
+                // TODO
+                // KERNEL_PANIC("initcall", "init function at %p returned non zero\n", *funcs);
+            }
+            funcs++;
         }
-        sched_class_t func;
-        // trace_debug(MODULE, "table[%u] @ %p, &func @ %p\n", i, algorithms[i], &func);
-        int state = algorithm_table[i](&func);
-        if (state != KERRNO_SUCCESS)
-        {
-            KERRNO_RETURN(KERRNO_NO_INIT, "setup failed\n");
-            return state;
-        }
-        // trace_debug(MODULE, "table[%u] @ %p, &func @ %p\n", i, algorithms[i], &func);
-        memcpy(&algorithms[i], &func, sizeof(sched_class_t));
+    }
+
+    for (size_t i = 0; i < ARRAY_SIZE(algorithms_table); i++)
+    {
+        const sched_class_t *func = algorithms_table[i];
+        memcpy(out_algo, &func, sizeof(sched_class_t));
     }
 
     return KERRNO_SUCCESS;

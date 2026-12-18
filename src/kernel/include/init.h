@@ -11,6 +11,7 @@
 #pragma once
 
 #include <defs.h>
+#include <compiler.h>
 #include <boot/params.h>
 
 #include <stringify.h>
@@ -35,6 +36,7 @@ typedef void (*exitcall_t)();
 #define INITCALL_LVL_POSTCORE    3
 #define INITCALL_LVL_ARCHDONE    4
 #define INITCALL_LVL_SUBSYS      5
+#define INITCALL_LVL_SCHED       sched
 #define INITCALL_LVL_FS          6
 #define INITCALL_LVL_ROOTFS      rootfs
 #define INITCALL_LVL_DEVICE      7
@@ -80,6 +82,8 @@ typedef void (*exitcall_t)();
 
 // called right after smp has been setup
 #define SUBSYS_INITCALL(fn)          DEFINE_INITCALL(fn, INITCALL_LVL_SUBSYS)
+
+#define SCHED_INITCALL(fn)           DEFINE_INITCALL(fn, INITCALL_LVL_SCHED)
 
 // called at the end of vfs_initialize
 #define FS_INITCALL(fn)              DEFINE_INITCALL(fn, INITCALL_LVL_FS)

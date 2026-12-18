@@ -81,6 +81,10 @@ SECTIONS
         KEEP(*(.initcall5.init))
         QUAD(0x0)
 
+        initcallsched_start = .;
+        KEEP(*(.initcallsched.init))
+        QUAD(0x0)
+
         initcall6_start = .;
         KEEP(*(.initcall6.init))
         QUAD(0x0)

@@ -15,7 +15,18 @@
 
 #include "sched_class.h"
 
+#include "init.h"
+
 #include <types.h>
 #include <config.h>
 
-status_t sched_algorithm_get_algorithm(sched_class_t algorithms[CONFIG_MAX_SCHED_ALGORITHMS], int *out_index);
+status_t sched_algorithm_register(const sched_class_t *class);
+
+#define SCHED_ALGO_REGISTER(algo)            \
+    status_t CONCAT(algo, _sched_register)()      \
+    {                                        \
+        return sched_algorithm_register(&algo);       \
+    }                                        \
+    SCHED_INITCALL(CONCAT(algo, _sched_register))
+
+status_t sched_algorithm_get_algorithm(const sched_class_t **out_algo);
